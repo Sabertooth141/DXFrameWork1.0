@@ -5,7 +5,8 @@
 DragonAttackSelector::DragonAttackSelector(const std::vector<AttackOption>& inAttackOptions) :
 	attackOptions(inAttackOptions),
 	cooldownLeft(inAttackOptions.size(), 0.f),
-	rejects(inAttackOptions.size(), AttackReject::TARGET)
+	rejects(inAttackOptions.size(), AttackReject::TARGET),
+	followUpIndices(inAttackOptions.size())
 {
 	for (int i = 0; i < GetAttkCount(); i++)
 	{
@@ -76,7 +77,7 @@ int DragonAttackSelector::PickFollowUp(int fromIndex, const Perception& percepti
 	for (const int index : followUpIndices[fromIndex])
 	{
 		const AttackReject reject = Check(index, perception, phase);
-		followUpCandidates.push_back({ index, reject });  
+		followUpCandidates.push_back({index, reject});
 		if (reject != AttackReject::NONE)
 		{
 			continue;

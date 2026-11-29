@@ -12,23 +12,23 @@ const std::vector<AttackOption>& DragonAttackData()
 			.name = "tailSwipe", .action = "Attk2", .priority = 5, .cooldownSec = 8.f,
 			.minRange = 0.f, .maxRange = 8.f, .sectors = sectorBack,
 			.trackSpeedDeg = 0.f, .recoverSec = 0.8f, .whiffRecoverSec = 1.6f, .hitboxGroup = "tail"
-			});
+		});
 
 		// close range
 		// front whole sector
 		attkList.push_back({
 			.name = "wingSlam", .action = "Attk5", .priority = 4, .cooldownSec = 8.f,
 			.minRange = 2.f, .maxRange = 8.f, .sectors = sectorFront,
-			.trackSpeedDeg = 60.f, .recoverSec = 0.8f, .whiffRecoverSec = 1.f, .hitboxGroup = "wingL"
-			});
+			.trackSpeedDeg = 60.f, .recoverSec = 0.8f, .whiffRecoverSec = 1.f, .hitboxGroup = "wingL", .followUps = {"headBladeFollow"}
+		});
 
 		// close
 		// front && left whole sector
 		attkList.push_back({
 			.name = "headBlade", .action = "Attk3", .priority = 3, .cooldownSec = 6.f,
 			.minRange = 0.f, .maxRange = 7.f, .sectors = sectorFront | sectorLeft,
-			.trackSpeedDeg = 90.f, .recoverSec = 0.6f, .whiffRecoverSec = 1.f, .hitboxGroup = "headBlade"
-			});
+			.trackSpeedDeg = 90.f, .recoverSec = 0.6f, .whiffRecoverSec = 1.f, .hitboxGroup = "headBlade", .followUps = {"wingSlamFollow"}
+		});
 
 		// close
 		// front sector
@@ -36,7 +36,7 @@ const std::vector<AttackOption>& DragonAttackData()
 			.name = "breathFan", .action = "Attk4", .priority = 1, .cooldownSec = 12.f,
 			.minRange = 4.f, .maxRange = 7.f, .sectors = sectorFront,
 			.trackSpeedDeg = 30.f, .recoverSec = 1.5f, .whiffRecoverSec = 2.2f, .hitboxGroup = "breath"
-			});
+		});
 
 		// mid range
 		// dead ahead
@@ -44,7 +44,24 @@ const std::vector<AttackOption>& DragonAttackData()
 			.name = "breathLine", .action = "Attk1", .priority = 2, .cooldownSec = 12.f,
 			.minRange = 5.5f, .maxRange = 15.f, .sectors = sectorFront,
 			.trackSpeedDeg = 60.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.6f, .hitboxGroup = "breath"
-			});
+		});
+
+		// follow-ups: only reachable from a ComboWindow, numbers copied from the opener (cooldown aside) until tuned
+		// headBlade -> wing slam
+		attkList.push_back({
+			.name = "wingSlamFollow", .action = "Attk5", .priority = 1, .cooldownSec = 0.f,
+			.minRange = 2.f, .maxRange = 8.f, .sectors = sectorFront,
+			.trackSpeedDeg = 60.f, .recoverSec = 0.8f, .whiffRecoverSec = 1.f, .hitboxGroup = "wingL",
+			.isOpener = false
+		});
+
+		// wingSlam -> head blade
+		attkList.push_back({
+			.name = "headBladeFollow", .action = "Attk3", .priority = 1, .cooldownSec = 0.f,
+			.minRange = 0.f, .maxRange = 7.f, .sectors = sectorFront | sectorLeft,
+			.trackSpeedDeg = 90.f, .recoverSec = 0.6f, .whiffRecoverSec = 1.f, .hitboxGroup = "headBlade",
+			.isOpener = false
+		});
 
 		return attkList;
 	}();

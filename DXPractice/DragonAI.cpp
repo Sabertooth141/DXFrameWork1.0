@@ -222,6 +222,9 @@ void DragonAI::DrawDebugUI()
 			case AttackReject::NONE:
 				ImGui::TextColored(color, isBest ? "<- pick" : "valid (lower priority)");
 				break;
+			case AttackReject::FOLLOW_UP_ONLY:
+				ImGui::TextColored(color, "follow-up only");
+				break;
 			case AttackReject::TARGET:
 				ImGui::TextColored(color, "no target");
 				break;
