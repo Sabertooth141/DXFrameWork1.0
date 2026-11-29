@@ -84,5 +84,9 @@ public:
 	virtual void DrawDebug(const DragonAI& ai, DebugRenderer& debugRenderer) const
 	{
 	}
+
+	virtual void DrawDebugUI(const DragonAI& ai) const
+	{
+	}
 #endif
 };

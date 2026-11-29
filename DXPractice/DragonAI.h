@@ -91,6 +91,16 @@ public:
 		return attackSelector;
 	}
 
+	const DragonAttackSelector& GetAttackSelector() const
+	{
+		return attackSelector;
+	}
+
+	void SetCurrAttkIndex(int attkIndex)
+	{
+		currAttkIndex = attkIndex;
+	}
+
 	int GetCurrAttkIndex() const
 	{
 		return currAttkIndex;
@@ -124,6 +134,16 @@ public:
 	ActionController& GetActionController() const
 	{
 		return *actionController;
+	}
+
+	int GetCurrPhase() const
+	{
+		return currPhase;
+	}
+
+	bool IsPhaseChangePending() const
+	{
+		return isPhaseChangePending;
 	}
 
 private:

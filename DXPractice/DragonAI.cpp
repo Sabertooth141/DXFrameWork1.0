@@ -242,6 +242,12 @@ void DragonAI::DrawDebugUI()
 		ImGui::EndTable();
 	}
 
+	ImGui::SeparatorText("Combo");
+	if (const DragonState* attackState = GetState(StateID::ATTACK))
+	{
+		attackState->DrawDebugUI(*this);
+	}
+
 	// live tuning: copy values that feel right back into DragonPerception.h
 	if (ImGui::CollapsingHeader("Perception tuning"))
 	{
@@ -280,12 +286,60 @@ void DragonAI::ValidateActionData() const
 		}
 	}
 
-	for (const AttackOption& option : DragonAttackData())
+	const std::vector<AttackOption>& options = DragonAttackData();
+	const auto findOption = [&options](const std::string& name) -> const AttackOption*
+		{
+			for (const AttackOption& option : options)
+			{
+				if (option.name == name)
+				{
+					return &option;
+				}
+			}
+			return nullptr;
+		};
+
+	for (const AttackOption& option : options)
 	{
-		if (!FindAction(actions, option.action))
+		const ActionDef* action = FindAction(actions, option.action);
+		if (!action)
 		{
 			textRenderer->Log("[DragonAI] attack %s: no action named %s", option.name.c_str(), option.action.c_str());
 			isValid = false;
+		}
+
+		for (const std::string& followUpName : option.followUps)
+		{
+			const AttackOption* followUp = findOption(followUpName);
+			if (!followUp)
+			{
+				textRenderer->Log("[DragonAI] attack %s: no follow-up named %s", option.name.c_str(), followUpName.c_str());
+				isValid = false;
+				continue;
+			}
+
+			// markers and INTERRUPTED are matched by clip name, so a clip chained into itself can't be told apart
+			const ActionDef* followUpAction = FindAction(actions, followUp->action);
+			if (action && followUpAction && std::string_view(action->clip) == followUpAction->clip)
+			{
+				textRenderer->Log("[DragonAI] attack %s: follow-up %s plays the same clip %s", option.name.c_str(),
+					followUpName.c_str(), action->clip);
+				isValid = false;
+			}
+		}
+
+		// a follow-up-only option nobody chains into can never play
+		if (!option.isOpener)
+		{
+			const bool isReferenced = std::ranges::any_of(options, [&option](const AttackOption& other)
+				{
+					return std::ranges::find(other.followUps, option.name) != other.followUps.end();
+				});
+			if (!isReferenced)
+			{
+				textRenderer->Log("[DragonAI] attack %s: not an opener and no follow-up list names it", option.name.c_str());
+				isValid = false;
+			}
 		}
 	}
 

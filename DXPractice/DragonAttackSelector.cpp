@@ -7,6 +7,20 @@ DragonAttackSelector::DragonAttackSelector(const std::vector<AttackOption>& inAt
 	cooldownLeft(inAttackOptions.size(), 0.f),
 	rejects(inAttackOptions.size(), AttackReject::TARGET)
 {
+	for (int i = 0; i < GetAttkCount(); i++)
+	{
+		for (const std::string& followUpName : attackOptions[i].followUps)
+		{
+			for (int j = 0; j < GetAttkCount(); j++)
+			{
+				if (attackOptions[j].name == followUpName)
+				{
+					followUpIndices[i].push_back(j);
+					break;
+				}
+			}
+		}
+	}
 }
 
 void DragonAttackSelector::TickCooldowns(float deltaTime)
@@ -23,7 +37,15 @@ void DragonAttackSelector::Evaluate(const Perception& perception, int phase)
 
 	for (int i = 0; i < GetAttkCount(); i++)
 	{
-		rejects[i] = Check(i, perception, phase);
+		if (!attackOptions[i].isOpener)
+		{
+			rejects[i] = AttackReject::FOLLOW_UP_ONLY;
+		}
+		else
+		{
+			rejects[i] = Check(i, perception, phase);
+		}
+
 		if (rejects[i] != AttackReject::NONE)
 		{
 			continue;
@@ -39,6 +61,34 @@ void DragonAttackSelector::Evaluate(const Perception& perception, int phase)
 void DragonAttackSelector::StartCooldown(int index)
 {
 	cooldownLeft[index] = attackOptions[index].cooldownSec;
+}
+
+int DragonAttackSelector::PickFollowUp(int fromIndex, const Perception& perception, int phase)
+{
+	followUpCandidates.clear();
+	followUpPickIndex = -1;
+
+	if (fromIndex < 0 || fromIndex >= GetAttkCount())
+	{
+		return -1;
+	}
+
+	for (const int index : followUpIndices[fromIndex])
+	{
+		const AttackReject reject = Check(index, perception, phase);
+		followUpCandidates.push_back({ index, reject });  
+		if (reject != AttackReject::NONE)
+		{
+			continue;
+		}
+
+		if (followUpPickIndex < 0 || attackOptions[index].priority > attackOptions[followUpPickIndex].priority)
+		{
+			followUpPickIndex = index;
+		}
+	}
+
+	return followUpPickIndex;
 }
 
 AttackReject DragonAttackSelector::Check(int index, const Perception& perception, int phase) const

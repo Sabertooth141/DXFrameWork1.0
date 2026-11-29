@@ -41,6 +41,10 @@ struct AttackOption
 	float recoverSec = 1.f;
 	float whiffRecoverSec = 1.5f;
 	std::string hitboxGroup;
+
+	// for combo
+	std::vector<std::string> followUps;
+	bool isOpener = true; // false = followup
 };
 
 const std::vector<AttackOption>& DragonAttackData();

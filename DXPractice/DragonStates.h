@@ -5,6 +5,34 @@ struct AttackOption;
 
 inline constexpr auto trackEndEvent = "TrackEnd";
 
+enum class ComboDecision : uint8_t
+{
+	NONE, // no window yet in this combo
+	PICKED,
+	MAX_CHAIN,
+	PHASE_PENDING,
+	NOTHING_VALID
+};
+
+inline const char* ToString(ComboDecision decision)
+{
+	switch (decision)
+	{
+	case ComboDecision::NONE:
+		return "-";
+	case ComboDecision::PICKED:
+		return "picked";
+	case ComboDecision::MAX_CHAIN:
+		return "max chain";
+	case ComboDecision::PHASE_PENDING:
+		return "phase pending";
+	case ComboDecision::NOTHING_VALID:
+		return "nothing valid";
+	}
+
+	return "?";
+}
+
 class DragonCalmState : public DragonState
 {
 public:
@@ -118,12 +146,26 @@ public:
 
 #ifndef NDEBUG
 	void DrawDebug(const DragonAI& ai, DebugRenderer& debugRenderer) const override;
+	void DrawDebugUI(const DragonAI& ai) const override;
 #endif
+
+private:
+	// opener starts from enter | followup starts from update
+	void StartAttack(DragonAI& ai, int attkIndex);
+	// on combowindow frame
+	bool TryChain(DragonAI& ai);
+
+public:
+	int maxChainLength = 3;
 
 private:
 	const AttackOption* option = nullptr;
 	bool isPlaying = false;
 	bool isTracking = false;
+
+	int chainCount = 0;
+	ComboDecision lastDecision = ComboDecision::NONE;
+	int decisionChainCount = 0;
 };
 
 class DragonRecoverState : public DragonState
