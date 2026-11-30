@@ -42,7 +42,7 @@ const std::vector<AttackOption>& DragonAttackData()
 		// dead ahead
 		attkList.push_back({
 			.name = "breathLine", .action = "Attk1", .priority = 2, .cooldownSec = 12.f,
-			.minRange = 5.5f, .maxRange = 15.f, .sectors = sectorFront,
+			.minRange = 8.0f, .maxRange = 15.f, .sectors = sectorFront,
 			.trackSpeedDeg = 60.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.6f, .hitboxGroup = "breath"
 		});
 

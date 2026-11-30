@@ -1,10 +1,21 @@
 #include "HealthComponent.h"
 
+#include "ActionController.h"
+#include "ActionData.h"
+#include "GameContext.h"
 #include "GameObject.h"
 #include "HitVolumeComponent.h"
+#include "TextRenderer.h"
 
 HealthComponent::HealthComponent(float inMaxHip) : currHp(inMaxHip), maxHp(inMaxHip)
 {
+}
+
+void HealthComponent::OnAttach(GameContext& context)
+{
+	IComponent::OnAttach(context);
+
+	textRenderer = &context.textRenderer;
 }
 
 void HealthComponent::OnHitTaken(const HitEvent& event)
@@ -20,16 +31,41 @@ void HealthComponent::OnHitTaken(const HitEvent& event)
 		return;
 	}
 
-	// TODO: temp
-	for (const HitGroup& group : attackerVolume->GetGroups())
+	const HitGroup* group = nullptr;
+	for (const HitGroup& hitGroup : attackerVolume->GetGroups())
 	{
-		if (group.name == event.hitboxGroup)
+		if (hitGroup.name == event.hitboxGroup)
 		{
-			// TODO: basedamage 1.f TEMP change later
-			ApplyDamage(group.damageScale * 1.f, group.staggerScale * 1.f, &event);
-			return;
+			group = &hitGroup;
+			break;
 		}
 	}
+
+	if (!group)
+	{
+		return;
+	}
+
+	const ActionController* attackerActions = event.attacker->GetComponent<ActionController>();
+	const ActionDef* action = attackerActions ? attackerActions->GetCurrAction() : nullptr;
+	const float actionDamageScale = action ? action->damageScale : 1.f;
+	const float actionStaggerScale = action ? action->staggerScale : 1.f;
+
+	const float damage = attackerVolume->baseDamage * group->damageScale * actionDamageScale;
+	const float stagger = attackerVolume->baseStagger * group->staggerScale * actionStaggerScale;
+
+#ifndef NDEBUG
+	if (textRenderer)
+	{
+		textRenderer->Log("[Hit] %s %s/%s -> %s: dmg %.2f x %.2f x %.2f = %.2f, stg %.2f x %.2f x %.2f = %.2f",
+			event.attacker->GetName().c_str(), action ? action->name : "-", group->name.c_str(),
+			owner->GetName().c_str(),
+			attackerVolume->baseDamage, group->damageScale, actionDamageScale, damage,
+			attackerVolume->baseStagger, group->staggerScale, actionStaggerScale, stagger);
+	}
+#endif
+	
+	ApplyDamage(damage, stagger, &event);
 }
 
 void HealthComponent::ApplyDamage(float damage, float stagger, const HitEvent* hitEvent)

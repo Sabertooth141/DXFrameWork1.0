@@ -56,15 +56,15 @@ namespace
 	{
 		return {
 			// openers fade in from whatever loop is playing; chained hits start on an identical frame -> no fade
-			{.name = "Combo1Attk1", .clip = "Combo1Attk1_RM"},
-			{.name = "Combo1Attk2", .clip = "Combo1Attk2_RM", .fadeInSec = 0.f},
-			{.name = "Combo1Attk3", .clip = "Combo1Attk3_RM", .fadeInSec = 0.f},
-			{.name = "Combo1Attk4", .clip = "Combo1Attk4_RM", .fadeInSec = 0.f},
+			{.name = "Combo1Attk1", .clip = "Combo1Attk1_RM", .damageScale = 1.2f},
+			{.name = "Combo1Attk2", .clip = "Combo1Attk2_RM", .fadeInSec = 0.f, .damageScale = 1.4f },
+			{.name = "Combo1Attk3", .clip = "Combo1Attk3_RM", .fadeInSec = 0.f, .damageScale = 1.5f },
+			{.name = "Combo1Attk4", .clip = "Combo1Attk4_RM", .fadeInSec = 0.f, .damageScale = 2.f },
 
-			{.name = "Combo3Attk1", .clip = "Combo3Attk1"},
-			{.name = "Combo3Attk2", .clip = "Combo3Attk2", .fadeInSec = 0.f},
-			{.name = "Combo3Attk3", .clip = "Combo3Attk3", .fadeInSec = 0.f},
-			{.name = "Combo3Attk4", .clip = "Combo3Attk4", .fadeInSec = 0.f},
+			{.name = "Combo3Attk1", .clip = "Combo3Attk1", .damageScale = 1.f },
+			{.name = "Combo3Attk2", .clip = "Combo3Attk2", .fadeInSec = 0.f, .damageScale = 1.2f },
+			{.name = "Combo3Attk3", .clip = "Combo3Attk3", .fadeInSec = 0.f, .damageScale = 1.3f },
+			{.name = "Combo3Attk4", .clip = "Combo3Attk4", .fadeInSec = 0.f, .damageScale = 1.3f },
 
 			{.name = "RollF", .clip = "RollF_RM"},
 		};

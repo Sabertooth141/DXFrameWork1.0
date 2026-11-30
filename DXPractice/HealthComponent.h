@@ -3,11 +3,14 @@
 
 #include "IComponent.h"
 
+class TextRenderer;
+
 class HealthComponent : public IComponent
 {
 public:
 	explicit HealthComponent(float inMaxHip = 100.f);
 
+	void OnAttach(GameContext& context) override;
 	void OnHitTaken(const HitEvent& event) override;
 
 	void ApplyDamage(float damage, float stagger, const HitEvent* hitEvent = nullptr);
@@ -48,5 +51,6 @@ private:
 
 	// rage flag
 	bool isThreasholdCrossed = false;
+	TextRenderer* textRenderer = nullptr;
 };
 
