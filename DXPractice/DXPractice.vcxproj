@@ -190,6 +190,7 @@
     <ClCompile Include="Drawable.cpp" />
     <ClCompile Include="EditorUI.cpp" />
     <ClCompile Include="EditorViewport.cpp" />
+    <ClCompile Include="HitstopComponent.cpp" />
     <ClCompile Include="HitVolumeInspector.cpp" />
     <ClCompile Include="AnimSetInspector.cpp" />
     <ClCompile Include="GameObject.cpp" />
@@ -278,6 +279,7 @@
     <ClInclude Include="EditorUI.h" />
     <ClInclude Include="EditorUtils.h" />
     <ClInclude Include="EditorViewport.h" />
+    <ClInclude Include="HitstopComponent.h" />
     <ClInclude Include="HitVolumeInspector.h" />
     <ClInclude Include="AnimSetInspector.h" />
     <ClInclude Include="GameContext.h" />

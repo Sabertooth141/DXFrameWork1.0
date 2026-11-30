@@ -5,6 +5,7 @@
 #include "PlayerInput.h"
 #include "PlayerState.h"
 
+class HitstopComponent;
 class ActionController;
 enum class ActionButton : uint8_t;
 struct PlayerIntent;
@@ -30,6 +31,10 @@ public:
 	void Awake() override;
 	void Start() override;
 	void Update(float deltaTime) override;
+
+#ifndef NDEBUG
+	void DrawDebugUI() override;
+#endif
 
 	// public for manipulation from state machine
 	void RequestAction(ActionButton button, const DirectX::XMFLOAT3& dir, bool isLateChain);
@@ -93,6 +98,7 @@ private:
 	LocomotionComponent* locomotion = nullptr;
 	SkeletalAnimatorComponent* animator = nullptr;
 	HitVolumeComponent* hitVolume = nullptr;
+	HitstopComponent* hitstop = nullptr;
 	PlayerInputReader inputReader;
 
 	static constexpr auto noState = PlayerStateID::COUNT;
@@ -109,4 +115,8 @@ private:
 
 	bool isKnockdownPending = false;
 	DirectX::XMFLOAT3 hitDir{};
+
+#ifndef NDEBUG
+	PlayerIntent debugIntent{}; // last read intent, for the panel
+#endif
 };

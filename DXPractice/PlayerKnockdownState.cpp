@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <imgui.h>
 
 #include "HitVolumeComponent.h"
 #include "LocomotionComponent.h"
@@ -112,3 +113,15 @@ void PlayerKnockdownState::Exit(PlayerController& player)
 	pos.y = knockdownGroundY;
 	transform.SetPosition(pos);
 }
+
+#ifndef NDEBUG
+void PlayerKnockdownState::DrawDebugUI(const PlayerController& player) const
+{
+	const DirectX::XMFLOAT3& hitDir = player.GetHitDir();
+
+	ImGui::Text("air      %.2f / %.2f s", (std::min)(knockdownTimer, knockdownAirSec), knockdownAirSec);
+	ImGui::Text("phase    %s", isGettingUp ? "getting up" : "falling");
+	ImGui::Text("cancel   %s", isGetUpCancelOpen ? "open" : "-");
+	ImGui::Text("hit dir  %+.2f %+.2f", hitDir.x, hitDir.z);
+}
+#endif

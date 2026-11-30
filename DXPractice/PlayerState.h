@@ -44,8 +44,16 @@ public:
 	{
 	}
 
+	virtual void OnFrozen(PlayerController& player, const PlayerIntent& intent)
+	{
+	}
+
 #ifndef NDEBUG
 	virtual void Validate(const PlayerController& player) const
+	{
+	}
+
+	virtual void DrawDebugUI(const PlayerController& player) const
 	{
 	}
 #endif

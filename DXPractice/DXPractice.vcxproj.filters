@@ -446,6 +446,9 @@
     <ClCompile Include="DragonHitReactState.cpp">
       <Filter>Source Files\Scripts\Entity\Dragon\States</Filter>
     </ClCompile>
+    <ClCompile Include="HitstopComponent.cpp">
+      <Filter>Source Files\Scripts\Entity</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Win.h">
@@ -777,6 +780,9 @@
     </ClInclude>
     <ClInclude Include="PlayerMoveData.h">
       <Filter>Header Files\Scripts\Entity\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="HitstopComponent.h">
+      <Filter>Header Files\Scripts\Entity</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

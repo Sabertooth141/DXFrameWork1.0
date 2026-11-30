@@ -36,9 +36,11 @@ public:
 	void Enter(PlayerController& player) override;
 	void Update(PlayerController& player, const PlayerIntent& intent, float deltaTime) override;
 	void Exit(PlayerController& player) override;
+	void OnFrozen(PlayerController& player, const PlayerIntent& intent) override;
 
 #ifndef NDEBUG
 	void Validate(const PlayerController& player) const override;
+	void DrawDebugUI(const PlayerController& player) const override;
 #endif
 
 private:
@@ -64,6 +66,10 @@ public:
 	void Enter(PlayerController& player) override;
 	void Update(PlayerController& player, const PlayerIntent& intent, float deltaTime) override;
 	void Exit(PlayerController& player) override;
+
+#ifndef NDEBUG
+	void DrawDebugUI(const PlayerController& player) const override;
+#endif
 
 public:
 	const char* knockdownClip = "Death_RM";

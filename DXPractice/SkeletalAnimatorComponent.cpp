@@ -186,7 +186,7 @@ void SkeletalAnimatorComponent::Update(float deltaTime)
 {
 	if (playback.clip)
 	{
-		Tick(deltaTime * timeScale);
+		Tick(deltaTime * timeScale * hitstopScale);
 	}
 
 	firedEvents.swap(pendingEvents);
@@ -484,6 +484,11 @@ void SkeletalAnimatorComponent::Tick(float clipDeltaSec)
 
 void SkeletalAnimatorComponent::CollectEvents(float prevTimeSec, float deltaSec)
 {
+	if (deltaSec == 0.f)
+	{
+		return;
+	}
+
 	const bool includeStart = playback.isFreshStart;
 	playback.isFreshStart = false;
 

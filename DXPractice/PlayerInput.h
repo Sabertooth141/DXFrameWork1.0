@@ -15,6 +15,21 @@ enum class ActionButton : uint8_t
 	ROLL
 };
 
+inline const char* ToString(ActionButton button)
+{
+	switch (button)
+	{
+	case ActionButton::ATTACK1:
+		return "ATTACK1";
+	case ActionButton::ATTACK2:
+		return "ATTACK2";
+	case ActionButton::ROLL:
+		return "ROLL";
+	default:
+		return "-";
+	}
+}
+
 enum class InputButton : uint8_t
 {
 	ATTACK1,
@@ -86,6 +101,11 @@ public:
 	bool HasAttack() const
 	{
 		return bufferedAction == ActionButton::ATTACK1 || bufferedAction == ActionButton::ATTACK2;
+	}
+
+	float GetAgeSec() const
+	{
+		return ageSec;
 	}
 
 public:

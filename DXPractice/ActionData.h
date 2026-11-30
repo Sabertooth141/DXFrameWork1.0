@@ -14,6 +14,8 @@ struct ActionDef
 	// this move's multiplier, on top of the attacker's base and the HitGroup body-part scale
 	float damageScale = 1.f;
 	float staggerScale = 1.f;
+
+	float hitstopSec = 0.06f;
 };
 
 const std::vector<ActionDef>& PlayerActionData();

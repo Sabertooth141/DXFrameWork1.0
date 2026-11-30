@@ -1,9 +1,12 @@
 #include "PlayerController.h"
 
+#include <imgui.h>
+
 #include "ActionController.h"
 #include "GameContext.h"
 #include "GameObject.h"
 #include "HealthComponent.h"
+#include "HitstopComponent.h"
 #include "HitVolumeComponent.h"
 #include "Keyboard.h"
 #include "LocomotionComponent.h"
@@ -42,12 +45,18 @@ void PlayerController::Start()
 	}
 
 	hitVolume = owner->GetComponent<HitVolumeComponent>();
+	hitstop = owner->GetComponent<HitstopComponent>();
 
 	health = owner->GetComponent<HealthComponent>();
 	if (health)
 	{
 		health->onDamaged = [this](float, float, const HitEvent* event)
 		{
+			if (hitstop)
+			{
+				hitstop->Cancel();
+			}
+
 			isKnockdownPending = true;
 			hitDir = {};
 			if (!event)
@@ -98,6 +107,26 @@ void PlayerController::Update(float deltaTime)
 {
 	const PlayerIntent intent = inputReader.ReadIntent(*keyboard, *mouse, *cam);
 
+#ifndef NDEBUG
+	debugIntent = intent;
+#endif
+
+	float localTimeScale = 1.f;
+	if (hitstop)
+	{
+		localTimeScale = hitstop->Tick(deltaTime);
+	}
+
+	if (localTimeScale <= 0.f)
+	{
+		GetState(currStateID)->OnFrozen(*this, intent);
+		locomotion->ApplyLocomotion(0.f);
+		return;
+	}
+
+	// for when restarting from hitstop
+	const float localDeltaTime = deltaTime * localTimeScale;
+
 	if (isKnockdownPending)
 	{
 		isKnockdownPending = false;
@@ -106,14 +135,98 @@ void PlayerController::Update(float deltaTime)
 
 	if (pendingStateID == noState)
 	{
-		GetState(currStateID)->Update(*this, intent, deltaTime);
+		GetState(currStateID)->Update(*this, intent, localDeltaTime);
 	}
 
-	ApplyPendingTransition(intent, deltaTime);
+	ApplyPendingTransition(intent, localDeltaTime);
 
 	ApplyRootMotion();
-	locomotion->ApplyLocomotion(deltaTime);
+	locomotion->ApplyLocomotion(localDeltaTime);
 }
+
+#ifndef NDEBUG
+void PlayerController::DrawDebugUI()
+{
+	const std::string title = "Player##" + owner->GetName();
+	ImGui::Begin(title.c_str());
+
+	ImGui::SeparatorText("State");
+	ImGui::Text("state    %s", ToString(currStateID));
+	if (pendingStateID != noState)
+	{
+		ImGui::TextColored({ 1.f, 0.6f, 0.2f, 1.f }, "pending  %s%s", ToString(pendingStateID), isPendingRunNow ? " (run now)" : "");
+	}
+	ImGui::Text("knockdn  %s", isKnockdownPending ? "PENDING" : "-");
+
+	const TransformComponent& transform = GetTransform();
+	const DirectX::XMFLOAT3 pos = transform.GetPosition();
+	ImGui::Text("pos      %.2f %.2f %.2f", pos.x, pos.y, pos.z);
+	ImGui::Text("yaw      %.0f deg", DirectX::XMConvertToDegrees(transform.GetRotation().y));
+
+	ImGui::SeparatorText("Animation");
+	ImGui::Text("clip     %s%s", animator->GetCurrClipName().c_str(), animator->IsFading() ? " (fading)" : "");
+	ImGui::Text("time     %.2f / %.2f s", animator->GetCurrClipTime(), animator->GetCurrClipLength());
+	ImGui::Text("scale    %.2f x hitstop %.2f", animator->GetTimeScale(), animator->GetHitstopScale());
+	if (animator->IsExtractingRootMove())
+	{
+		ImGui::Text("root     %.2f m moved", animator->GetExtractedMoveTotal());
+	}
+
+	ImGui::SeparatorText("Input");
+	ImGui::Text("move     %+.2f %+.2f%s", debugIntent.moveDir.x, debugIntent.moveDir.z, debugIntent.isSprinting ? " (sprint)" : "");
+
+	ImGui::SeparatorText("Health");
+	if (health)
+	{
+		ImGui::Text("hp       %.0f / %.0f", health->GetCurrHp(), health->GetMaxHp());
+	}
+	if (hitVolume)
+	{
+		int hurtboxCount = 0;
+		int enabledCount = 0;
+		for (const HitShape& shape : hitVolume->GetShapes())
+		{
+			if (shape.desc.role == HitVolumeRole::HURTBOX)
+			{
+				hurtboxCount += 1;
+				if (shape.isEnabled)
+				{
+					enabledCount += 1;
+				}
+			}
+		}
+		ImGui::Text("hurtbox  %d / %d on", enabledCount, hurtboxCount);
+	}
+
+	ImGui::SeparatorText("Hitstop");
+	if (hitstop)
+	{
+		ImGui::Text("left     %.3f s", hitstop->GetRemainingSec());
+		ImGui::Text("anim     x%.2f", hitstop->GetAnimScale());
+		if (hitstop->GetControllerScale() <= 0.f)
+		{
+			ImGui::TextColored({ 1.f, 0.4f, 0.4f, 1.f }, "controller    ASLEEP");
+		}
+		else
+		{
+			ImGui::Text("controller    x%.2f", hitstop->GetControllerScale());
+		}
+		if (hitstop->GetLastActionName())
+		{
+			ImGui::Text("last     %s %.2f s", hitstop->GetLastActionName(), hitstop->GetLastTriggerSec());
+		}
+	}
+	else
+	{
+		ImGui::TextDisabled("no HitstopComponent");
+	}
+
+	ImGui::SeparatorText(ToString(currStateID));
+	GetState(currStateID)->DrawDebugUI(*this);
+
+	ImGui::End();
+}
+#endif
 
 void PlayerController::RequestAction(ActionButton button, const DirectX::XMFLOAT3& dir, bool isLateChain)
 {

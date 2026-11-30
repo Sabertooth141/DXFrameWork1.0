@@ -11,6 +11,7 @@
 #include "PlayerController.h"
 #include "LocomotionComponent.h"
 #include "DragonAI.h"
+#include "HitstopComponent.h"
 
 class DragonAI;
 
@@ -85,6 +86,7 @@ void RegisterPrefabs()
 
 		object.AddComponent<CameraController>();
 		object.AddComponent<HealthComponent>(100.f);
+		object.AddComponent<HitstopComponent>();
 
 		// temporary: N/B/R to look through the clips
 		//object.AddComponent<CycleAnimationTester>();

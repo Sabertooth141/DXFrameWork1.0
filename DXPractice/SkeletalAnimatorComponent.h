@@ -202,6 +202,16 @@ public:
 		return timeScale;
 	}
 
+	void SetHitstopScale(float inScale)
+	{
+		hitstopScale = inScale;
+	}
+
+	float GetHitstopScale() const
+	{
+		return hitstopScale;
+	}
+
 	const std::string& GetCurrClipName() const;
 
 	// sorted
@@ -253,6 +263,7 @@ private:
 	ClipPlayback playback;
 	PoseFade fade;
 	float timeScale = 1.f; // for slow mo
+	float hitstopScale = 1.f;
 	DirectX::XMFLOAT4X4 modelCorrection{
 		1.f, 0.f, 0.f, 0.f,
 		0.f, 1.f, 0.f, 0.f,

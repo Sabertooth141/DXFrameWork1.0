@@ -1,4 +1,5 @@
 #include <cassert>
+#include <imgui.h>
 
 #include "ActionController.h"
 #include "ActionData.h"
@@ -72,6 +73,11 @@ void PlayerActionState::Exit(PlayerController& player)
 	currMove = nullptr;
 }
 
+void PlayerActionState::OnFrozen(PlayerController& player, const PlayerIntent& intent)
+{
+	inputBuffer.Update(intent.pressedInput, 0.f);
+}
+
 #ifndef NDEBUG
 void PlayerActionState::Validate(const PlayerController& player) const
 {
@@ -119,6 +125,33 @@ void PlayerActionState::Validate(const PlayerController& player) const
 	checkMoveName("rollMove", rollMove);
 
 	assert(isValid && "player action/move data has errors, see the on-screen log");
+}
+
+void PlayerActionState::DrawDebugUI(const PlayerController& player) const
+{
+	const ActionController& actionController = player.GetActionController();
+	const ActionDef* action = actionController.GetCurrAction();
+
+	ImGui::Text("move     %s", currMove ? currMove->name : "-");
+	ImGui::Text("action   %s (root x%.2f)", action ? action->name : "-", actionController.GetRootMotionScale());
+	if (currMove)
+	{
+		ImGui::Text("next     atk1 %s / atk2 %s", *currMove->nextOnAttack ? currMove->nextOnAttack : "-",
+		            *currMove->nextOnAttack2 ? currMove->nextOnAttack2 : "-");
+	}
+
+	auto windowText = "closed";
+	if (actionController.IsComboOpen())
+	{
+		windowText = "combo open";
+	}
+	else if (actionController.IsCancelOpen())
+	{
+		windowText = "cancel only (roll / move)";
+	}
+	ImGui::Text("window   %s", windowText);
+
+	ImGui::Text("buffer   %s (%.2f / %.2f s)", ToString(inputBuffer.Get()), inputBuffer.GetAgeSec(), inputBuffer.bufferSec);
 }
 #endif
 
