@@ -57,7 +57,7 @@ void ActionController::Tick()
 	}
 }
 
-bool ActionController::Play(const ActionDef& action, float minFadeSec)
+bool ActionController::Play(const ActionDef& action, float minFadeSec, float startSec)
 {
 	Stop();
 
@@ -76,7 +76,7 @@ bool ActionController::Play(const ActionDef& action, float minFadeSec)
 		fadeSec = action.fadeInSec;
 	}
 
-	if (!animator->PlayClip(action.clip, std::max(fadeSec, minFadeSec)))
+	if (!animator->PlayClip(action.clip, std::max(fadeSec, minFadeSec), startSec))
 	{
 		return false;
 	}

@@ -12,7 +12,7 @@ public:
 	
 	void Tick();
 	// ends curr clip - if clip missing / nothing active = false
-	bool Play(const ActionDef& action, float minFadeSec = 0.f);
+	bool Play(const ActionDef& action, float minFadeSec = 0.f, float startSec = 0.f);
 	// end or interrupt
 	void Stop();
 

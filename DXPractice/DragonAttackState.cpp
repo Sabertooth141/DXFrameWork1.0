@@ -163,7 +163,7 @@ void DragonAttackState::StartAttack(DragonAI& ai, int attkIndex)
 	chainCount += 1;
 
 	const ActionDef* actionDef = FindAction(DragonActionData(), option->action);
-	isPlaying = actionDef && ai.GetActionController().Play(*actionDef);
+	isPlaying = actionDef && ai.GetActionController().Play(*actionDef, actionDef->fadeInSec, option->startTimeSec);
 	isTracking = isPlaying && option->trackSpeedDeg > 0.f && ai.GetAnimator().HasEvent(actionDef->clip, trackEndEvent);
 }
 

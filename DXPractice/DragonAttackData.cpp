@@ -11,7 +11,7 @@ const std::vector<AttackOption>& DragonAttackData()
 		attkList.push_back({
 			.name = "tailSwipe", .action = "Attk2", .priority = 5, .cooldownSec = 8.f,
 			.minRange = 0.f, .maxRange = 8.f, .sectors = sectorBack,
-			.trackSpeedDeg = 0.f, .recoverSec = 0.8f, .whiffRecoverSec = 1.6f, .hitboxGroup = "tail"
+			.trackSpeedDeg = 0.f, .recoverSec = 0.8f, .whiffRecoverSec = 1.6f, .hitboxGroup = "tail", .followUps = {"headBladeTailFollow"}
 		});
 
 		// close range
@@ -46,10 +46,10 @@ const std::vector<AttackOption>& DragonAttackData()
 			.trackSpeedDeg = 60.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.6f, .hitboxGroup = "breath"
 		});
 
-		// follow-ups: only reachable from a ComboWindow, numbers copied from the opener (cooldown aside) until tuned
+		// follow-ups: only reachable from a ComboWindow -----------------------------------------
 		// headBlade -> wing slam
 		attkList.push_back({
-			.name = "wingSlamFollow", .action = "Attk5", .priority = 1, .cooldownSec = 0.f,
+			.name = "wingSlamFollow", .action = "Attk5", .priority = 1, .cooldownSec = 0.f, .startTimeSec = 0.5f,
 			.minRange = 2.f, .maxRange = 8.f, .sectors = sectorFront,
 			.trackSpeedDeg = 60.f, .recoverSec = 0.8f, .whiffRecoverSec = 1.f, .hitboxGroup = "wingL",
 			.isOpener = false
@@ -60,6 +60,23 @@ const std::vector<AttackOption>& DragonAttackData()
 			.name = "headBladeFollow", .action = "Attk3", .priority = 1, .cooldownSec = 0.f,
 			.minRange = 0.f, .maxRange = 7.f, .sectors = sectorFront | sectorLeft,
 			.trackSpeedDeg = 90.f, .recoverSec = 0.6f, .whiffRecoverSec = 1.f, .hitboxGroup = "headBlade",
+			.followUps = {"breathFanFollow"}, .isOpener = false
+		});
+
+		// phase 2 only ---------------------------------------------------
+		// tailSwipe -> head blade, if the player came to the front / left during the swipe
+		attkList.push_back({
+			.name = "headBladeTailFollow", .action = "Attk3", .priority = 1, .cooldownSec = 0.f,
+			.minRange = 0.f, .maxRange = 7.f, .sectors = sectorFront | sectorLeft, .phases = ToPhaseBit(2),
+			.trackSpeedDeg = 90.f, .recoverSec = 0.6f, .whiffRecoverSec = 1.f, .hitboxGroup = "headBlade",
+			.followUps = {"breathFanFollow"}, .isOpener = false
+		});
+
+		// third hit after either head blade follow-up
+		attkList.push_back({
+			.name = "breathFanFollow", .action = "Attk4", .priority = 1, .cooldownSec = 0.f,
+			.minRange = 4.f, .maxRange = 7.f, .sectors = sectorFront, .phases = ToPhaseBit(2),
+			.trackSpeedDeg = 30.f, .recoverSec = 1.5f, .whiffRecoverSec = 2.2f, .hitboxGroup = "breath",
 			.isOpener = false
 		});
 

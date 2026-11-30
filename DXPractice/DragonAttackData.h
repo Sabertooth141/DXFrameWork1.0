@@ -30,6 +30,7 @@ struct AttackOption
 
 	int priority = 0; // higher = more priority
 	float cooldownSec = 0.f;
+	float startTimeSec = 0.f;
 
 	// filters
 	float minRange = 0.f;
