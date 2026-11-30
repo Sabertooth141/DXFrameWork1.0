@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <memory>
+#include <algorithm>
 
 #include "DragonAttackData.h"
 #include "DragonAttackSelector.h"
@@ -34,7 +35,6 @@ public:
 	void DrawDebugGizmos(DebugRenderer& debugRenderer) const override;
 	void ValidateActionData() const;
 #endif
-
 
 	StateID GetCurrStateID() const
 	{
@@ -74,6 +74,16 @@ public:
 	bool WasDamagedThisFrame() const
 	{
 		return wasDamaged;
+	}
+
+	float GetStaggerThreshold() const
+	{
+		return (std::min)(staggerThresholdStart + staggerThresholdStep * static_cast<float>(staggerCount), staggerThresholdMax);
+	}
+
+	DirSector GetStaggerDir() const
+	{
+		return staggerDir;
 	}
 
 	bool IsInCombat() const
@@ -171,7 +181,7 @@ private:
 
 	Perception perception;
 	StrafeMotion strafeMotion;
-	DragonAttackSelector attackSelector{ DragonAttackData() };
+	DragonAttackSelector attackSelector{DragonAttackData()};
 	int currPhase = 1;
 	float phase2TimeScale = 1.1f;
 	float phase2RecoverScale = 0.75f;
@@ -193,7 +203,21 @@ private:
 	bool isDeathPending = false;
 	bool isPhaseChangePending = false;
 	bool isEnraging = false;
-	float staggerMeter = 0.f;
 	bool wasDamaged = false;
 
+	// stagger
+	float staggerMeter = 0.f;
+	float staggerThresholdStart = 8.f;
+	float staggerThresholdStep = 4.f;
+	float staggerThresholdMax = 20.f;
+	int staggerCount = 0;
+	bool isStaggerPending = false;
+	DirSector staggerDir = DirSector::FRONT;
+	DirectX::XMFLOAT3 staggerContactPoint{};
+	bool hasStaggerContact = false;
+
+#ifndef NDEBUG
+	const char* staggerDropReason = nullptr;
+	StateID staggerDroppedIn = noState;
+#endif
 };

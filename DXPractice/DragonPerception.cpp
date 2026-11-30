@@ -50,6 +50,32 @@ void Perception::ClearTarget()
 	hasTarget = false;
 }
 
+DirSector Perception::ClassifyPoint(const DirectX::XMFLOAT3& selfPos, float selfYaw, const DirectX::XMFLOAT3& point) const
+{
+	const float dx = point.x - selfPos.x;
+	const float dz = point.z - selfPos.z;
+
+	if (dx * dx + dz * dz < 1e-6f)
+	{
+		return DirSector::FRONT;
+	}
+
+	const float angle = DirectX::XMConvertToDegrees(remainderf(atan2f(dx, dz) - selfYaw, DirectX::XM_2PI));
+	const float absAngle = fabsf(angle);
+
+	if (absAngle < frontHalfDeg)
+	{
+		return DirSector::FRONT;
+	}
+
+	if (absAngle > backStartDeg)
+	{
+		return DirSector::BACK;
+	}
+
+	return angle > 0.f ? DirSector::RIGHT : DirSector::LEFT;
+}
+
 #ifndef NDEBUG
 void Perception::DrawDebug(DebugRenderer& debugRenderer, const DirectX::XMFLOAT3& selfPos, float selfYaw) const
 {

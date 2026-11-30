@@ -26,6 +26,7 @@ struct Perception
 {
 	void Update(const DirectX::XMFLOAT3& selfPos, float selfYaw, const DirectX::XMFLOAT3& targetPos, float deltaTime);
 	void ClearTarget();
+	DirSector ClassifyPoint(const DirectX::XMFLOAT3& selfPos, float selfYaw, const DirectX::XMFLOAT3& point) const;
 
 #ifndef NDEBUG
 	void DrawDebug(DebugRenderer& debugRenderer, const DirectX::XMFLOAT3& selfPos, float selfYaw) const;

@@ -194,7 +194,7 @@ public:
 
 	bool CanBeInterrupted(InterruptStateKind kind) const override
 	{
-		return kind != InterruptStateKind::PHASE_CHANGE;
+		return false;
 	}
 
 public:
@@ -287,4 +287,19 @@ public:
 
 public:
 	const char* clipName = "Death1";
+};
+
+class DragonHitReactState : public DragonState
+{
+public:
+	void Enter(DragonAI& ai) override;
+	void Update(DragonAI& ai, float deltaTime) override;
+
+	bool CanBeInterrupted(InterruptStateKind kind) const override
+	{
+		return false;
+	}
+
+private:
+	bool isPlaying = false;
 };

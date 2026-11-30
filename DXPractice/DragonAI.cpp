@@ -12,6 +12,7 @@
 #include "TextRenderer.h"
 #include "SkeletalAnimatorComponent.h"
 #include "ActionController.h"
+#include "DebugRenderer.h"
 
 void DragonAI::Start()
 {
@@ -75,10 +76,26 @@ void DragonAI::Update(float deltaTime)
 
 	wasDamaged = false;
 
+#ifndef NDEBUG
 	if (keyboard->KeyIsTriggered(VK_F5))
 	{
 		owner->GetComponent<HealthComponent>()->ApplyDamage(100, 0);
 	}
+
+	// force a stagger from the side the player stands on
+	if (keyboard->KeyIsTriggered(VK_F6))
+	{
+		if (isInCombat && CanCurrentBeInterrupted(InterruptStateKind::STAGGER))
+		{
+			staggerDir = perception.hasTarget ? perception.sector : DirSector::FRONT;
+			ForceStateTransition(StateID::HIT_REACT);
+		}
+		else
+		{
+			textRenderer->Log("[DragonAI] F6 stagger refused in %s%s", ToString(currStateID), isInCombat ? "" : " (not in combat)");
+		}
+	}
+#endif
 }
 
 bool DragonAI::RequestStateTransition(StateID nextStateID)
@@ -176,7 +193,17 @@ void DragonAI::DrawDebugUI()
 		ImGui::Text("hp       %.0f / %.0f", health->GetCurrHp(), health->GetMaxHp());
 		ImGui::Text("dead     %s", isDeathPending ? "PENDING" : "-");
 		ImGui::Text("phase    %s", isPhaseChangePending ? "PENDING" : "-");
-		ImGui::Text("stagger  %.1f", staggerMeter);
+		ImGui::Text("stagger  %.1f / %.1f  (staggers %d)", staggerMeter, GetStaggerThreshold(), staggerCount);
+		ImGui::Text("ready    %s", isStaggerPending ? "PENDING" : "-");
+		if (hasStaggerContact)
+		{
+			ImGui::Text("last dir %s", ToString(staggerDir));
+		}
+
+		if (staggerDropReason)
+		{
+			ImGui::TextColored({ 1.f, 0.6f, 0.2f, 1.f }, "dropped  %s in %s", staggerDropReason, ToString(staggerDroppedIn));
+		}
 	}
 	else
 	{
@@ -273,6 +300,19 @@ void DragonAI::DrawDebugGizmos(DebugRenderer& debugRenderer) const
 	{
 		state->DrawDebug(*this, debugRenderer);
 	}
+
+	// pivot -> contact of the hit that filled the meter
+	if (hasStaggerContact)
+	{
+		const DirectX::XMFLOAT3 pos = transform->GetPosition();
+		const DirectX::XMFLOAT3 from{pos.x, staggerContactPoint.y, pos.z};
+		const DirectX::XMFLOAT4 color = staggerDir == DirSector::FRONT
+			                                ? DirectX::XMFLOAT4{0.2f, 1.f, 0.3f, 1.f}
+			                                : staggerDir == DirSector::BACK
+			                                ? DirectX::XMFLOAT4{1.f, 0.2f, 0.2f, 1.f}
+			                                : DirectX::XMFLOAT4{1.f, 0.85f, 0.2f, 1.f};
+		debugRenderer.DrawLine3D(from, staggerContactPoint, color);
+	}
 }
 
 void DragonAI::ValidateActionData() const
@@ -291,16 +331,16 @@ void DragonAI::ValidateActionData() const
 
 	const std::vector<AttackOption>& options = DragonAttackData();
 	const auto findOption = [&options](const std::string& name) -> const AttackOption*
+	{
+		for (const AttackOption& option : options)
 		{
-			for (const AttackOption& option : options)
+			if (option.name == name)
 			{
-				if (option.name == name)
-				{
-					return &option;
-				}
+				return &option;
 			}
-			return nullptr;
-		};
+		}
+		return nullptr;
+	};
 
 	for (const AttackOption& option : options)
 	{
@@ -326,7 +366,7 @@ void DragonAI::ValidateActionData() const
 			if (action && followUpAction && std::string_view(action->clip) == followUpAction->clip)
 			{
 				textRenderer->Log("[DragonAI] attack %s: follow-up %s plays the same clip %s", option.name.c_str(),
-					followUpName.c_str(), action->clip);
+				                  followUpName.c_str(), action->clip);
 				isValid = false;
 			}
 		}
@@ -335,9 +375,9 @@ void DragonAI::ValidateActionData() const
 		if (!option.isOpener)
 		{
 			const bool isReferenced = std::ranges::any_of(options, [&option](const AttackOption& other)
-				{
-					return std::ranges::find(other.followUps, option.name) != other.followUps.end();
-				});
+			{
+				return std::ranges::find(other.followUps, option.name) != other.followUps.end();
+			});
 			if (!isReferenced)
 			{
 				textRenderer->Log("[DragonAI] attack %s: not an opener and no follow-up list names it", option.name.c_str());
@@ -365,6 +405,7 @@ void DragonAI::RegisterStates()
 	states[ToIndex(StateID::AIR_ATTACK)] = std::make_unique<DragonAirAttackState>();
 	states[ToIndex(StateID::AIR_RECOVER)] = std::make_unique<DragonAirRecoverState>();
 	states[ToIndex(StateID::DEAD)] = std::make_unique<DragonDeadState>();
+	states[ToIndex(StateID::HIT_REACT)] = std::make_unique<DragonHitReactState>();
 }
 
 void DragonAI::BindHealthCallbacks()
@@ -378,10 +419,36 @@ void DragonAI::BindHealthCallbacks()
 
 	health->minHp = health->GetMaxHp() * health->thresholdRatio;
 
-	health->onDamaged = [this](float damage, float stagger, const HitEvent*)
+	health->onDamaged = [this](float damage, float stagger, const HitEvent* hitEvent)
 	{
-		staggerMeter += stagger;
 		wasDamaged = true;
+
+		if (currStateID == StateID::HIT_REACT)
+		{
+			return;
+		}
+
+		const float threshold = GetStaggerThreshold();
+		staggerMeter = (std::min)(staggerMeter + stagger, threshold);
+
+		if (staggerMeter >= threshold && hitEvent)
+		{
+#ifndef NDEBUG
+			const bool wasPending = isStaggerPending;
+#endif
+
+			isStaggerPending = true;
+			staggerContactPoint = hitEvent->contactPoint;
+			hasStaggerContact = true;
+			staggerDir = perception.ClassifyPoint(transform->GetPosition(), transform->GetRotation().y, staggerContactPoint);
+
+#ifndef NDEBUG
+			if (!wasPending)
+			{
+				textRenderer->Log("[DragonAI] stagger ready: %s (meter %.1f/%.1f)", ToString(staggerDir), staggerMeter, threshold);
+			}
+#endif
+		}
 	};
 
 	health->onThreasholdCrossed = [this]()
@@ -418,7 +485,37 @@ void DragonAI::CheckAnyStateTransition()
 		return;
 	}
 
-	// TODO: stagger
+	// stagger
+	if (isStaggerPending)
+	{
+		isStaggerPending = false;
+
+		if (!isInCombat || !CanCurrentBeInterrupted(InterruptStateKind::STAGGER))
+		{
+#ifndef NDEBUG
+			staggerDropReason = isInCombat ? "state refused" : "not in combat";
+			staggerDroppedIn = currStateID;
+			textRenderer->Log("[DragonAI] stagger dropped in %s (%s)", ToString(currStateID), staggerDropReason);
+#endif
+			return;
+		}
+
+		if (ForceStateTransition(StateID::HIT_REACT))
+		{
+#ifndef NDEBUG
+			const float usedThreshold = GetStaggerThreshold();
+#endif
+
+			staggerMeter = 0.f;
+			staggerCount += 1;
+
+#ifndef NDEBUG
+			staggerDropReason = nullptr;
+			textRenderer->Log("[DragonAI] stagger %s at %.1f, next threshold %.1f", ToString(staggerDir), usedThreshold,
+			                  GetStaggerThreshold());
+#endif
+		}
+	}
 }
 
 bool DragonAI::ForceStateTransition(StateID nextStateID)

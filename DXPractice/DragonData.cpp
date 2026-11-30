@@ -51,7 +51,8 @@ namespace
 		data.rootMotionClips = {
 			{"Turn90L", RootMotionMode::YAW},
 			{"Turn90R", RootMotionMode::YAW},
-			{"Turn180", RootMotionMode::YAW}
+			{"Turn180", RootMotionMode::YAW},
+			{"GetHitB", RootMotionMode::TRANSLATION_XZ}
 		};
 
 		return data;

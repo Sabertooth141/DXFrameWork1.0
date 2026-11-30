@@ -443,6 +443,9 @@
     <ClCompile Include="PlayerKnockdownState.cpp">
       <Filter>Source Files\Scripts\Entity\Player\States</Filter>
     </ClCompile>
+    <ClCompile Include="DragonHitReactState.cpp">
+      <Filter>Source Files\Scripts\Entity\Dragon\States</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Win.h">
