@@ -79,6 +79,10 @@ struct CharacterData
 	std::vector<HitShapeDesc> shapes;
 	std::vector<GroupRehitDef> rehits;
 
+	// attack power of every hit this character deals (copied to HitVolumeComponent)
+	float baseDamage = 1.f;
+	float baseStagger = 1.f;
+
 	// animations (clips, fades, events) come from this JSON file, same idea:
 	// everything below is the fallback until the file is saved from the inspector.
 	std::string animSetPath;

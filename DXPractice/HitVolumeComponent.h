@@ -35,9 +35,9 @@ struct HitGroup
 	// for damage / stagger meter
 	float damageScale = 1.f;
 	float staggerScale = 1.f;
-	
+
 	// TODO: temp vfx
-	DirectX::XMFLOAT4 vfxColor = {0.f, 0.f, 0.f, 0.f};
+	DirectX::XMFLOAT4 vfxColor = { 0.f, 0.f, 0.f, 0.f };
 };
 
 struct HitShapeDesc
@@ -155,6 +155,10 @@ public:
 
 public:
 	int highlightedShape = -1; // editor selection, drawn in yellow
+
+	// attacker side: damage = base x HitGroup scale x current action scale (set from CharacterData)
+	float baseDamage = 1.f;
+	float baseStagger = 1.f;
 
 private:
 	int FindGroup(const std::string& inGroupName) const;
