@@ -122,7 +122,7 @@ void App::Draw(float deltaTime)
 	textRenderer.Begin();
 
 	debugRenderer.Begin();
-	vfxRenderer.Begin();
+	vfxRenderer.Begin(cam3D);
 	renderSystem.Render();
 
 	if (Scene* scene = sceneManager.GetCurrScene())

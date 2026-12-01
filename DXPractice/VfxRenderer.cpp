@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "Camera3D.h"
 #include "DebugRenderer.h"
 #include "InputLayout.h"
 #include "PixelShader.h"
@@ -88,9 +89,64 @@ VfxRenderer::VfxRenderer(Renderer& renderer)
 
 VfxRenderer::~VfxRenderer() = default;
 
-void VfxRenderer::Begin()
+void VfxRenderer::Begin(const Camera3D& cam)
 {
 	vertices.clear();
+
+	const DirectX::XMVECTOR forward = cam.GetCamForward();
+	const DirectX::XMVECTOR right = cam.GetCamRight();
+
+	camPos = cam.pos;
+	DirectX::XMStoreFloat3(&camRight, right);
+	DirectX::XMStoreFloat3(&camUp, DirectX::XMVector3Cross(forward, right));
+}
+
+void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, float width, DirectX::XMFLOAT4 color)
+{
+	using namespace DirectX;
+
+	const XMVECTOR tailPos = XMLoadFloat3(&tail);
+	const XMVECTOR headPos = XMLoadFloat3(&head);
+	const XMVECTOR toCam = XMLoadFloat3(&camPos) - (tailPos + headPos) * 0.5f;
+
+	XMVECTOR side = XMVector3Cross(headPos - tailPos, toCam);
+	const float sideLength = XMVectorGetX(XMVector3Length(side));
+	if (sideLength > 1e-6f)
+	{
+		side /= sideLength;
+	}
+	else
+	{
+		side = XMLoadFloat3(&camRight);
+	}
+	side *= width * 0.5f;
+
+	XMFLOAT3 tailLeft, tailRight, headRight, headLeft;
+	XMStoreFloat3(&tailLeft, tailPos - side);
+	XMStoreFloat3(&tailRight, tailPos + side);
+	XMStoreFloat3(&headRight, headPos + side);
+	XMStoreFloat3(&headLeft, headPos - side);
+	AddQuad(tailLeft, tailRight, headRight, headLeft, color);
+}
+
+void VfxRenderer::DrawBillboardDisc(DirectX::XMFLOAT3 center, float radius, DirectX::XMFLOAT4 color, int segments)
+{
+	using namespace DirectX;
+	
+	const XMVECTOR centerPos = XMLoadFloat3(&center);
+	const XMVECTOR right = XMLoadFloat3(&camRight) * radius;
+	const XMVECTOR up = XMLoadFloat3(&camUp) * radius;
+
+	XMFLOAT3 prevPoint;
+	XMStoreFloat3(&prevPoint, centerPos + right);
+	for (int i = 1; i <= segments; i++)
+	{
+		const float angle = XM_2PI * static_cast<float>(i) / static_cast<float>(segments);
+		XMFLOAT3 currPoint;
+		XMStoreFloat3(&currPoint, centerPos + right * cosf(angle) + up * sinf(angle));
+		AddTriangle(center, prevPoint, currPoint, color);
+		prevPoint = currPoint;
+	}
 }
 
 void VfxRenderer::DrawCapsule(DirectX::XMFLOAT3 centerA, DirectX::XMFLOAT3 centerB, float radius, DirectX::XMFLOAT4 color)

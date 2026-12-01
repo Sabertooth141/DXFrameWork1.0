@@ -5,6 +5,7 @@
 #include <wrl/client.h>
 
 #include "ConstantBuffer.h"
+class Camera3D;
 class InputLayout;
 class PixelShader;
 class VertexShader;
@@ -20,7 +21,7 @@ public:
 	VfxRenderer(const VfxRenderer&) = delete;
 	VfxRenderer& operator=(const VfxRenderer&) = delete;
 
-	void Begin();
+	void Begin(const Camera3D& cam);
 	void DrawCapsule(DirectX::XMFLOAT3 centerA, DirectX::XMFLOAT3 centerB, float radius, DirectX::XMFLOAT4 color);
 
 	void DrawGroundQuad(DirectX::XMFLOAT3 center, float yaw, float halfWidth, float halfLength, DirectX::XMFLOAT4 color);
@@ -29,6 +30,10 @@ public:
 	// pie slice with its tip at apex, centered on yaw, halfAngleRad to each side
 	void DrawGroundFan(DirectX::XMFLOAT3 apex, float yaw, float radius, float halfAngleRad, DirectX::XMFLOAT4 color, int segments = 24);
 	void DrawGroundDisc(DirectX::XMFLOAT3 center, float radius, DirectX::XMFLOAT4 color, int segments = 32);
+
+	// camera facing
+	void DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, float width, DirectX::XMFLOAT4 color);
+	void DrawBillboardDisc(DirectX::XMFLOAT3 center, float radius, DirectX::XMFLOAT4 color, int segments = 12);
 
 	void Flush(Renderer& renderer, DirectX::FXMMATRIX view);
 
@@ -40,6 +45,11 @@ private:
 
 private:
 	std::vector<DebugVertex> vertices;
+
+	// camera
+	DirectX::XMFLOAT3 camPos{};
+	DirectX::XMFLOAT3 camRight{1.f, 0.f, 0.f};
+	DirectX::XMFLOAT3 camUp{0.f, 1.f, 0.f};
 
 	std::unique_ptr<VertexShader> vertexShader;
 	std::unique_ptr<PixelShader> pixelShader;
