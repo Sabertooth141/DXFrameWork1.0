@@ -85,6 +85,8 @@ private:
 	Mode mode = Mode::PLAY;
 	std::string playModeStartScene;
 
+	int audioSourceTestIndex = 0;
+
 	EditorViewport viewport;
 	HitVolumeInspector hitVolumeInspector;
 	AnimSetInspector animSetInspector;

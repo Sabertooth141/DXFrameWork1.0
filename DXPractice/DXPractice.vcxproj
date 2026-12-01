@@ -160,6 +160,8 @@
     <ClCompile Include="AnimSetComponent.cpp" />
     <ClCompile Include="AnimSetFile.cpp" />
     <ClCompile Include="App.cpp" />
+    <ClCompile Include="AudioSourceComponent.cpp" />
+    <ClCompile Include="AudioSystem.cpp" />
     <ClCompile Include="Bindable.cpp" />
     <ClCompile Include="BitmapFont.cpp" />
     <ClCompile Include="BoxCollider2D.cpp" />
@@ -258,6 +260,8 @@
     <ClInclude Include="AnimSetComponent.h" />
     <ClInclude Include="AnimSetFile.h" />
     <ClInclude Include="App.h" />
+    <ClInclude Include="AudioSourceComponent.h" />
+    <ClInclude Include="AudioSystem.h" />
     <ClInclude Include="Bindable.h" />
     <ClInclude Include="BitmapFont.h" />
     <ClInclude Include="BoxCollider2D.h" />

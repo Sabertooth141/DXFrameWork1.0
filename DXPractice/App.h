@@ -3,6 +3,7 @@
 #include <string>
 
 #include "AnimationSystem.h"
+#include "AudioSystem.h"
 #include "DebugRenderer.h"
 #include "LightCBuffer.h"
 #include "PhysicsSystem.h"
@@ -59,6 +60,7 @@ private:
 	RenderSystem renderSystem;
 	PhysicsSystem physicsSystem;
 	HitDetectionSystem hitDetectionSystem;
+	AudioSystem audioSystem;
 	Camera2D cam2D;
 	Camera3D cam3D;
 	SoundManager soundManager;

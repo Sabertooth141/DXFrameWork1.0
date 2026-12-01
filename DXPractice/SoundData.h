@@ -28,6 +28,9 @@ struct SoundDef
 	const wchar_t* file;
 	SoundType type = SoundType::SFX;
 	float volume = 1.f;
+
+	float pitchVariation = 0.f;
+	float minIntervalSec = 0.f;
 };
 
 const std::vector<SoundDef>& SoundData();

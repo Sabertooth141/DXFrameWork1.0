@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "AnimSetComponent.h"
+#include "AudioSourceComponent.h"
 #include "BoxCollider2D.h"
 #include "EditorUtils.h"
 #include "GameObject.h"
@@ -366,6 +367,63 @@ void EditorUI::DrawInspector(Scene& scene)
 				anim->SetEnabled(enabled);
 			}
 			ImGui::Text("スクリーン空間: %s", anim->IsScreenSpaceEnabled() ? "ON" : "OFF");
+		}
+	}
+
+	// AudioSource
+	if (auto* audioSource = selectedObjRef.GetComponent<AudioSourceComponent>())
+	{
+		if (ImGui::CollapsingHeader("AudioSource", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			ImGui::SliderFloat("音量", &audioSource->volume, 0.f, 1.f);
+
+			const std::string& mainName = audioSource->GetMainName();
+			ImGui::Text("メイン  %s%s", mainName.empty() ? "-" : mainName.c_str(),
+				audioSource->IsPlaying() ? " (再生中)" : "");
+			ImGui::Text("ワンショット  %zu / %zu", audioSource->GetPlayingOneShotCount(), audioSource->maxOneShots);
+
+			// test: SFX only, sources don't play BGM
+			std::vector<const SoundDef*> sfxDefs;
+			for (const SoundDef& def : SoundData())
+			{
+				if (def.type == SoundType::SFX)
+				{
+					sfxDefs.push_back(&def);
+				}
+			}
+
+			if (!sfxDefs.empty())
+			{
+				audioSourceTestIndex = std::clamp(audioSourceTestIndex, 0, static_cast<int>(sfxDefs.size()) - 1);
+				const SoundDef& testDef = *sfxDefs[audioSourceTestIndex];
+
+				if (ImGui::BeginCombo("テスト", testDef.name))
+				{
+					for (int i = 0; i < static_cast<int>(sfxDefs.size()); i++)
+					{
+						if (ImGui::Selectable(sfxDefs[i]->name, i == audioSourceTestIndex))
+						{
+							audioSourceTestIndex = i;
+						}
+					}
+					ImGui::EndCombo();
+				}
+
+				if (ImGui::Button("ワンショット"))
+				{
+					audioSource->PlayOneShot(testDef.name);
+				}
+				ImGui::SameLine();
+				if (ImGui::Button("ループ"))
+				{
+					audioSource->Play(testDef.name, true);
+				}
+				ImGui::SameLine();
+				if (ImGui::Button("全停止"))
+				{
+					audioSource->StopAll();
+				}
+			}
 		}
 	}
 

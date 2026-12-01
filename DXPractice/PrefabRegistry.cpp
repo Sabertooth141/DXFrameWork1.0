@@ -1,5 +1,6 @@
 #include "PrefabRegistry.h"
 
+#include "AudioSourceComponent.h"
 #include "BoxCollider2D.h"
 #include "CameraController.h"
 #include "CharacterData.h"
@@ -71,6 +72,7 @@ void RegisterPrefabs()
 		locomotion.bodyRadius = 3.f;
 
 		object.AddComponent<HealthComponent>(1000.f);
+		object.AddComponent<AudioSourceComponent>();
 	});
 
 	// player
@@ -87,6 +89,7 @@ void RegisterPrefabs()
 		object.AddComponent<CameraController>();
 		object.AddComponent<HealthComponent>(100.f);
 		object.AddComponent<HitstopComponent>();
+		object.AddComponent<AudioSourceComponent>();
 
 		// temporary: N/B/R to look through the clips
 		//object.AddComponent<CycleAnimationTester>();

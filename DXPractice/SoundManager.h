@@ -2,6 +2,7 @@
 #include <array>
 #include <intsafe.h>
 #include <mutex>
+#include <random>
 #include <string>
 #include <unordered_map>
 
@@ -40,6 +41,7 @@ public:
 	void Shutdown();
 
 	bool PlayOneShot(const std::string& name);
+	std::unique_ptr<DirectX::SoundEffectInstance> CreateVoice(const std::string& name, float sourceVolume);
 
 	bool PlayBGM(const std::string& name);
 	void StopBGM();
@@ -79,11 +81,15 @@ public:
 
 	const char* GetBGMName() const;
 
+	bool HasSFX(const std::string& name) const;
+
 private:
 	struct Clip
 	{
 		const SoundDef* def = nullptr;
 		std::unique_ptr<DirectX::SoundEffect> effect;
+
+		float lastPlaySec = -1000.f;
 	};
 
 	void LoadClips();
@@ -103,6 +109,10 @@ private:
 	float masterVol = 1.f;
 	bool isMuted = false;
 	std::array<float, static_cast<size_t>(SoundType::COUNT)> typeVols{1.f, 1.f};
+
+	float timeSec = 0.f;
+	size_t maxVoices = 32;
+	std::mt19937 rng{std::random_device{}()};
 
 	bool isComInit = false;
 	bool isFatalLogged = false;

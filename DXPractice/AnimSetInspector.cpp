@@ -5,10 +5,12 @@
 #include <cfloat>
 
 #include "AnimSetComponent.h"
+#include "AudioSourceComponent.h"
 #include "EditorUtils.h"
 #include "GameObject.h"
 #include "HitVolumeComponent.h"
 #include "SkeletalAnimatorComponent.h"
+#include "SoundData.h"
 
 using EditorUtils::InputString;
 
@@ -273,12 +275,14 @@ void AnimSetInspector::Draw(GameObject& object, AnimSetComponent& animSet)
 			}
 			ImGui::EndDisabled();
 
-			// event name: type it, or pick one already in use (HitboxOn / HitboxOff are always offered)
+			// event name: type it, or pick one already in use (HitboxOn / HitboxOff and the sound events are always offered)
 			isChanged |= InputString("イベント", event.event);
 			ImGui::SameLine();
 			if (ImGui::BeginCombo("##eventPick", nullptr, ImGuiComboFlags_NoPreview))
 			{
-				std::vector<std::string> names = {"HitboxOn", "HitboxOff"};
+				std::vector<std::string> names = {
+					"HitboxOn", "HitboxOff", SFXEvents::oneShot, SFXEvents::main, SFXEvents::loop, SFXEvents::stop
+				};
 				for (const AnimEventDesc& other : desc.events)
 				{
 					if (std::ranges::find(names, other.event) == names.end())
@@ -297,9 +301,25 @@ void AnimSetInspector::Draw(GameObject& object, AnimSetComponent& animSet)
 				ImGui::EndCombo();
 			}
 
-			// param: for HitboxOn/Off this is a hitbox group, so offer this object's groups
+			// param: a sound name for sound events, a hitbox group for HitboxOn/Off
 			isChanged |= InputString("パラメータ", event.param);
-			if (const auto* volume = object.GetComponent<HitVolumeComponent>())
+			if (SFXEvents::TakesSoundName(event.event))
+			{
+				ImGui::SameLine();
+				if (ImGui::BeginCombo("##paramPick", nullptr, ImGuiComboFlags_NoPreview))
+				{
+					for (const SoundDef& def : SoundData())
+					{
+						if (def.type == SoundType::SFX && ImGui::Selectable(def.name, event.param == def.name))
+						{
+							event.param = def.name;
+							isChanged = true;
+						}
+					}
+					ImGui::EndCombo();
+				}
+			}
+			else if (const auto* volume = object.GetComponent<HitVolumeComponent>())
 			{
 				ImGui::SameLine();
 				if (ImGui::BeginCombo("##paramPick", nullptr, ImGuiComboFlags_NoPreview))

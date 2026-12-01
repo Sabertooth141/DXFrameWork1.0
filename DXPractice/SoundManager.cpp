@@ -56,6 +56,8 @@ bool SoundManager::Init(TextRenderer& inTextRenderer)
 
 void SoundManager::Update(float deltaTime)
 {
+	timeSec += deltaTime;
+
 	if (!audioEngine)
 	{
 		return;
@@ -97,6 +99,48 @@ bool SoundManager::PlayOneShot(const std::string& name)
 
 	clip->effect->Play(GetFinalVolume(*clip->def), 0.f, 0.f);
 	return true;
+}
+
+std::unique_ptr<DirectX::SoundEffectInstance> SoundManager::CreateVoice(const std::string& name, float sourceVolume)
+{
+	Clip* clip = FindClip(name);
+	if (!clip || !clip->effect)
+	{
+		return nullptr;
+	}
+
+	assert(clip->def->type == SoundType::SFX && "sources play SFX, BGM goes through PlayBGM");
+
+	if (timeSec - clip->lastPlaySec < clip->def->minIntervalSec)
+	{
+		return nullptr;
+	}
+
+	const SoundStats stats = GetStats();
+	if (stats.playingOneShots + stats.playingInstances >= maxVoices)
+	{
+#ifndef NDEBUG
+		textRenderer->Log("[Sound] voice cap (%zu) hit, %s skipped", maxVoices, name.c_str());
+#endif
+		return nullptr;
+	}
+
+	std::unique_ptr<DirectX::SoundEffectInstance> voice = clip->effect->CreateInstance();
+	if (!voice)
+	{
+		return nullptr;
+	}
+
+	voice->SetVolume(sourceVolume * GetFinalVolume(*clip->def));
+
+	if (clip->def->pitchVariation > 0.f)
+	{
+		std::uniform_real_distribution<float> semitones(-clip->def->pitchVariation, clip->def->pitchVariation);
+		voice->SetPitch(semitones(rng) / 12.f); // DirectXTK pitch is in octaves
+	}
+
+	clip->lastPlaySec = timeSec;
+	return voice;
 }
 
 bool SoundManager::PlayBGM(const std::string& name)
@@ -265,4 +309,10 @@ float SoundManager::GetLengthSec(const std::string& name) const
 const char* SoundManager::GetBGMName() const
 {
 	return bgmClip ? bgmClip->def->name : nullptr;
+}
+
+bool SoundManager::HasSFX(const std::string& name) const
+{
+	const auto it = clips.find(name);
+	return it != clips.end() && it->second.def->type == SoundType::SFX;
 }
