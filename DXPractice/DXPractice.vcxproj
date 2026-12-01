@@ -233,6 +233,8 @@
     <ClCompile Include="SceneManager.cpp" />
     <ClCompile Include="SkeletalAnimatorComponent.cpp" />
     <ClCompile Include="DragonAttackData.cpp" />
+    <ClCompile Include="SoundData.cpp" />
+    <ClCompile Include="SoundManager.cpp" />
     <ClCompile Include="SpriteAnimatorComponent.cpp" />
     <ClCompile Include="SpriteRendererComponent.cpp" />
     <ClCompile Include="TextRenderer.cpp" />
@@ -332,6 +334,8 @@
     <ClInclude Include="SkeletalAnimatorComponent.h" />
     <ClInclude Include="Skeleton.h" />
     <ClInclude Include="SkinnedVertex.h" />
+    <ClInclude Include="SoundData.h" />
+    <ClInclude Include="SoundManager.h" />
     <ClInclude Include="SpriteAnimatorComponent.h" />
     <ClInclude Include="SpriteRendererComponent.h" />
     <ClInclude Include="SpriteRenderSystem.h" />

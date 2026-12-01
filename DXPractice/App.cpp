@@ -21,7 +21,7 @@ App::App(const std::string& cmdLine) : cmdLine(cmdLine),
 	                                       scriptSystem, animationSystem,
 	                                       skeletalAnimationSystem, renderSystem,
 	                                       cam2D, cam3D,
-	                                       wnd.keyboard, wnd.mouse
+	                                       wnd.keyboard, wnd.mouse, soundManager
                                        },
                                        sceneManager(gameContext)
 {
@@ -55,6 +55,8 @@ int App::Run()
 
 void App::Init()
 {
+	soundManager.Init(textRenderer);
+
 	RegisterPrefabs();
 	RegisterCollisionTests();
 
@@ -93,6 +95,8 @@ void App::Update(float deltaTime)
 		scene->FlushPending();
 	}
 	sceneManager.Update(deltaTime); // switch happens here
+
+	soundManager.Update(deltaTime);
 }
 
 void App::HandleInput(float deltaTime)

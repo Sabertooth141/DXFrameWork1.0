@@ -16,6 +16,7 @@
 #include "ImGuiLayer.h"
 #include "SceneManager.h"
 #include "SkeletalAnimationSystem.h"
+#include "SoundManager.h"
 #include "VfxRenderer.h"
 
 class VfxRenderer;
@@ -60,6 +61,7 @@ private:
 	HitDetectionSystem hitDetectionSystem;
 	Camera2D cam2D;
 	Camera3D cam3D;
+	SoundManager soundManager;
 
 	GameContext gameContext;
 	SceneManager sceneManager;

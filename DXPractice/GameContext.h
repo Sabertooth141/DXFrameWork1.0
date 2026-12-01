@@ -14,6 +14,7 @@ class RenderSystem;
 class Scene;
 class Keyboard;
 class Mouse;
+class SoundManager;
 
 struct GlobalContext
 {
@@ -34,6 +35,7 @@ struct GameContext
 
 	Keyboard& keyboard;
 	Mouse& mouse;
+	SoundManager& soundManager;
 
 	bool wantsCursorlock = false;
 
