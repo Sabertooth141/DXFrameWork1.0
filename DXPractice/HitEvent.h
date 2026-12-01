@@ -13,4 +13,7 @@ struct HitEvent
 	std::string hurtboxName;
 	DirectX::XMFLOAT3 contactPoint{};
 	unsigned activation = 0;
+
+	DirectX::XMFLOAT3 normal{};
+	DirectX::XMFLOAT3 swingDir{};
 };

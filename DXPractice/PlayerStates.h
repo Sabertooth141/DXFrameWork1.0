@@ -52,7 +52,7 @@ public:
 
 	// TODO: openers for each combo - object to change later
 	const char* attackMove = "Combo1Attk1";
-	const char* attack2Move = "Combo3Attk1";
+	const char* attack2Move = "Combo2Attk1";
 	const char* rollMove = "RollF";
 
 private:

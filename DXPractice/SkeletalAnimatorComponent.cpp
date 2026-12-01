@@ -294,10 +294,22 @@ bool SkeletalAnimatorComponent::HasEvent(const std::string& clipName, const std:
 
 bool SkeletalAnimatorComponent::WasMarkerFired(const std::string& eventName) const
 {
+	std::string dummy;
+	return WasMarkerFired(eventName, dummy);
+}
+
+bool SkeletalAnimatorComponent::WasMarkerFired(const std::string& eventName, std::string& outParam) const
+{
 	const std::string& currClipName = GetCurrClipName();
 	return std::ranges::any_of(firedEvents, [&](const FiredAnimationEvent& event)
 	{
-		return event.type == FiredEventType::MARKER && event.eventName == eventName && event.clipName == currClipName;
+		if (event.type == FiredEventType::MARKER && event.eventName == eventName && event.clipName == currClipName)
+		{
+			outParam = event.param;
+			return true;
+		}
+
+		return false;
 	});
 }
 

@@ -5,6 +5,8 @@
 namespace
 {
 	constexpr int sweepSubSteps = 4;
+	// hitboxes below this count as not moving
+	constexpr float minSwingMove = 0.001f;
 
 	Capsule3D LerpCapsule(const Capsule3D& startCapsule, const Capsule3D& endCapsule, float t)
 	{
@@ -39,6 +41,42 @@ namespace
 		}
 
 		return {};
+	}
+
+	DirectX::XMFLOAT3 ComputeSwingDir(const HitShape& hitbox, const DirectX::XMFLOAT3& contactPoint)
+	{
+		using namespace DirectX;
+
+		XMFLOAT3 result{};
+		if (!hitbox.hasPrev)
+		{
+			return result;
+		}
+
+		const XMVECTOR nowA = XMLoadFloat3(&hitbox.world.centerA);
+		const XMVECTOR nowB = XMLoadFloat3(&hitbox.world.centerB);
+		const XMVECTOR axis = nowB - nowA;
+		const float axisLenSq = XMVectorGetX(XMVector3LengthSq(axis));
+
+		float t = 0.f;
+		if (axisLenSq > 1e-8f)
+		{
+			t = XMVectorGetX(XMVector3Dot(XMLoadFloat3(&contactPoint) - nowA, axis)) / axisLenSq;
+			t = std::clamp(t, 0.f, 1.f);
+		}
+
+		const XMVECTOR nowPoint = XMVectorLerp(nowA, nowB, t);
+		const XMVECTOR prevPoint = XMVectorLerp(XMLoadFloat3(&hitbox.prevWorld.centerA),
+		                                        XMLoadFloat3(&hitbox.prevWorld.centerB), t);
+		const XMVECTOR move = nowPoint - prevPoint;
+		const float moveLength = XMVectorGetX(XMVector3Length(move));
+
+		if (moveLength > minSwingMove)
+		{
+			XMStoreFloat3(&result, move / moveLength);
+		}
+
+		return result;
 	}
 }
 
@@ -94,6 +132,7 @@ void HitDetectionSystem::DetectPair(HitVolumeComponent& attacker, HitVolumeCompo
 
 		// one hit per group per victim
 		const HitShape* bestHurtbox = nullptr;
+		const HitShape* bestHitBox = nullptr;
 		CapsuleContact3D bestContact;
 
 		for (const HitShape& hitbox : attackerShapes)
@@ -113,6 +152,7 @@ void HitDetectionSystem::DetectPair(HitVolumeComponent& attacker, HitVolumeCompo
 				const CapsuleContact3D contact = TestHitbox(hitbox, hurtbox.world);
 				if (contact.isOverlap && (!bestHurtbox || contact.depth > bestContact.depth))
 				{
+					bestHitBox = &hitbox;
 					bestHurtbox = &hurtbox;
 					bestContact = contact;
 				}
@@ -127,7 +167,8 @@ void HitDetectionSystem::DetectPair(HitVolumeComponent& attacker, HitVolumeCompo
 		attacker.RecordHit(groupIndex, victim.owner, timeSec);
 		outHits.push_back({
 			attacker.owner, victim.owner, groups[groupIndex].name, bestHurtbox->desc.name,
-			bestContact.contactPoint, groups[groupIndex].activationCount
+			bestContact.contactPoint, groups[groupIndex].activationCount,
+			bestContact.normal, ComputeSwingDir(*bestHitBox, bestContact.contactPoint)
 		});
 	}
 }

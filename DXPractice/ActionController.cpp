@@ -9,6 +9,8 @@ namespace
 {
 	constexpr auto comboWindowEvent = "ComboWindow";
 	constexpr auto comboWindowEndEvent = "ComboWindowEnd";
+	constexpr auto comboWindowEndCanMove = "CanMove";
+	constexpr auto comboWindowEndCanRoll = "CanRoll";
 	constexpr auto invulnOnEvent = "InvulnOn";
 	constexpr auto invulnOffEvent = "InvulnOff";
 }
@@ -51,8 +53,19 @@ void ActionController::Tick()
 		didCancelOpenThisFrame = true;
 	}
 
-	if (animator->WasMarkerFired(comboWindowEndEvent))
+	std::string comboEndParam;
+	if (animator->WasMarkerFired(comboWindowEndEvent, comboEndParam))
 	{
+		if (comboEndParam == comboWindowEndCanMove)
+		{
+			canMoveCancel = true;
+		}
+
+		if (comboEndParam == comboWindowEndCanRoll)
+		{
+			canRollCancel = true;
+		}
+
 		isComboOpen = false;
 	}
 }
@@ -95,6 +108,8 @@ void ActionController::Stop()
 	currAction = nullptr;
 	isComboOpen = false;
 	isCancelOpen = false;
+	canMoveCancel = false;
+	canRollCancel = false;
 	didCancelOpenThisFrame = false;
 	isInvuln = false;
 }

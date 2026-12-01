@@ -1,5 +1,6 @@
 #pragma once
 
+class ParticleSystem;
 class AudioSystem;
 class HitDetectionSystem;
 class TextRenderer;
@@ -31,6 +32,7 @@ struct GameContext
 	AnimationSystem& animationSys;
 	SkeletalAnimationSystem& skeletalAnimationSys;
 	RenderSystem& renderSys;
+	ParticleSystem& particleSys;
 	AudioSystem& audioSys;
 	Camera2D& cam2D;
 	Camera3D& cam3D;

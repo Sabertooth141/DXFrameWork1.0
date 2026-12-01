@@ -57,14 +57,14 @@ namespace
 		return {
 			// openers fade in from whatever loop is playing; chained hits start on an identical frame -> no fade
 			{.name = "Combo1Attk1", .clip = "Combo1Attk1_RM", .damageScale = 1.2f, .hitstopSec = 0.06f},
-			{.name = "Combo1Attk2", .clip = "Combo1Attk2_RM", .fadeInSec = 0.f, .damageScale = 1.4f, .hitstopSec = 0.08f },
-			{.name = "Combo1Attk3", .clip = "Combo1Attk3_RM", .fadeInSec = 0.f, .damageScale = 1.5f, .hitstopSec = 0.1f },
+			{.name = "Combo1Attk2", .clip = "Combo1Attk2_RM", .fadeInSec = 0.f, .damageScale = 1.4f, .hitstopSec = 0.08f},
+			{.name = "Combo1Attk3", .clip = "Combo1Attk3_RM", .fadeInSec = 0.f, .damageScale = 1.5f, .hitstopSec = 0.1f},
 			{.name = "Combo1Attk4", .clip = "Combo1Attk4_RM", .fadeInSec = 0.f, .damageScale = 2.f, .hitstopSec = 0.15f},
 
-			{.name = "Combo3Attk1", .clip = "Combo3Attk1", .damageScale = 1.f, .hitstopSec = 0.05f},
-			{.name = "Combo3Attk2", .clip = "Combo3Attk2", .fadeInSec = 0.f, .damageScale = 1.2f, .hitstopSec = 0.07f },
-			{.name = "Combo3Attk3", .clip = "Combo3Attk3", .fadeInSec = 0.f, .damageScale = 1.3f, .hitstopSec = 0.09f },
-			{.name = "Combo3Attk4", .clip = "Combo3Attk4", .fadeInSec = 0.f, .damageScale = 1.3f, .hitstopSec = 0.1f},
+			{.name = "Combo2Attk1", .clip = "Combo2Attk1_RM", .damageScale = 1.f, .hitstopSec = 0.05f},
+			{.name = "Combo2Attk2", .clip = "Combo2Attk2_RM", .fadeInSec = 0.f, .damageScale = 1.2f, .hitstopSec = 0.07f},
+			{.name = "Combo2Attk3", .clip = "Combo2Attk3_RM", .fadeInSec = 0.f, .damageScale = 1.3f, .hitstopSec = 0.09f},
+			{.name = "Combo2Attk4", .clip = "Combo2Attk4_RM", .fadeInSec = 0.f, .damageScale = 1.3f, .hitstopSec = 0.1f},
 
 			{.name = "RollF", .clip = "RollF_RM"},
 		};
@@ -78,10 +78,10 @@ namespace
 			{.name = "Combo1Attk3", .action = "Combo1Attk3", .nextOnAttack = "Combo1Attk4"},
 			{.name = "Combo1Attk4", .action = "Combo1Attk4"},
 
-			{.name = "Combo3Attk1", .action = "Combo3Attk1", .nextOnAttack2 = "Combo3Attk2"},
-			{.name = "Combo3Attk2", .action = "Combo3Attk2", .nextOnAttack2 = "Combo3Attk3"},
-			{.name = "Combo3Attk3", .action = "Combo3Attk3", .nextOnAttack2 = "Combo3Attk4"},
-			{.name = "Combo3Attk4", .action = "Combo3Attk4"},
+			{.name = "Combo2Attk1", .action = "Combo2Attk1", .nextOnAttack2 = "Combo2Attk2"},
+			{.name = "Combo2Attk2", .action = "Combo2Attk2", .nextOnAttack2 = "Combo2Attk3"},
+			{.name = "Combo2Attk3", .action = "Combo2Attk3", .nextOnAttack2 = "Combo2Attk4"},
+			{.name = "Combo2Attk4", .action = "Combo2Attk4"},
 
 			{.name = "RollF", .action = "RollF"},
 		};

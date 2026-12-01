@@ -7,11 +7,11 @@
 #include "CycleAnimationTester.h"
 #include "GameObject.h"
 #include "HealthComponent.h"
-#include "HitVolumeComponent.h"
 #include "PhysicsTest.h"
 #include "PlayerController.h"
 #include "LocomotionComponent.h"
 #include "DragonAI.h"
+#include "HitSparkComponent.h"
 #include "HitstopComponent.h"
 
 class DragonAI;
@@ -89,6 +89,8 @@ void RegisterPrefabs()
 		object.AddComponent<CameraController>();
 		object.AddComponent<HealthComponent>(100.f);
 		object.AddComponent<HitstopComponent>();
+		object.AddComponent<HitSparkComponent>();
+
 		auto& audioSource = object.AddComponent<AudioSourceComponent>();
 		audioSource.hitDealtSFX = "hitDealt";
 		audioSource.hitTakenSFX = "hitTaken";

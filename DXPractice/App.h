@@ -15,6 +15,7 @@
 #include "EditorUI.h"
 #include "HitDetectionSystem.h"
 #include "ImGuiLayer.h"
+#include "ParticleSystem.h"
 #include "SceneManager.h"
 #include "SkeletalAnimationSystem.h"
 #include "SoundManager.h"
@@ -58,6 +59,7 @@ private:
 	AnimationSystem animationSystem;
 	SkeletalAnimationSystem skeletalAnimationSystem;
 	RenderSystem renderSystem;
+	ParticleSystem particleSystem;
 	PhysicsSystem physicsSystem;
 	HitDetectionSystem hitDetectionSystem;
 	AudioSystem audioSystem;

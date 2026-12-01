@@ -192,6 +192,7 @@
     <ClCompile Include="Drawable.cpp" />
     <ClCompile Include="EditorUI.cpp" />
     <ClCompile Include="EditorViewport.cpp" />
+    <ClCompile Include="HitSparkComponent.cpp" />
     <ClCompile Include="HitstopComponent.cpp" />
     <ClCompile Include="HitVolumeInspector.cpp" />
     <ClCompile Include="AnimSetInspector.cpp" />
@@ -217,6 +218,7 @@
     <ClCompile Include="ModelReader.cpp" />
     <ClCompile Include="MonoBehavior.cpp" />
     <ClCompile Include="Mouse.cpp" />
+    <ClCompile Include="ParticleSystem.cpp" />
     <ClCompile Include="PhysicsSystem.cpp" />
     <ClCompile Include="PhysicsTest.cpp" />
     <ClCompile Include="PixelShader.cpp" />
@@ -285,6 +287,7 @@
     <ClInclude Include="EditorUI.h" />
     <ClInclude Include="EditorUtils.h" />
     <ClInclude Include="EditorViewport.h" />
+    <ClInclude Include="HitSparkComponent.h" />
     <ClInclude Include="HitstopComponent.h" />
     <ClInclude Include="HitVolumeInspector.h" />
     <ClInclude Include="AnimSetInspector.h" />
@@ -318,6 +321,7 @@
     <ClInclude Include="MonoBehavior.h" />
     <ClInclude Include="Mouse.h" />
     <ClInclude Include="ObjectTags.h" />
+    <ClInclude Include="ParticleSystem.h" />
     <ClInclude Include="PhysicsSystem.h" />
     <ClInclude Include="PhysicsTest.h" />
     <ClInclude Include="PlayerController.h" />

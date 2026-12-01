@@ -19,7 +19,7 @@ App::App(const std::string& cmdLine) : cmdLine(cmdLine),
                                        gameContext{
 	                                       renderer, textRenderer, physicsSystem, hitDetectionSystem,
 	                                       scriptSystem, animationSystem,
-	                                       skeletalAnimationSystem, renderSystem, audioSystem,
+	                                       skeletalAnimationSystem, renderSystem, particleSystem, audioSystem,
 	                                       cam2D, cam3D,
 	                                       wnd.keyboard, wnd.mouse, soundManager
                                        },
@@ -86,6 +86,7 @@ void App::Update(float deltaTime)
 			skeletalAnimationSystem.Update(deltaTime);
 			audioSystem.Update();
 			scriptSystem.LateUpdate(deltaTime);
+			particleSystem.Update(deltaTime);
 			hitDetectionSystem.Update(deltaTime);
 		}
 		else
@@ -241,6 +242,8 @@ void App::VFXRender(Scene& scene)
 			volume->DrawVFX(vfxRenderer);
 		}
 	}
+
+	particleSystem.Draw(vfxRenderer);
 }
 
 void App::DebugTextRender(Scene& scene, float deltaTime)

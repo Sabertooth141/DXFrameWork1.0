@@ -40,6 +40,16 @@ public:
 		return isCancelOpen;
 	}
 
+	bool CanMoveCancel() const
+	{
+		return canMoveCancel;
+	}
+
+	bool CanRollCancel() const
+	{
+		return canRollCancel;
+	}
+
 	bool DidCancelOpenThisFrame() const
 	{
 		return didCancelOpenThisFrame;
@@ -52,6 +62,8 @@ private:
 
 	bool isComboOpen = false;
 	bool isCancelOpen = false;
+	bool canMoveCancel = false;
+	bool canRollCancel = false;
 	bool didCancelOpenThisFrame = false;
 	bool isInvuln = false;
 };

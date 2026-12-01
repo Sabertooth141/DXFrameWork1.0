@@ -28,15 +28,15 @@ void PlayerActionState::Update(PlayerController& player, const PlayerIntent& int
 	actionController.Tick();
 	bool isOnChainFrame = actionController.DidCancelOpenThisFrame();
 	bool isComboOpen = actionController.IsComboOpen();
+	bool canMoveCancel = actionController.CanMoveCancel();
+	bool canRollCancel = actionController.CanRollCancel();
 
 	const bool isAttackBuffered = inputBuffer.HasAttack();
-	const bool hasFollowUp = currMove && (*currMove->nextOnAttack || *currMove->nextOnAttack2);
-	const bool canMoveCancel = !isComboOpen || !hasFollowUp;
 	const float chainFadeSec = isOnChainFrame ? 0.f : lateChainFadeSec;
 
 	if (actionController.IsCancelOpen())
 	{
-		if (bufferedInput == ActionButton::ROLL)
+		if (bufferedInput == ActionButton::ROLL && canRollCancel)
 		{
 			StartMove(player, PickMove(bufferedInput, currMove), dir, chainFadeSec);
 			return;
