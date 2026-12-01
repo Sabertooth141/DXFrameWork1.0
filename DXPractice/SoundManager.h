@@ -21,7 +21,7 @@ struct SoundStats
 {
 	size_t playingOneShots = 0;
 	size_t playingInstances = 0;
-	size_t allocatedDevices = 0;
+	size_t allocatedVoices = 0;
 	size_t audioBytes = 0;
 };
 

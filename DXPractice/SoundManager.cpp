@@ -1,7 +1,7 @@
 #include "SoundManager.h"
 
 #include <algorithm>
-#include <directxtk/Audio.h>
+#include <Audio.h>
 
 #include "TextRenderer.h"
 
@@ -239,7 +239,7 @@ SoundStats SoundManager::GetStats() const
 	const DirectX::AudioStatistics engineStats = audioEngine->GetStatistics();
 	stats.playingOneShots = engineStats.playingOneShots;
 	stats.playingInstances = engineStats.playingInstances;
-	stats.allocatedDevices = engineStats.allocatedVoices;
+	stats.allocatedVoices = engineStats.allocatedVoices;
 	stats.audioBytes = engineStats.audioBytes;
 
 	return stats;
