@@ -17,6 +17,14 @@ namespace DirectX
 enum class SoundType : uint8_t;
 class TextRenderer;
 
+struct SoundStats
+{
+	size_t playingOneShots = 0;
+	size_t playingInstances = 0;
+	size_t allocatedDevices = 0;
+	size_t audioBytes = 0;
+};
+
 class SoundManager
 {
 public:
@@ -57,6 +65,20 @@ public:
 		return typeVols[static_cast<SIZE_T>(type)];
 	}
 
+	// editor panel
+	bool IsReady() const
+	{
+		return audioEngine != nullptr;
+	}
+
+	bool IsAudioDevicePresent() const;
+	bool IsCriticalError() const;
+	SoundStats GetStats() const;
+	bool IsLoaded(const std::string& name) const;
+	float GetLengthSec(const std::string& name) const;
+
+	const char* GetBGMName() const;
+
 private:
 	struct Clip
 	{
@@ -66,6 +88,7 @@ private:
 
 	void LoadClips();
 	Clip* FindClip(const std::string& name);
+	const Clip* FindClip(const std::string& name) const;
 	float GetFinalVolume(const SoundDef& def) const;
 	void ApplyMasterVolume() const;
 
@@ -82,6 +105,7 @@ private:
 	std::array<float, static_cast<size_t>(SoundType::COUNT)> typeVols{1.f, 1.f};
 
 	bool isComInit = false;
+	bool isFatalLogged = false;
 
 	const std::wstring audioDir = L"../../assets/audio/";
 };

@@ -9,6 +9,7 @@ struct GameContext;
 class GameObject;
 class Scene;
 class SceneManager;
+class SoundManager;
 
 class EditorUI
 {
@@ -57,6 +58,7 @@ private:
 	void DrawLayoutSave(SceneManager& sceneManager);
 	void DrawPrefabPalette(Scene& scene, GameContext& context);
 	void DrawDebug(Scene& scene);
+	void DrawAudio(SoundManager& soundManager);
 
 	void ValidateSelection(Scene& scene);
 

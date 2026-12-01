@@ -5,6 +5,8 @@
 
 #include "TextRenderer.h"
 
+#pragma comment(lib, "xaudio2.lib")
+
 SoundManager::SoundManager() = default;
 
 SoundManager::~SoundManager()
@@ -62,7 +64,11 @@ void SoundManager::Update(float deltaTime)
 	if (!audioEngine->Update() && audioEngine->IsCriticalError())
 	{
 #ifndef NDEBUG
-		textRenderer->Log("[Sound] audio device lost");
+		if (!isFatalLogged)
+		{
+			isFatalLogged = true;
+			textRenderer->Log("[Sound] audio device lost");
+		}
 #endif
 	}
 }
@@ -183,6 +189,11 @@ void SoundManager::LoadClips()
 
 SoundManager::Clip* SoundManager::FindClip(const std::string& name)
 {
+	return const_cast<Clip*>(std::as_const(*this).FindClip(name));
+}
+
+const SoundManager::Clip* SoundManager::FindClip(const std::string& name) const
+{
 	const auto it = clips.find(name);
 	assert(it != clips.end() && "sound name is not in SoundData");
 
@@ -205,4 +216,53 @@ void SoundManager::ApplyMasterVolume() const
 	{
 		audioEngine->SetMasterVolume(isMuted ? 0.f : masterVol);
 	}
+}
+
+bool SoundManager::IsAudioDevicePresent() const
+{
+	return audioEngine && audioEngine->IsAudioDevicePresent();
+}
+
+bool SoundManager::IsCriticalError() const
+{
+	return audioEngine && audioEngine->IsCriticalError();
+}
+
+SoundStats SoundManager::GetStats() const
+{
+	SoundStats stats;
+	if (!audioEngine)
+	{
+		return stats;
+	}
+
+	const DirectX::AudioStatistics engineStats = audioEngine->GetStatistics();
+	stats.playingOneShots = engineStats.playingOneShots;
+	stats.playingInstances = engineStats.playingInstances;
+	stats.allocatedDevices = engineStats.allocatedVoices;
+	stats.audioBytes = engineStats.audioBytes;
+
+	return stats;
+}
+
+bool SoundManager::IsLoaded(const std::string& name) const
+{
+	const Clip* clip = FindClip(name);
+	return clip && clip->effect;
+}
+
+float SoundManager::GetLengthSec(const std::string& name) const
+{
+	const Clip* clip = FindClip(name);
+	if (!clip || !clip->effect)
+	{
+		return -1.f;
+	}
+
+	return static_cast<float>(clip->effect->GetSampleDurationMS()) / 1000.f;
+}
+
+const char* SoundManager::GetBGMName() const
+{
+	return bgmClip ? bgmClip->def->name : nullptr;
 }

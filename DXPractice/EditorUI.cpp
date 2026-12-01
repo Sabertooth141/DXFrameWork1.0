@@ -12,6 +12,7 @@
 #include "PrefabRegistry.h"
 #include "Scene.h"
 #include "SceneManager.h"
+#include "SoundManager.h"
 
 using EditorUtils::Is2DObject;
 using EditorUtils::WakeObjRb;
@@ -39,6 +40,7 @@ void EditorUI::Draw(SceneManager& sceneManager, GameContext& context)
 	}
 
 	DrawToolbar(sceneManager);
+	DrawAudio(context.soundManager);
 
 	Scene* scene = sceneManager.GetCurrScene();
 	if (!scene)
@@ -610,6 +612,132 @@ void EditorUI::DrawDebug(Scene& scene)
 
 	ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
 	ImGui::Text("objects %zu", scene.GetObjects().size());
+
+	ImGui::End();
+}
+
+void EditorUI::DrawAudio(SoundManager& soundManager)
+{
+	if (!ImGui::Begin("オーディオ"))
+	{
+		ImGui::End();
+		return;
+	}
+
+	ImGui::SeparatorText("状態");
+	if (!soundManager.IsReady())
+	{
+		ImGui::TextColored({ 1.f, 0.4f, 0.4f, 1.f }, "エンジンなし（初期化失敗、ログ参照）");
+		ImGui::End();
+		return;
+	}
+
+	if (soundManager.IsCriticalError())
+	{
+		ImGui::TextColored({ 1.f, 0.4f, 0.4f, 1.f }, "デバイス消失（再起動が必要）");
+	}
+	else if (!soundManager.IsAudioDevicePresent())
+	{
+		ImGui::TextColored({ 1.f, 0.6f, 0.2f, 1.f }, "オーディオデバイスなし（無音）");
+	}
+	else
+	{
+		ImGui::Text("デバイス OK");
+	}
+
+	const SoundStats stats = soundManager.GetStats();
+	ImGui::Text("再生中  one-shot %zu / instance %zu", stats.playingOneShots, stats.playingInstances);
+	ImGui::Text("voice   %zu 確保済み", stats.allocatedVoices);
+	ImGui::Text("メモリ  %.2f MB", static_cast<float>(stats.audioBytes) / (1024.f * 1024.f));
+
+	ImGui::SeparatorText("音量");
+	float masterVol = soundManager.GetMasterVolume();
+	if (ImGui::SliderFloat("マスター", &masterVol, 0.f, 1.f))
+	{
+		soundManager.SetMasterVolume(masterVol);
+	}
+
+	bool isMuted = soundManager.IsMuted();
+	if (ImGui::Checkbox("ミュート", &isMuted))
+	{
+		soundManager.SetMuted(isMuted);
+	}
+
+	for (size_t i = 0; i < static_cast<size_t>(SoundType::COUNT); i++)
+	{
+		const SoundType type = static_cast<SoundType>(i);
+		float typeVol = soundManager.GetTypeVolume(type);
+		if (ImGui::SliderFloat(ToString(type), &typeVol, 0.f, 1.f))
+		{
+			soundManager.SetTypeVolume(type, typeVol);
+		}
+	}
+
+	ImGui::SeparatorText("BGM");
+	const char* bgmName = soundManager.GetBGMName();
+	ImGui::Text("再生中: %s", bgmName ? bgmName : "-");
+	ImGui::BeginDisabled(bgmName == nullptr);
+	if (ImGui::Button("BGM停止"))
+	{
+		soundManager.StopBGM();
+	}
+	ImGui::EndDisabled();
+
+	ImGui::SeparatorText("クリップ");
+	if (ImGui::BeginTable("clips", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV))
+	{
+		ImGui::TableSetupColumn("名前");
+		ImGui::TableSetupColumn("種類");
+		ImGui::TableSetupColumn("音量");
+		ImGui::TableSetupColumn("長さ");
+		ImGui::TableSetupColumn("");
+		ImGui::TableHeadersRow();
+
+		for (const SoundDef& def : SoundData())
+		{
+			ImGui::PushID(def.name);
+			ImGui::TableNextRow();
+
+			ImGui::TableNextColumn();
+			ImGui::TextUnformatted(def.name);
+
+			ImGui::TableNextColumn();
+			ImGui::TextUnformatted(ToString(def.type));
+
+			ImGui::TableNextColumn();
+			ImGui::Text("%.2f", def.volume);
+
+			ImGui::TableNextColumn();
+			const bool isLoaded = soundManager.IsLoaded(def.name);
+			if (isLoaded)
+			{
+				ImGui::Text("%.2f s", soundManager.GetLengthSec(def.name));
+			}
+			else
+			{
+				ImGui::TextDisabled("読込失敗");
+			}
+
+			ImGui::TableNextColumn();
+			ImGui::BeginDisabled(!isLoaded);
+			if (ImGui::SmallButton("再生"))
+			{
+				if (def.type == SoundType::BGM)
+				{
+					soundManager.PlayBGM(def.name);
+				}
+				else
+				{
+					soundManager.PlayOneShot(def.name);
+				}
+			}
+			ImGui::EndDisabled();
+
+			ImGui::PopID();
+		}
+
+		ImGui::EndTable();
+	}
 
 	ImGui::End();
 }
