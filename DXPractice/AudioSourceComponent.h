@@ -39,6 +39,8 @@ public:
 	~AudioSourceComponent() override;
 
 	void OnAttach(GameContext& context) override;
+	void OnHitDealt(const HitEvent& event) override;
+	void OnHitTaken(const HitEvent& event) override;
 
 	bool PlayOneShot(const std::string& name);
 
@@ -64,12 +66,16 @@ public:
 	float volume = 1.f;
 	size_t maxOneShots = 8;
 
+	std::string hitDealtSFX;
+	std::string hitTakenSFX;
 private:
 	struct OneShot
 	{
 		std::string name;
 		std::unique_ptr<DirectX::SoundEffectInstance> voice;
 	};
+
+	void PlayHitSFX(const std::string& name);
 
 #ifndef NDEBUG
 	void ValidateAnimEvents(const AnimSetDesc& desc) const;

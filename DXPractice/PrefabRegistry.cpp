@@ -89,7 +89,9 @@ void RegisterPrefabs()
 		object.AddComponent<CameraController>();
 		object.AddComponent<HealthComponent>(100.f);
 		object.AddComponent<HitstopComponent>();
-		object.AddComponent<AudioSourceComponent>();
+		auto& audioSource = object.AddComponent<AudioSourceComponent>();
+		audioSource.hitDealtSFX = "hitDealt";
+		audioSource.hitTakenSFX = "hitTaken";
 
 		// temporary: N/B/R to look through the clips
 		//object.AddComponent<CycleAnimationTester>();

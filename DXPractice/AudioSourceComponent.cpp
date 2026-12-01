@@ -33,6 +33,16 @@ void AudioSourceComponent::OnAttach(GameContext& context)
 #endif
 }
 
+void AudioSourceComponent::OnHitDealt(const HitEvent& event)
+{
+	PlayHitSFX(hitDealtSFX);
+}
+
+void AudioSourceComponent::OnHitTaken(const HitEvent& event)
+{
+	PlayHitSFX(hitTakenSFX);
+}
+
 bool AudioSourceComponent::PlayOneShot(const std::string& name)
 {
 	if (!soundManager)
@@ -133,7 +143,7 @@ void AudioSourceComponent::ApplyAnimationEvents()
 		{
 #ifndef NDEBUG
 			textRenderer->Log("[Sound] %s %s @%.2f: '%s' is not an SFX in SoundData", owner->GetName().c_str(),
-				event.clipName.c_str(), event.timeSec, event.param.c_str());
+			                  event.clipName.c_str(), event.timeSec, event.param.c_str());
 #endif
 			continue;
 		}
@@ -168,6 +178,24 @@ size_t AudioSourceComponent::GetPlayingOneShotCount() const
 	return count;
 }
 
+void AudioSourceComponent::PlayHitSFX(const std::string& name)
+{
+	if (name.empty() || !soundManager)
+	{
+		return;
+	}
+
+	if (!soundManager->HasSFX(name))
+	{
+#ifndef NDEBUG
+		textRenderer->Log("[Sound] %s: hit sound '%s' is not an SFX in SoundData", owner->GetName().c_str(), name.c_str());
+#endif
+		return;
+	}
+
+	PlayOneShot(name);
+}
+
 #ifndef NDEBUG
 void AudioSourceComponent::ValidateAnimEvents(const AnimSetDesc& desc) const
 {
@@ -176,8 +204,8 @@ void AudioSourceComponent::ValidateAnimEvents(const AnimSetDesc& desc) const
 		if (SFXEvents::TakesSoundName(event.event) && !soundManager->HasSFX(event.param))
 		{
 			textRenderer->Log("[Sound] %s animset: %s @%.2f %s '%s' is not an SFX in SoundData",
-				owner->GetName().c_str(), event.clip.c_str(), event.timeSec, event.event.c_str(),
-				event.param.c_str());
+			                  owner->GetName().c_str(), event.clip.c_str(), event.timeSec, event.event.c_str(),
+			                  event.param.c_str());
 		}
 	}
 }

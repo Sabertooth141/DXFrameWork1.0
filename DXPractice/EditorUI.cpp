@@ -375,14 +375,7 @@ void EditorUI::DrawInspector(Scene& scene)
 	{
 		if (ImGui::CollapsingHeader("AudioSource", ImGuiTreeNodeFlags_DefaultOpen))
 		{
-			ImGui::SliderFloat("音量", &audioSource->volume, 0.f, 1.f);
-
-			const std::string& mainName = audioSource->GetMainName();
-			ImGui::Text("メイン  %s%s", mainName.empty() ? "-" : mainName.c_str(),
-				audioSource->IsPlaying() ? " (再生中)" : "");
-			ImGui::Text("ワンショット  %zu / %zu", audioSource->GetPlayingOneShotCount(), audioSource->maxOneShots);
-
-			// test: SFX only, sources don't play BGM
+			// SFX only, sources don't play BGM
 			std::vector<const SoundDef*> sfxDefs;
 			for (const SoundDef& def : SoundData())
 			{
@@ -391,6 +384,35 @@ void EditorUI::DrawInspector(Scene& scene)
 					sfxDefs.push_back(&def);
 				}
 			}
+
+			ImGui::SliderFloat("音量", &audioSource->volume, 0.f, 1.f);
+
+			// pick an SFX name or none; runtime only, the prefab sets the saved value
+			auto pickSFX = [&sfxDefs](const char* label, std::string& name)
+				{
+					if (ImGui::BeginCombo(label, name.empty() ? "(なし)" : name.c_str()))
+					{
+						if (ImGui::Selectable("(なし)", name.empty()))
+						{
+							name.clear();
+						}
+						for (const SoundDef* def : sfxDefs)
+						{
+							if (ImGui::Selectable(def->name, name == def->name))
+							{
+								name = def->name;
+							}
+						}
+						ImGui::EndCombo();
+					}
+				};
+			pickSFX("与ヒット音", audioSource->hitDealtSFX);
+			pickSFX("被ヒット音", audioSource->hitTakenSFX);
+
+			const std::string& mainName = audioSource->GetMainName();
+			ImGui::Text("メイン  %s%s", mainName.empty() ? "-" : mainName.c_str(),
+				audioSource->IsPlaying() ? " (再生中)" : "");
+			ImGui::Text("ワンショット  %zu / %zu", audioSource->GetPlayingOneShotCount(), audioSource->maxOneShots);
 
 			if (!sfxDefs.empty())
 			{
