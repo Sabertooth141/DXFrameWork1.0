@@ -28,21 +28,36 @@ namespace
 		DirectX::XMVECTOR dir;
 	};
 
+	// logic px per client px (client can be smaller than WIN_WIDTH/HEIGHT when the window was fit to the screen)
+	DirectX::XMFLOAT2 LogicPerClientPixel()
+	{
+		const ImVec2 display = ImGui::GetIO().DisplaySize;
+		if (display.x <= 0.f || display.y <= 0.f)
+		{
+			return { 1.f, 1.f };
+		}
+		return { static_cast<float>(WIN_WIDTH) / display.x, static_cast<float>(WIN_HEIGHT) / display.y };
+	}
+
 	// screen: topleft x+ y+ to bottomright, world: x+ left to right, y+ bottom to top, z+ close to far
 	DirectX::XMFLOAT2 ScreenToWorld(DirectX::XMFLOAT2 screen, DirectX::XMFLOAT2 cam, bool screenSpace)
 	{
+		const DirectX::XMFLOAT2 ratio = LogicPerClientPixel();
+		screen.x *= ratio.x;
+		screen.y *= ratio.y;
+
 		const float x = screen.x - static_cast<float>(WIN_WIDTH) * 0.5f;
 		const float y = static_cast<float>(WIN_HEIGHT) * 0.5f - screen.y;
 		if (screenSpace)
 		{
-			return {x, y};
+			return { x, y };
 		}
 
-		return {x + cam.x, y + cam.y};
+		return { x + cam.x, y + cam.y };
 	}
 
 	bool IntersectRayPlane(const Ray& ray, DirectX::XMFLOAT3 planePoint, DirectX::XMFLOAT3 planeNormal,
-	                       DirectX::XMVECTOR& outHit)
+		DirectX::XMVECTOR& outHit)
 	{
 		const DirectX::XMVECTOR normal = DirectX::XMLoadFloat3(&planeNormal);
 		const float denominator = DirectX::XMVectorGetX(DirectX::XMVector3Dot(ray.dir, normal));
@@ -71,7 +86,8 @@ namespace
 			world.x -= cam.x;
 			world.y -= cam.y;
 		}
-		return {world.x + WIN_WIDTH * 0.5f, WIN_HEIGHT * 0.5f - world.y};
+		const DirectX::XMFLOAT2 ratio = LogicPerClientPixel();
+		return { (world.x + WIN_WIDTH * 0.5f) / ratio.x, (WIN_HEIGHT * 0.5f - world.y) / ratio.y };
 	}
 
 	// スプライトは -0.5〜0.5 の四角形を Transform でスケール・回転したもの
@@ -87,12 +103,12 @@ namespace
 		const float rotCos = std::cos(objRot.z);
 		const float rotSin = std::sin(objRot.z);
 
-		const DirectX::XMFLOAT2 local[4] = {{-halfX, -halfY}, {halfX, -halfY}, {halfX, halfY}, {-halfX, halfY}};
+		const DirectX::XMFLOAT2 local[4] = { { -halfX, -halfY },{ halfX, -halfY },{ halfX, halfY },{ -halfX, halfY } };
 		for (int i = 0; i < 4; ++i)
 			outCorners[i] = {
 				objPos.x + local[i].x * rotCos - local[i].y * rotSin,
 				objPos.y + local[i].x * rotSin + local[i].y * rotCos
-			};
+		};
 	}
 
 	bool ObjHitTest(GameObject& obj, DirectX::XMFLOAT2 cursorPos)
@@ -119,8 +135,10 @@ namespace
 		const DirectX::XMMATRIX view = context.cam3D.GetView();
 		const DirectX::XMMATRIX proj = context.renderer.Get3DProj();
 
-		const float screenWidth = static_cast<float>(context.renderer.screenWidth);
-		const float screenHeight = static_cast<float>(context.renderer.screenHeight);
+		// mousePos is in client px (ImGui), so unproject against the client size
+		const ImVec2 display = ImGui::GetIO().DisplaySize;
+		const float screenWidth = display.x;
+		const float screenHeight = display.y;
 
 		const DirectX::XMVECTOR nearPt = DirectX::XMVector3Unproject(
 			DirectX::XMVectorSet(mousePos.x, mousePos.y, 0.f, 0.f), 0.f, 0.f, screenWidth, screenHeight, 0.f, 1.f,
@@ -129,7 +147,7 @@ namespace
 			DirectX::XMVectorSet(mousePos.x, mousePos.y, 1.f, 0.f), 0.f, 0.f, screenWidth, screenHeight, 0.f, 1.f,
 			proj, view, DirectX::XMMatrixIdentity());
 
-		return {nearPt, DirectX::XMVector3Normalize(DirectX::XMVectorSubtract(farPt, nearPt))};
+		return { nearPt, DirectX::XMVector3Normalize(DirectX::XMVectorSubtract(farPt, nearPt)) };
 	}
 
 	bool WorldToScreen3D(DirectX::XMFLOAT3 worldPos, GameContext& context, ImVec2& out)
@@ -149,10 +167,12 @@ namespace
 		const float normDeviceCoordX = DirectX::XMVectorGetX(clip) / clipW; // -1 ... 1
 		const float normDeviceCoordY = DirectX::XMVectorGetY(clip) / clipW; // -1 ... 1 (+y up)
 
+		// output in client px so it lines up with ImGui's draw lists
+		const ImVec2 display = ImGui::GetIO().DisplaySize;
 		out =
 		{
-			(normDeviceCoordX * 0.5f + 0.5f) * static_cast<float>(context.renderer.screenWidth),
-			(0.5f - normDeviceCoordY * 0.5f) * static_cast<float>(context.renderer.screenHeight) // +y down
+			(normDeviceCoordX * 0.5f + 0.5f) * display.x,
+			(0.5f - normDeviceCoordY * 0.5f) * display.y // +y down
 		};
 		return true;
 	}
@@ -161,7 +181,7 @@ namespace
 void EditorViewport::HandleMouse(Scene& scene, GameContext& context, GameObject*& selectedObject)
 {
 	const ImGuiIO& io = ImGui::GetIO();
-	const DirectX::XMFLOAT2 mouse = {io.MousePos.x, io.MousePos.y};
+	const DirectX::XMFLOAT2 mouse = { io.MousePos.x, io.MousePos.y };
 	const DirectX::XMFLOAT2 cam = context.cam2D.GetPosition();
 
 	if (!io.WantCaptureMouse && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
@@ -174,7 +194,7 @@ void EditorViewport::HandleMouse(Scene& scene, GameContext& context, GameObject*
 			{
 				const DirectX::XMFLOAT3 pos = selectedObject->GetTransform()->GetPosition();
 				const DirectX::XMFLOAT2 cursorWorldPos = ScreenToWorld(mouse, cam, IsObjectScreenSpace(*selectedObject));
-				objDragOffset = {pos.x - cursorWorldPos.x, pos.y - cursorWorldPos.y};
+				objDragOffset = { pos.x - cursorWorldPos.x, pos.y - cursorWorldPos.y };
 				isDragging = true;
 			}
 			else
@@ -204,7 +224,7 @@ void EditorViewport::HandleMouse(Scene& scene, GameContext& context, GameObject*
 	TransformComponent* transform = selectedObject->GetTransform();
 	const DirectX::XMFLOAT3 pos = transform->GetPosition();
 	const DirectX::XMFLOAT2 worldPos = ScreenToWorld(mouse, cam, IsObjectScreenSpace(*selectedObject));
-	transform->SetPosition({worldPos.x + objDragOffset.x, worldPos.y + objDragOffset.y, pos.z});
+	transform->SetPosition({ worldPos.x + objDragOffset.x, worldPos.y + objDragOffset.y, pos.z });
 	WakeObjRb(*selectedObject, true);
 }
 
@@ -214,12 +234,12 @@ bool EditorViewport::BeginDrag3D(GameObject& object, GameContext& context, Direc
 	isDragVertical = ImGui::GetIO().KeyShift;
 
 	draggingPoint = pos;
-	dragPlaneNormal = {0.f, 1.f, 0.f};
+	dragPlaneNormal = { 0.f, 1.f, 0.f };
 	if (isDragVertical)
 	{
 		const DirectX::XMVECTOR forward = context.cam3D.GetCamForward();
 		const DirectX::XMVECTOR flat = DirectX::XMVectorSet(DirectX::XMVectorGetX(forward), 0.f,
-		                                                    DirectX::XMVectorGetZ(forward), 0.f);
+			DirectX::XMVectorGetZ(forward), 0.f);
 		const bool isLookingStraightDown = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(flat)) < 1e-4f;
 		DirectX::XMStoreFloat3(&dragPlaneNormal, DirectX::XMVector3Normalize(isLookingStraightDown ? forward : flat));
 	}
@@ -336,8 +356,8 @@ void EditorViewport::DrawSelectionOutline(GameObject& selectedObject, GameContex
 		const bool isScreenSpace = IsObjectScreenSpace(selectedObject);
 
 		drawList->AddQuad(WorldToScreen(corners[0], cam, isScreenSpace), WorldToScreen(corners[1], cam, isScreenSpace),
-		                  WorldToScreen(corners[2], cam, isScreenSpace), WorldToScreen(corners[3], cam, isScreenSpace),
-		                  IM_COL32(255, 200, 0, 255), 2.f);
+			WorldToScreen(corners[2], cam, isScreenSpace), WorldToScreen(corners[3], cam, isScreenSpace),
+			IM_COL32(255, 200, 0, 255), 2.f);
 
 		return;
 	}
@@ -349,9 +369,9 @@ void EditorViewport::DrawSelectionOutline(GameObject& selectedObject, GameContex
 		obb.GetCorners(corners);
 
 		static constexpr int edges[12][2] = {
-			{0, 1}, {1, 2}, {2, 3}, {3, 0},
-			{4, 5}, {5, 6}, {6, 7}, {7, 4},
-			{0, 4}, {1, 5}, {2, 6}, {3, 7}
+			{ 0, 1 },{ 1, 2 },{ 2, 3 },{ 3, 0 },
+			{ 4, 5 },{ 5, 6 },{ 6, 7 },{ 7, 4 },
+			{ 0, 4 },{ 1, 5 },{ 2, 6 },{ 3, 7 }
 		};
 
 		for (const auto& edge : edges)
@@ -400,7 +420,7 @@ void EditorViewport::DrawObjectIcons(Scene& scene, GameContext& context)
 
 		drawList->AddCircleFilled(screenPos, iconRadius * 0.6f, color);
 		drawList->AddCircle(screenPos, iconRadius, color, 0, 1.5f);
-		drawList->AddText({screenPos.x + iconRadius + 3.f, screenPos.y - 8.f}, color, obj.GetName().c_str());
+		drawList->AddText({ screenPos.x + iconRadius + 3.f, screenPos.y - 8.f }, color, obj.GetName().c_str());
 	}
 }
 
@@ -430,22 +450,22 @@ GameObject* EditorViewport::Pick2D(Scene& scene, const Camera2D& camera, const D
 
 	// topmost first: higher layer first, then higher sort order
 	std::ranges::stable_sort(candidates, [](GameObject* a, GameObject* b)
-	{
-		auto* animA = a->GetComponent<AnimatorComponent>();
-		auto* animB = b->GetComponent<AnimatorComponent>();
-
-		const int layerA = animA ? static_cast<int>(animA->GetRenderLayer()) : 0;
-		const int layerB = animB ? static_cast<int>(animB->GetRenderLayer()) : 0;
-
-		if (layerA != layerB)
 		{
-			return layerA > layerB;
-		}
+			auto* animA = a->GetComponent<AnimatorComponent>();
+			auto* animB = b->GetComponent<AnimatorComponent>();
 
-		const int orderA = animA ? animA->GetSortOrder() : 0;
-		const int orderB = animB ? animB->GetSortOrder() : 0;
-		return orderA > orderB;
-	});
+			const int layerA = animA ? static_cast<int>(animA->GetRenderLayer()) : 0;
+			const int layerB = animB ? static_cast<int>(animB->GetRenderLayer()) : 0;
+
+			if (layerA != layerB)
+			{
+				return layerA > layerB;
+			}
+
+			const int orderA = animA ? animA->GetSortOrder() : 0;
+			const int orderB = animB ? animB->GetSortOrder() : 0;
+			return orderA > orderB;
+		});
 
 	for (int pass = 0; pass < 2; pass++)
 	{

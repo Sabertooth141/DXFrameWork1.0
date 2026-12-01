@@ -48,7 +48,7 @@ private:
 	void StartMove(PlayerController& player, const char* moveName, const DirectX::XMFLOAT3& dir, float minFadeSec);
 
 public:
-	float lateChainFadeSec = 0.1f;
+	float lateChainFadeSec = 0.3f;
 
 	// TODO: openers for each combo - object to change later
 	const char* attackMove = "Combo1Attk1";

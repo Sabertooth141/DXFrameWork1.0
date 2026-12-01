@@ -477,7 +477,7 @@
       <Filter>Source Files\Particle</Filter>
     </ClCompile>
     <ClCompile Include="HitSparkComponent.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Particle</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -830,7 +830,7 @@
       <Filter>Header Files\Particle</Filter>
     </ClInclude>
     <ClInclude Include="HitSparkComponent.h">
-      <Filter>Header Files</Filter>
+      <Filter>Header Files\Particle</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

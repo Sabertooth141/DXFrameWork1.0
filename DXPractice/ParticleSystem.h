@@ -22,7 +22,7 @@ struct BurstDesc
 	float minLifeSec = 0.18f;
 	float maxLifeSec = 0.35f;
 	float coneHalfAngleDeg = 55.f;
-	float biasWeight = 0.5f;
+	float biasWeight = 1.f;
 	float gravity = 12.f;
 	float streakWidth = 0.03f;
 	float streakLengthSec = 0.035f;

@@ -1,5 +1,33 @@
+#include <algorithm>
 #include <imgui.h>
 #include "Window.h"
+
+namespace
+{
+	constexpr DWORD WINDOW_STYLE = WS_CAPTION | WS_MINIMIZEBOX | WS_SYSMENU;
+
+	// fit requested client size into the monitor work area (keeps aspect, never upscales)
+	SIZE FitClientToWorkArea(int width, int height)
+	{
+		RECT work;
+		SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+
+		RECT frame = { 0, 0, 0, 0 };
+		AdjustWindowRect(&frame, WINDOW_STYLE, FALSE);
+		const int frameW = frame.right - frame.left;
+		const int frameH = frame.bottom - frame.top;
+
+		const float maxW = static_cast<float>(work.right - work.left - frameW);
+		const float maxH = static_cast<float>(work.bottom - work.top - frameH);
+		const float scale = std::min({ 1.0f, maxW / width, maxH / height });
+
+		return
+		{
+			std::max(1, static_cast<int>(width * scale)),
+			std::max(1, static_cast<int>(height * scale))
+		};
+	}
+}
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM, LPARAM);
 
@@ -41,28 +69,35 @@ Window::Window(int width, int height, const wchar_t* name) :
 	width(width),
 	height(height)
 {
-	RECT wr;
-	wr.left = 100;
-	wr.right = width + wr.left;
-	wr.top = 100;
-	wr.bottom = wr.top + height;
+	const SIZE fitted = FitClientToWorkArea(width, height);
 
-	AdjustWindowRect(&wr, WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE);
+	RECT wr = { 0, 0, fitted.cx, fitted.cy };
+	AdjustWindowRect(&wr, WINDOW_STYLE, FALSE);
+	const int winW = wr.right - wr.left;
+	const int winH = wr.bottom - wr.top;
+
+	RECT work;
+	SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+	const int winX = work.left + std::max(0, static_cast<int>(work.right - work.left - winW) / 2);
+	const int winY = work.top + std::max(0, static_cast<int>(work.bottom - work.top - winH) / 2);
 
 	WIN_CALL(hWnd = CreateWindowW(
 		WindowClass::GetName(),
 		name,
-		WS_CAPTION | WS_MINIMIZEBOX | WS_SYSMENU,
-		CW_USEDEFAULT,
-		CW_USEDEFAULT,
-		wr.right - wr.left,
-		wr.bottom - wr.top,
+		WINDOW_STYLE,
+		winX, winY, winW, winH,
 		nullptr, nullptr, WindowClass::GetInstance(), this
 	));
 
 	ShowWindow(hWnd, SW_SHOWDEFAULT);
 
-	renderer.emplace(hWnd, width, height);
+	// real client size (can be smaller than width/height) -> backbuffer size
+	RECT client;
+	GetClientRect(hWnd, &client);
+	clientW = std::max(1L, client.right - client.left);
+	clientH = std::max(1L, client.bottom - client.top);
+
+	renderer.emplace(hWnd, width, height, clientW, clientH);
 
 	RAWINPUTDEVICE rid;
 	rid.usUsagePage = 0x01;
@@ -160,7 +195,7 @@ LRESULT Window::HandleMsg(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		}
 		break;
 
-	// keyboard msg
+		// keyboard msg
 	case WM_KEYDOWN:
 	case WM_SYSKEYDOWN:
 		if (editorKeys)
@@ -192,7 +227,7 @@ LRESULT Window::HandleMsg(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		}
 		break;
 
-	// mouse msg
+		// mouse msg
 	case WM_MOUSEMOVE:
 	{
 		const POINTS pt = MAKEPOINTS(lParam);
@@ -207,10 +242,14 @@ LRESULT Window::HandleMsg(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			}
 			break;
 		}
+
+		// bounds in client px, positions handed to Mouse in logic px
+		const POINTS lp = ClientToLogic(pt);
+
 		// in client region -> log move first | in client region NOW but not BEFORE -> log enter + focus on window
-		if (pt.x >= 0 && pt.x < width && pt.y >= 0 && pt.y < height)
+		if (pt.x >= 0 && pt.x < clientW && pt.y >= 0 && pt.y < clientH)
 		{
-			mouse.OnMouseMove(pt.x, pt.y);
+			mouse.OnMouseMove(lp.x, lp.y);
 			if (!mouse.IsInWindow())
 			{
 				SetCapture(hWnd);
@@ -222,7 +261,7 @@ LRESULT Window::HandleMsg(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			if (wParam & (MK_LBUTTON | MK_RBUTTON))
 			{
-				mouse.OnMouseMove(pt.x, pt.y);
+				mouse.OnMouseMove(lp.x, lp.y);
 			}
 			else
 			{
@@ -246,8 +285,8 @@ LRESULT Window::HandleMsg(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			HideCursor();
 		}
 
-		const POINTS pt = MAKEPOINTS(lParam);
-		mouse.OnLeftPressed(pt.x, pt.y);
+		const POINTS lp = ClientToLogic(MAKEPOINTS(lParam));
+		mouse.OnLeftPressed(lp.x, lp.y);
 		break;
 	}
 	case WM_RBUTTONDOWN:
@@ -257,16 +296,17 @@ LRESULT Window::HandleMsg(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			break;
 		}
 
-		const POINTS pt = MAKEPOINTS(lParam);
-		mouse.OnRightPressed(pt.x, pt.y);
+		const POINTS lp = ClientToLogic(MAKEPOINTS(lParam));
+		mouse.OnRightPressed(lp.x, lp.y);
 		break;
 	}
 	case WM_LBUTTONUP:
 	{
 		const POINTS pt = MAKEPOINTS(lParam);
-		mouse.OnLeftReleased(pt.x, pt.y);
+		const POINTS lp = ClientToLogic(pt);
+		mouse.OnLeftReleased(lp.x, lp.y);
 		// release mouse if outside window
-		if (pt.x < 0 || pt.x >= width || pt.y < 0 || pt.y >= height)
+		if (pt.x < 0 || pt.x >= clientW || pt.y < 0 || pt.y >= clientH)
 		{
 			ReleaseCapture();
 			mouse.OnMouseLeave();
@@ -276,9 +316,10 @@ LRESULT Window::HandleMsg(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	case WM_RBUTTONUP:
 	{
 		const POINTS pt = MAKEPOINTS(lParam);
-		mouse.OnRightReleased(pt.x, pt.y);
+		const POINTS lp = ClientToLogic(pt);
+		mouse.OnRightReleased(lp.x, lp.y);
 		// release mouse if outside window
-		if (pt.x < 0 || pt.x >= width || pt.y < 0 || pt.y >= height)
+		if (pt.x < 0 || pt.x >= clientW || pt.y < 0 || pt.y >= clientH)
 		{
 			ReleaseCapture();
 			mouse.OnMouseLeave();
@@ -394,7 +435,7 @@ void Window::UpdateCursorLock()
 
 	RECT rect;
 	GetClientRect(hWnd, &rect);
-	POINT center = {.x = (rect.left + rect.right) / 2, .y = (rect.top + rect.bottom) / 2};
+	POINT center = { .x = (rect.left + rect.right) / 2, .y = (rect.top + rect.bottom) / 2 };
 	ClientToScreen(hWnd, &center);
 	SetCursorPos(center.x, center.y);
 }
@@ -421,4 +462,14 @@ void Window::ShowCursor()
 void Window::HideCursor()
 {
 	while (::ShowCursor(FALSE) >= 0);
+}
+
+// client px -> logic px (WIN_WIDTH/HEIGHT space)
+POINTS Window::ClientToLogic(POINTS pt) const
+{
+	return
+	{
+		static_cast<SHORT>(pt.x * width / clientW),
+		static_cast<SHORT>(pt.y * height / clientH)
+	};
 }

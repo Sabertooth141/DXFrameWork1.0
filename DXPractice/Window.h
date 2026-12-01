@@ -58,7 +58,7 @@ private:
 	void FreeCursor();
 	void ShowCursor();
 	void HideCursor();
-
+	POINTS ClientToLogic(POINTS pt) const;
 
 private:
 	bool cursorEnabled = true;
@@ -69,5 +69,7 @@ private:
 	HWND hWnd;
 	int width;
 	int height;
+	int clientW = 1;
+	int clientH = 1;
 	std::optional<Renderer> renderer;
 };
