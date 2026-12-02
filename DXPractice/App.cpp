@@ -100,6 +100,7 @@ void App::Update(float deltaTime)
 			if (editor.IsEditMode())
 			{
 				hudSystem.Reset();
+				cameraShake.Reset();
 			}
 		}
 		scene->FlushPending();

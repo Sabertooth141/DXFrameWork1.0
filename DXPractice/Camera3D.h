@@ -7,7 +7,18 @@ class Camera3D
 public:
 	DirectX::XMMATRIX GetView() const
 	{
-		return DirectX::XMMatrixLookToLH(DirectX::XMLoadFloat3(&pos), GetCamForward(), {0.f, 1.f, 0.f});
+		// no changing actual cam position only view matrix
+		const float viewYaw = yaw + shakeYaw;
+		const float viewPitch = pitch + shakePitch;
+		const DirectX::XMVECTOR forward = ForwardFrom(viewYaw, viewPitch);
+		const DirectX::XMVECTOR right = RightFrom(viewYaw);
+		const DirectX::XMVECTOR up = DirectX::XMVector3Cross(forward, right);
+
+		DirectX::XMVECTOR eye = DirectX::XMLoadFloat3(&pos);
+		eye = DirectX::XMVectorAdd(eye, DirectX::XMVectorScale(right, shakeOffset.x));
+		eye = DirectX::XMVectorAdd(eye, DirectX::XMVectorScale(up, shakeOffset.y));
+
+		return DirectX::XMMatrixLookToLH(eye, forward, { 0.f, 1.f, 0.f });
 	}
 
 	DirectX::XMVECTOR GetCamForward() const
@@ -24,6 +35,17 @@ public:
 	{
 		yaw += dYaw;
 		pitch = std::clamp(pitch + dPitch, -1.5f, 1.5f); // plus minus 86
+	}
+
+private:
+	static DirectX::XMVECTOR ForwardFrom(float inYaw, float inPitch)
+	{
+		return DirectX::XMVectorSet(cosf(inPitch) * sinf(inYaw), sinf(inPitch), cosf(inPitch) * cosf(inYaw), 0.f);
+	}
+
+	static DirectX::XMVECTOR RightFrom(float inYaw)
+	{
+		return DirectX::XMVectorSet(cosf(inYaw), 0.f, -sinf(inYaw), 0.f);
 	}
 
 public:

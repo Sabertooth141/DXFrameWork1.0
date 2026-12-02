@@ -21,7 +21,7 @@ void CameraShake::AddShake(CameraShakeLevel level, DirectX::XMFLOAT3 worldPos)
 	const float distance = DirectX::XMVectorGetX(DirectX::XMVector3Length(toSource));
 
 	const float t = std::clamp((distance - falloffStartDist) / (falloffEndDist - falloffStartDist), 0.f, 1.f);
-	AddTrauma(PresetTrauma(level) * 1.f - t);
+	AddTrauma(PresetTrauma(level) * (1.f - t));
 }
 
 void CameraShake::Update(float deltaTime)

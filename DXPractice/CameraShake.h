@@ -42,22 +42,22 @@ private:
 	void ApplyToCamera();
 
 private:
-	static constexpr float lightTrauma = 0.5f;
+	static constexpr float lightTrauma = 0.4f;
 	static constexpr float mediumTrauma = 0.6f;
-	static constexpr float heavyTrauma = 0.9f;
+	static constexpr float heavyTrauma = 0.7f;
 
 	// at trauma 1
-	static constexpr float maxRotationDeg = 1.5f;
-	static constexpr float maxOffset = 0.08f;
+	static constexpr float maxRotationDeg = 1.8f;
+	static constexpr float maxOffset = 0.1f;
 
-	static constexpr float decayPerSec = 1.6f;
+	static constexpr float decayPerSec = 1.f;
 
 	// full shake up to falloffStartDist, none from falloffEndDist
 	static constexpr float falloffStartDist = 10.f;
 	static constexpr float falloffEndDist = 30.f;
 
 	// a few sines per axis; uneven ratios so the sum does not visibly repeat
-	static constexpr float frequencyHz = 20.f;
+	static constexpr float frequencyHz = 10.f;
 	static constexpr int waveCount = 3;
 	static constexpr std::array<float, waveCount> waveFreqScales{ 0.62f, 1.f, 1.31f };
 
