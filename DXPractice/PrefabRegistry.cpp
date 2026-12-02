@@ -51,7 +51,7 @@ void RegisterPrefabs()
 	PrefabRegistry::Instance().RegisterEmtpy("testLight", [](GameObject& obj)
 	{
 		LightComponent& lightComp = obj.AddComponent<LightComponent>();
-		lightComp.color = {1.f, 0.8f, 0.6f};
+		lightComp.color = {1.f, 1.f, 1.f};
 	});
 
 	// stage
@@ -65,6 +65,12 @@ void RegisterPrefabs()
 		ApplyCharacterData(object, DragonData());
 		object.SetTag(ObjectTag::ENEMY);
 		object.GetComponent<MeshRendererComponent>()->doubleSided = true;
+		object.GetComponent<MeshRendererComponent>()->doubleSided = true;
+		object.SetMaterialTexture("M_SciFi_Dragon_4Wings_Armor",
+		                          L"../../assets/models/scifiDragon/Textures/T_SciFi_Dragon_4Wings_Armor_BaseColor_Skin1.tga");
+		object.SetMaterialTexture("M_SciFi_Dragon_4Wings_Body",
+		                          L"../../assets/models/scifiDragon/Textures/T_SciFi_Dragon_4Wings_Body_BaseColor_Skin1.tga");
+
 		//object.AddComponent<CycleAnimationTester>();
 		object.AddComponent<DragonAI>();
 

@@ -1,4 +1,5 @@
 #pragma once
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -28,10 +29,11 @@ private:
 	MeshData ProcessMesh(aiMesh* mesh, const aiScene* scene);
 
 	void BuildSkeletonNodes(const aiNode* node, int parentIndex);
-	SkinnedMeshData ProcessSkinnedMesh(const aiMesh* mesh, const aiNode* node);
+	SkinnedMeshData ProcessSkinnedMesh(const aiMesh* mesh, const aiNode* node, const aiScene* scene);
 	int FindOrAddBone(const aiBone* bone);
 
 private:
+	std::filesystem::path modelDir;
 	std::vector<MeshData> meshData;
 
 	// for rigged models

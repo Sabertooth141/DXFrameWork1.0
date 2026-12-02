@@ -37,7 +37,7 @@ public:
 
 	// zoom
 	float distance = 4.5f;
-	float minDistance = 3.f;
+	float minDistance = 0.f;
 	float maxDistance = 7.f;
 	float zoomStep = 1.f;
 

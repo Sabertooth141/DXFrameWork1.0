@@ -29,6 +29,9 @@ public:
 	           const std::wstring& vsPath = L"SpriteVertexShader.cso", const std::wstring& psPath = L"SpritePixelShader.cso");
 	GameObject(GameContext& context);
 
+	// replaces the albedo of every mesh using this material (for models whose file has no texture paths)
+	void SetMaterialTexture(const std::string& materialName, const std::wstring& path);
+
 	void Update(float deltaTime);
 
 	template <typename T, typename... Args>

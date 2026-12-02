@@ -1,5 +1,8 @@
 #pragma once
+#include <mutex>
+
 #include "IComponent.h"
+#include "Sampler.h"
 
 class MeshRendererComponent : public IComponent
 {
@@ -12,4 +15,7 @@ public:
 	bool isEnabled = true;
 	bool castShadows = true;
 	bool doubleSided = false;
+
+private:
+	std::unique_ptr<Sampler> sampler;
 };

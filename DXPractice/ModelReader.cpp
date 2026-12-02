@@ -42,10 +42,84 @@ namespace
 
 		return false;
 	}
+
+	std::filesystem::path Utf8ToPath(const char* utf8)
+	{
+		return std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(utf8)));
+	}
+
+	// relative to the model file first, then just the filename next to it.
+	// absolute paths from the authoring machine are ignored on purpose so missing files show up during development
+	std::wstring ResolveTexturePath(const std::filesystem::path& modelDir, const std::filesystem::path& texPath)
+	{
+		if (texPath.is_relative())
+		{
+			const std::filesystem::path candidate = modelDir / texPath;
+			if (std::filesystem::exists(candidate))
+			{
+				return candidate.wstring();
+			}
+		}
+
+		const std::filesystem::path candidate = modelDir / texPath.filename();
+		if (std::filesystem::exists(candidate))
+		{
+			return candidate.wstring();
+		}
+
+		return {};
+	}
+
+	MeshMaterialInfo ReadMaterial(const aiScene* scene, const aiMesh* mesh, const std::filesystem::path& modelDir)
+	{
+		MeshMaterialInfo info;
+		if (mesh->mMaterialIndex >= scene->mNumMaterials)
+		{
+			return info;
+		}
+
+		const aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
+		info.name = material->GetName().C_Str();
+
+		aiString rawPath;
+		const bool hasTexture =
+			material->GetTexture(aiTextureType_DIFFUSE, 0, &rawPath) == AI_SUCCESS ||
+			material->GetTexture(aiTextureType_BASE_COLOR, 0, &rawPath) == AI_SUCCESS;
+
+		std::string status;
+		if (!hasTexture)
+		{
+			status = "no texture in file";
+		}
+		else if (rawPath.C_Str()[0] == '*')
+		{
+			status = std::string("embedded texture (not supported): ") + rawPath.C_Str();
+		}
+		else
+		{
+			info.albedoPath = ResolveTexturePath(modelDir, Utf8ToPath(rawPath.C_Str()));
+			status = info.albedoPath.empty()
+				? std::string("NOT FOUND: ") + rawPath.C_Str()
+				: std::string("ok");
+		}
+
+		// for debugging
+		const std::string msg = "[ModelReader] mesh '" + std::string(mesh->mName.C_Str()) +
+			"' material '" + info.name + "' albedo: " + status + "\n";
+		OutputDebugStringA(msg.c_str());
+		if (!info.albedoPath.empty())
+		{
+			OutputDebugStringW((L"    -> " + info.albedoPath + L"\n").c_str());
+		}
+
+		return info;
+	}
 }
 
 ModelReader::ModelReader(Renderer& renderer, const std::string& path)
 {
+	modelDir = std::filesystem::path(path).parent_path();
+
 	Assimp::Importer importer;
 	importer.SetPropertyBool(AI_CONFIG_IMPORT_FBX_PRESERVE_PIVOTS, false);
 
@@ -106,7 +180,7 @@ void ModelReader::ProcessNode(Renderer& renderer, aiNode* node, const aiScene* s
 		}
 		else if (mesh->HasBones())
 		{
-			skinnedMeshDeta.push_back(ProcessSkinnedMesh(mesh, node));
+			skinnedMeshDeta.push_back(ProcessSkinnedMesh(mesh, node, scene));
 		}
 		else
 		{
@@ -158,6 +232,7 @@ MeshData ModelReader::ProcessMesh(aiMesh* mesh, const aiScene* scene)
 	// texture
 	if (mesh->mMaterialIndex < scene->mNumMaterials)
 	{
+		result.material = ReadMaterial(scene, mesh, modelDir);
 	}
 
 	// indices
@@ -240,10 +315,11 @@ int ModelReader::FindOrAddBone(const aiBone* bone)
 	return index;
 }
 
-SkinnedMeshData ModelReader::ProcessSkinnedMesh(const aiMesh* mesh, const aiNode* node)
+SkinnedMeshData ModelReader::ProcessSkinnedMesh(const aiMesh* mesh, const aiNode* node, const aiScene* scene)
 {
 	SkinnedMeshData result;
 	result.vertices.resize(mesh->mNumVertices);
+	result.material = ReadMaterial(scene, mesh, modelDir);
 
 	for (unsigned i = 0; i < mesh->mNumVertices; i++)
 	{

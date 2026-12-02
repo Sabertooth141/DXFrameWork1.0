@@ -19,6 +19,7 @@ void MeshRendererComponent::Render(Renderer& renderer)
 	}
 
 	material->Bind(renderer);
+	sampler->Bind(renderer);
 
 	if (auto* animator = owner->GetComponent<SkeletalAnimatorComponent>())
 	{
@@ -39,6 +40,8 @@ void MeshRendererComponent::Render(Renderer& renderer)
 void MeshRendererComponent::OnAttach(GameContext& context)
 {
 	IComponent::OnAttach(context);
+
+	sampler = std::make_unique<Sampler>(context.renderer, 0, D3D11_FILTER_MIN_MAG_MIP_LINEAR, D3D11_TEXTURE_ADDRESS_WRAP);
 
 	context.renderSys.Register(this);
 }

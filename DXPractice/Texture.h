@@ -27,6 +27,11 @@ public:
 		return {static_cast<float>(desc.Width), static_cast<float>(desc.Height)};
 	}
 
+	void SetSrv(ID3D11ShaderResourceView* inSrv)
+	{
+		pSrv = inSrv;
+	}
+
 private:
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> pSrv;
 	UINT slot;

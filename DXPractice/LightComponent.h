@@ -14,8 +14,8 @@ public:
 public:
 	bool isEnabled = true;
 	DirectX::XMFLOAT3 color = {1.f, 1.f, 1.f};
-	float intensity = 1.f;
-	DirectX::XMFLOAT3 ambient{ 0.15f, 0.15f, 0.15f };
+	float intensity = 2.f;
+	DirectX::XMFLOAT3 ambient{ 0.5f, 0.5f, 0.5f };
 
 	float attConst = 1.f;
 	float attLin = 0.045f;

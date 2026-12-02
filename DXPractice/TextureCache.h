@@ -7,7 +7,7 @@
 class TextureCache : public Bindable
 {
 public: 
-	static ID3D11ShaderResourceView* Load(Renderer& renderer, const std::wstring& path);
+	static ID3D11ShaderResourceView* Load(Renderer& renderer, const std::wstring& path, bool generateMips = false);
 	static void Clear();
 
 	void Bind(Renderer& renderer) override;
