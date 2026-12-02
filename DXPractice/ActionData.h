@@ -2,6 +2,8 @@
 #include <string>
 #include <vector>
 
+#include "CameraShakeLevel.h"
+
 inline constexpr float useFadeTable = -1.f;
 
 struct ActionDef
@@ -16,6 +18,8 @@ struct ActionDef
 	float staggerScale = 1.f;
 
 	float hitstopSec = 0.06f;
+
+	CameraShakeLevel hitShake = CameraShakeLevel::LIGHT;
 };
 
 const std::vector<ActionDef>& PlayerActionData();

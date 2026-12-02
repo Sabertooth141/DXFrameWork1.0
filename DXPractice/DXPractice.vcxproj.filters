@@ -184,6 +184,9 @@
     <Filter Include="Source Files\UI">
       <UniqueIdentifier>{ebee1f84-d941-4b5d-911a-8060de0ce013}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Camera">
+      <UniqueIdentifier>{5ced8566-4330-4543-b7db-ff570785ab5f}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Image Include="small.ico">
@@ -491,6 +494,12 @@
     <ClCompile Include="HUDSystem.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CameraShake.cpp">
+      <Filter>Source Files\Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="CameraShakeEmitter.cpp">
+      <Filter>Source Files\Camera</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Win.h">
@@ -654,9 +663,6 @@
     </ClInclude>
     <ClInclude Include="Scene.h">
       <Filter>Header Files\World</Filter>
-    </ClInclude>
-    <ClInclude Include="GameContext.h">
-      <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="CameraController.h">
       <Filter>Header Files\Scripts</Filter>
@@ -849,6 +855,18 @@
     </ClInclude>
     <ClInclude Include="HUDSystem.h">
       <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CameraShakeLevel.h">
+      <Filter>Header Files\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="GameContext.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CameraShake.h">
+      <Filter>Header Files\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="CameraShakeEmitter.h">
+      <Filter>Header Files\Camera</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

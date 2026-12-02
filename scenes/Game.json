@@ -2,8 +2,9 @@
  "version": 2,
  "scene": "Game",
  "objects": [
-  {"prefab":"dragon","name":"dragon","position":[12.858,0.0,0.801],"rotation":[0.0,180.0,0.0],"scale":[0.015,0.015,0.015]},
-  {"prefab":"testLight","name":"testLight","position":[-1.963,2.424,-6.499],"rotation":[0.0,0.0,0.0],"scale":[1.0,1.0,1.0]},
-  {"prefab":"player","name":"player","position":[-7.104,0.0,0.125],"rotation":[0.0,0.0,0.0],"scale":[0.82,0.82,0.82]}
+  {"prefab":"dragon","name":"dragon","position":[10.823,0.0,-0.872],"rotation":[0.0,180.0,0.0],"scale":[0.015,0.015,0.015]},
+  {"prefab":"testLight","name":"testLight","position":[-1.52,15.674,-9.731],"rotation":[0.0,0.0,0.0],"scale":[1.0,1.0,1.0]},
+  {"prefab":"player","name":"player","position":[-7.104,0.0,0.125],"rotation":[0.0,0.0,0.0],"scale":[0.82,0.82,0.82]},
+  {"prefab":"testCube","name":"testCube","position":[0.0,-1.0,0.0],"rotation":[0.0,0.0,0.0],"scale":[100.0,1.0,100.0]}
   ]
 }

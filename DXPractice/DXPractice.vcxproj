@@ -166,6 +166,8 @@
     <ClCompile Include="BitmapFont.cpp" />
     <ClCompile Include="BoxCollider2D.cpp" />
     <ClCompile Include="CameraController.cpp" />
+    <ClCompile Include="CameraShake.cpp" />
+    <ClCompile Include="CameraShakeEmitter.cpp" />
     <ClCompile Include="Collision3D.cpp" />
     <ClCompile Include="CollisionTests.cpp" />
     <ClCompile Include="CharacterData.cpp" />
@@ -272,6 +274,9 @@
     <ClInclude Include="Camera2D.h" />
     <ClInclude Include="Camera3D.h" />
     <ClInclude Include="CameraController.h" />
+    <ClInclude Include="CameraShake.h" />
+    <ClInclude Include="CameraShakeEmitter.h" />
+    <ClInclude Include="CameraShakeLevel.h" />
     <ClInclude Include="Collider2D.h" />
     <ClInclude Include="Collision3D.h" />
     <ClInclude Include="CollisionDispatch.h" />

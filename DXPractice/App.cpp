@@ -22,7 +22,7 @@ App::App(std::string cmdLine) : cmdLine(std::move(cmdLine)),
 	                                scriptSystem, animationSystem,
 	                                skeletalAnimationSystem, renderSystem, particleSystem, audioSystem,
 	                                cam2D, cam3D,
-	                                wnd.keyboard, wnd.mouse, soundManager
+	                                wnd.keyboard, wnd.mouse, soundManager, cameraShake
                                 },
                                 sceneManager(gameContext)
 {
@@ -90,6 +90,7 @@ void App::Update(float deltaTime)
 			particleSystem.Update(deltaTime);
 			hitDetectionSystem.Update(deltaTime);
 			hudSystem.Update(*scene, deltaTime);
+			cameraShake.Update(deltaTime); // after handover from hitdetection
 		}
 		else
 		{
@@ -103,7 +104,7 @@ void App::Update(float deltaTime)
 		}
 		scene->FlushPending();
 	}
-	sceneManager.Update(deltaTime); // switch happens here
+	sceneManager.Update(deltaTime); // secene switch if any
 
 	soundManager.Update(deltaTime);
 }

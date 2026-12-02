@@ -3,6 +3,7 @@
 #include "AudioSourceComponent.h"
 #include "BoxCollider2D.h"
 #include "CameraController.h"
+#include "CameraShakeEmitter.h"
 #include "CharacterData.h"
 #include "CycleAnimationTester.h"
 #include "GameObject.h"
@@ -94,6 +95,10 @@ void RegisterPrefabs()
 		auto& audioSource = object.AddComponent<AudioSourceComponent>();
 		audioSource.hitDealtSFX = "hitDealt";
 		audioSource.hitTakenSFX = "hitTaken";
+
+		auto& shakeEmitter = object.AddComponent<CameraShakeEmitter>();
+		shakeEmitter.isShakingOnHitDealt = true;
+		shakeEmitter.isShakingOnHitTaken = true;
 
 		// temporary: N/B/R to look through the clips
 		//object.AddComponent<CycleAnimationTester>();

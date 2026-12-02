@@ -30,4 +30,8 @@ public:
 	DirectX::XMFLOAT3 pos = {0.f, 2.f, -8.f};
 	float yaw = 0.f;
 	float pitch = 0.f;
+
+	DirectX::XMFLOAT2 shakeOffset = {0.f, 0.f};
+	float shakeYaw = 0.f;
+	float shakePitch = 0.f;
 };

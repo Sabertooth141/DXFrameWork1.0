@@ -56,17 +56,17 @@ namespace
 	{
 		return {
 			// openers fade in from whatever loop is playing; chained hits start on an identical frame -> no fade
-			{.name = "Combo1Attk1", .clip = "Combo1Attk1_RM", .damageScale = 1.2f, .hitstopSec = 0.06f},
-			{.name = "Combo1Attk2", .clip = "Combo1Attk2_RM", .fadeInSec = 0.f, .damageScale = 1.4f, .hitstopSec = 0.08f},
-			{.name = "Combo1Attk3", .clip = "Combo1Attk3_RM", .fadeInSec = 0.f, .damageScale = 1.5f, .hitstopSec = 0.1f},
-			{.name = "Combo1Attk4", .clip = "Combo1Attk4_RM", .fadeInSec = 0.f, .damageScale = 2.f, .hitstopSec = 0.15f},
+			{ .name = "Combo1Attk1", .clip = "Combo1Attk1_RM", .damageScale = 1.2f, .hitstopSec = 0.06f },
+			{ .name = "Combo1Attk2", .clip = "Combo1Attk2_RM", .fadeInSec = 0.f, .damageScale = 1.4f, .hitstopSec = 0.08f },
+			{ .name = "Combo1Attk3", .clip = "Combo1Attk3_RM", .fadeInSec = 0.f, .damageScale = 1.5f, .hitstopSec = 0.1f },
+			{ .name = "Combo1Attk4", .clip = "Combo1Attk4_RM", .fadeInSec = 0.f, .damageScale = 2.f, .hitstopSec = 0.15f, .hitShake = CameraShakeLevel::MEDIUM },
 
-			{.name = "Combo2Attk1", .clip = "Combo2Attk1_RM", .damageScale = 1.f, .hitstopSec = 0.05f},
-			{.name = "Combo2Attk2", .clip = "Combo2Attk2_RM", .fadeInSec = 0.f, .damageScale = 1.2f, .hitstopSec = 0.07f},
-			{.name = "Combo2Attk3", .clip = "Combo2Attk3_RM", .fadeInSec = 0.f, .damageScale = 1.3f, .hitstopSec = 0.09f},
-			{.name = "Combo2Attk4", .clip = "Combo2Attk4_RM", .fadeInSec = 0.f, .damageScale = 1.3f, .hitstopSec = 0.1f},
+			{ .name = "Combo2Attk1", .clip = "Combo2Attk1_RM", .damageScale = 1.f, .hitstopSec = 0.05f },
+			{ .name = "Combo2Attk2", .clip = "Combo2Attk2_RM", .fadeInSec = 0.f, .damageScale = 1.2f, .hitstopSec = 0.07f },
+			{ .name = "Combo2Attk3", .clip = "Combo2Attk3_RM", .fadeInSec = 0.f, .damageScale = 1.3f, .hitstopSec = 0.09f },
+			{ .name = "Combo2Attk4", .clip = "Combo2Attk4_RM", .fadeInSec = 0.f, .damageScale = 1.3f, .hitstopSec = 0.1f, .hitShake = CameraShakeLevel::MEDIUM },
 
-			{.name = "RollF", .clip = "RollF_RM"},
+			{ .name = "RollF", .clip = "RollF_RM" },
 		};
 	}
 

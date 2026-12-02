@@ -1,0 +1,31 @@
+#pragma once
+#include "CameraShakeLevel.h"
+#include "MonoBehavior.h"
+
+class ActionController;
+class CameraShake;
+struct ActionDef;
+
+class CameraShakeEmitter : public MonoBehavior
+{
+public:
+	void Awake() override;
+	void Start() override;
+
+	void OnHitDealt(const HitEvent& event) override;
+	void OnHitTaken(const HitEvent& event) override;
+
+private:
+	void ShakeForAction(const ActionDef* action, const char* source) const;
+
+public:
+	bool isShakingOnHitDealt = false;
+	bool isShakingOnHitTaken = false;
+
+	CameraShakeLevel fallBackShakeLevel = CameraShakeLevel::LIGHT;
+
+private:
+	CameraShake* cameraShake = nullptr;
+	ActionController* actionController = nullptr;
+};
+

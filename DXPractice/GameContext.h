@@ -1,5 +1,6 @@
 #pragma once
 
+class CameraShake;
 class ParticleSystem;
 class AudioSystem;
 class HitDetectionSystem;
@@ -40,6 +41,7 @@ struct GameContext
 	Keyboard& keyboard;
 	Mouse& mouse;
 	SoundManager& soundManager;
+	CameraShake& cameraShake;
 
 	bool wantsCursorlock = false;
 

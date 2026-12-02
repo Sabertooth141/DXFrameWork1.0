@@ -4,6 +4,7 @@
 
 #include "AnimationSystem.h"
 #include "AudioSystem.h"
+#include "CameraShake.h"
 #include "DebugRenderer.h"
 #include "LightCBuffer.h"
 #include "PhysicsSystem.h"
@@ -68,6 +69,7 @@ private:
 	Camera2D cam2D;
 	Camera3D cam3D;
 	SoundManager soundManager;
+	CameraShake cameraShake{ cam3D };
 
 	GameContext gameContext;
 	SceneManager sceneManager;
