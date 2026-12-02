@@ -56,6 +56,8 @@ float CameraShake::PresetTrauma(CameraShakeLevel level)
 		return mediumTrauma;
 	case CameraShakeLevel::HEAVY:
 		return heavyTrauma;
+	case CameraShakeLevel::FULL:
+		return fullTrauma;
 	}
 
 	assert(false && "unhandled CameraShakeLevel");

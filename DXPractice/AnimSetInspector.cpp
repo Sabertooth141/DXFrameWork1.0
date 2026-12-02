@@ -6,6 +6,7 @@
 
 #include "AnimSetComponent.h"
 #include "AudioSourceComponent.h"
+#include "CameraShakeLevel.h"
 #include "EditorUtils.h"
 #include "GameObject.h"
 #include "HitVolumeComponent.h"
@@ -281,7 +282,8 @@ void AnimSetInspector::Draw(GameObject& object, AnimSetComponent& animSet)
 			if (ImGui::BeginCombo("##eventPick", nullptr, ImGuiComboFlags_NoPreview))
 			{
 				std::vector<std::string> names = {
-					"HitboxOn", "HitboxOff", SFXEvents::oneShot, SFXEvents::main, SFXEvents::loop, SFXEvents::stop
+					"HitboxOn", "HitboxOff", SFXEvents::oneShot, SFXEvents::main, SFXEvents::loop, SFXEvents::stop,
+					CameraShakeEvents::shake
 				};
 				for (const AnimEventDesc& other : desc.events)
 				{
@@ -313,6 +315,23 @@ void AnimSetInspector::Draw(GameObject& object, AnimSetComponent& animSet)
 						if (def.type == SoundType::SFX && ImGui::Selectable(def.name, event.param == def.name))
 						{
 							event.param = def.name;
+							isChanged = true;
+						}
+					}
+					ImGui::EndCombo();
+				}
+			}
+			else if (event.event == CameraShakeEvents::shake)
+			{
+				ImGui::SameLine();
+				if (ImGui::BeginCombo("##paramPick", nullptr, ImGuiComboFlags_NoPreview))
+				{
+					for (CameraShakeLevel level : cameraShakeLevels)
+					{
+						const char* levelName = CameraShakeLevelName(level);
+						if (ImGui::Selectable(levelName, event.param == levelName))
+						{
+							event.param = levelName;
 							isChanged = true;
 						}
 					}

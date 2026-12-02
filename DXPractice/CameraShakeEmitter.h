@@ -2,6 +2,7 @@
 #include "CameraShakeLevel.h"
 #include "MonoBehavior.h"
 
+class SkeletalAnimatorComponent;
 class ActionController;
 class CameraShake;
 struct ActionDef;
@@ -11,6 +12,7 @@ class CameraShakeEmitter : public MonoBehavior
 public:
 	void Awake() override;
 	void Start() override;
+	void LateUpdate(float deltaTime) override;
 
 	void OnHitDealt(const HitEvent& event) override;
 	void OnHitTaken(const HitEvent& event) override;
@@ -27,5 +29,6 @@ public:
 private:
 	CameraShake* cameraShake = nullptr;
 	ActionController* actionController = nullptr;
+	SkeletalAnimatorComponent* animator = nullptr;
 };
 

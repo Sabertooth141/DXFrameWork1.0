@@ -4,6 +4,7 @@
 #include <random>
 
 #include "CameraShakeLevel.h"
+
 class Camera3D;
 
 class CameraShake
@@ -42,9 +43,10 @@ private:
 	void ApplyToCamera();
 
 private:
-	static constexpr float lightTrauma = 0.4f;
-	static constexpr float mediumTrauma = 0.6f;
-	static constexpr float heavyTrauma = 0.7f;
+	static constexpr float lightTrauma = 0.3f;
+	static constexpr float mediumTrauma = 0.4f;
+	static constexpr float heavyTrauma = 0.5f;
+	static constexpr float fullTrauma = 0.9f;
 
 	// at trauma 1
 	static constexpr float maxRotationDeg = 1.8f;

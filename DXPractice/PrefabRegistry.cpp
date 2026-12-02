@@ -74,6 +74,8 @@ void RegisterPrefabs()
 
 		object.AddComponent<HealthComponent>(1000.f);
 		object.AddComponent<AudioSourceComponent>();
+
+		object.AddComponent<CameraShakeEmitter>();
 	});
 
 	// player

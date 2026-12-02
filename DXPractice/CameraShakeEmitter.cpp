@@ -1,6 +1,7 @@
 #include "CameraShakeEmitter.h"
 
 #include "ActionController.h"
+#include "SkeletalAnimatorComponent.h"
 #include "ActionData.h"
 #include "CameraShake.h"
 #include "GameContext.h"
@@ -19,6 +20,43 @@ void CameraShakeEmitter::Start()
 	MonoBehavior::Start();
 
 	actionController = owner->GetComponent<ActionController>();
+	animator = owner->GetComponent<SkeletalAnimatorComponent>();
+}
+
+void CameraShakeEmitter::LateUpdate(float deltaTime)
+{
+	MonoBehavior::LateUpdate(deltaTime);
+
+	if (!animator)
+	{
+		return;
+	}
+
+	for (const FiredAnimationEvent& event : animator->GetFiredEvents())
+	{
+		if (event.type != FiredEventType::MARKER || event.eventName != CameraShakeEvents::shake)
+		{
+			continue;
+		}
+
+		CameraShakeLevel level = CameraShakeLevel::LIGHT;
+		if (!TryParseCameraShakeLevel(event.param, level))
+		{
+#ifndef NDEBUG
+			textRenderer->Log("[Shake] %s %s @%.2f: '%s' is not a shake level (light / medium / heavy)",
+				owner->GetName().c_str(), event.clipName.c_str(), event.timeSec, event.param.c_str());
+#endif
+			continue;
+		}
+
+#ifndef NDEBUG
+		textRenderer->Log("[Shake] %s marker %s @%.2f: %s", owner->GetName().c_str(), event.clipName.c_str(),
+			event.timeSec, CameraShakeLevelName(level));
+#endif
+
+		// player no effect | dragon scales over distance
+		cameraShake->AddShake(level, owner->GetTransform()->GetPosition());
+	}
 }
 
 void CameraShakeEmitter::OnHitDealt(const HitEvent& event)
@@ -49,7 +87,7 @@ void CameraShakeEmitter::ShakeForAction(const ActionDef* action, const char* sou
 
 #ifndef NDEBUG
 	textRenderer->Log("[Shake] %s %s %s: %s", owner->GetName().c_str(), source, action ? action->name : "-",
-		CameraShakeLevelName(level));
+	                  CameraShakeLevelName(level));
 #endif
 
 	cameraShake->AddShake(level);
