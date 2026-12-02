@@ -89,11 +89,17 @@ void App::Update(float deltaTime)
 			scriptSystem.LateUpdate(deltaTime);
 			particleSystem.Update(deltaTime);
 			hitDetectionSystem.Update(deltaTime);
+			hudSystem.Update(*scene, deltaTime);
 		}
 		else
 		{
 			// for collider debug in editor mode
 			hitDetectionSystem.UpdateShapesOnly();
+
+			if (editor.IsEditMode())
+			{
+				hudSystem.Reset();
+			}
 		}
 		scene->FlushPending();
 	}
