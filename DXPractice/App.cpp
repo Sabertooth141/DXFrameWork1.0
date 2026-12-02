@@ -11,19 +11,20 @@
 #include "TextLabel.h"
 #include "WindowSettings.h"
 
-App::App(const std::string& cmdLine) : cmdLine(cmdLine),
-                                       wnd(WIN_WIDTH, WIN_HEIGHT, L"DXPractice"),
-                                       renderer(wnd.GetRenderer()), debugRenderer(renderer), vfxRenderer(renderer),
-                                       textRenderer(renderer, L"Consolas", 18),
-                                       renderSystem(RenderSystem(renderer, cam2D, cam3D)),
-                                       gameContext{
-	                                       renderer, textRenderer, physicsSystem, hitDetectionSystem,
-	                                       scriptSystem, animationSystem,
-	                                       skeletalAnimationSystem, renderSystem, particleSystem, audioSystem,
-	                                       cam2D, cam3D,
-	                                       wnd.keyboard, wnd.mouse, soundManager
-                                       },
-                                       sceneManager(gameContext)
+App::App(std::string cmdLine) : cmdLine(std::move(cmdLine)),
+                                wnd(WIN_WIDTH, WIN_HEIGHT, L"DXPractice"),
+                                renderer(wnd.GetRenderer()), debugRenderer(renderer),
+                                vfxRenderer(renderer), uiRenderer(renderer),
+                                textRenderer(renderer, L"Consolas", 18),
+                                renderSystem(RenderSystem(renderer, cam2D, cam3D)),
+                                gameContext{
+	                                renderer, textRenderer, physicsSystem, hitDetectionSystem,
+	                                scriptSystem, animationSystem,
+	                                skeletalAnimationSystem, renderSystem, particleSystem, audioSystem,
+	                                cam2D, cam3D,
+	                                wnd.keyboard, wnd.mouse, soundManager
+                                },
+                                sceneManager(gameContext)
 {
 	gameContext.sceneManager = &sceneManager;
 }
@@ -132,6 +133,14 @@ void App::Draw(float deltaTime)
 	}
 
 	vfxRenderer.Flush(renderer, cam3D.GetView());
+
+	// ui drawn above everything in game
+	uiRenderer.Begin();
+	if (Scene* scene = sceneManager.GetCurrScene())
+	{
+		hudSystem.Draw(*scene, uiRenderer);
+	}
+	uiRenderer.End();
 
 	if (Scene* scene = sceneManager.GetCurrScene())
 	{

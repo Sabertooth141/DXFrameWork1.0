@@ -14,21 +14,19 @@
 #include "TextRenderer.h"
 #include "EditorUI.h"
 #include "HitDetectionSystem.h"
+#include "HUDSystem.h"
 #include "ImGuiLayer.h"
 #include "ParticleSystem.h"
 #include "SceneManager.h"
 #include "SkeletalAnimationSystem.h"
 #include "SoundManager.h"
+#include "UIRenderer.h"
 #include "VfxRenderer.h"
-
-class VfxRenderer;
-class GameObject;
-class ModelReader;
 
 class App
 {
 public:
-	App(const std::string& cmdLine = "");
+	App(std::string cmdLine = "");
 	~App();
 
 	int Run();
@@ -52,9 +50,11 @@ private:
 	Renderer renderer;
 	DebugRenderer debugRenderer;
 	VfxRenderer vfxRenderer;
+	UIRenderer uiRenderer;
 	TextRenderer textRenderer;
 
 	Timer timer;
+
 	ScriptSystem scriptSystem;
 	AnimationSystem animationSystem;
 	SkeletalAnimationSystem skeletalAnimationSystem;
@@ -63,6 +63,8 @@ private:
 	PhysicsSystem physicsSystem;
 	HitDetectionSystem hitDetectionSystem;
 	AudioSystem audioSystem;
+	HUDSystem hudSystem;
+
 	Camera2D cam2D;
 	Camera3D cam3D;
 	SoundManager soundManager;
