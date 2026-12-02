@@ -34,28 +34,67 @@ void CameraShakeEmitter::LateUpdate(float deltaTime)
 
 	for (const FiredAnimationEvent& event : animator->GetFiredEvents())
 	{
-		if (event.type != FiredEventType::MARKER || event.eventName != CameraShakeEvents::shake)
+		if (event.type != FiredEventType::MARKER)
 		{
 			continue;
 		}
 
-		CameraShakeLevel level = CameraShakeLevel::LIGHT;
+		if (event.eventName == CameraShakeEvents::holdEnd)
+		{
+			if (isHolding && event.clipName == heldClip)
+			{
+				StopHold("end marker");
+			}
+			continue;
+		}
+
+		if (!CameraShakeEvents::TakesLevel(event.eventName))
+		{
+			continue;
+		}
+
+		auto level = CameraShakeLevel::LIGHT;
 		if (!TryParseCameraShakeLevel(event.param, level))
 		{
 #ifndef NDEBUG
-			textRenderer->Log("[Shake] %s %s @%.2f: '%s' is not a shake level (light / medium / heavy)",
-				owner->GetName().c_str(), event.clipName.c_str(), event.timeSec, event.param.c_str());
+			textRenderer->Log("[Shake] %s %s @%.2f: '%s' is not a shake level (light / medium / heavy / full)",
+			                  owner->GetName().c_str(), event.clipName.c_str(), event.timeSec, event.param.c_str());
+#endif
+			continue;
+		}
+
+		if (event.eventName == CameraShakeEvents::holdStart)
+		{
+			// a new start replaces the current hold
+			isHolding = true;
+			heldLevel = level;
+			heldClip = event.clipName;
+#ifndef NDEBUG
+			textRenderer->Log("[Shake] %s hold start %s @%.2f: %s", owner->GetName().c_str(), event.clipName.c_str(),
+			                  event.timeSec, CameraShakeLevelName(level));
 #endif
 			continue;
 		}
 
 #ifndef NDEBUG
 		textRenderer->Log("[Shake] %s marker %s @%.2f: %s", owner->GetName().c_str(), event.clipName.c_str(),
-			event.timeSec, CameraShakeLevelName(level));
+		                  event.timeSec, CameraShakeLevelName(level));
 #endif
 
 		// player no effect | dragon scales over distance
 		cameraShake->AddShake(level, owner->GetTransform()->GetPosition());
+	}
+
+	// a hold never outlives its clip: interrupted, replaced or finished without an end marker all stop it
+	if (isHolding && (animator->GetCurrClipName() != heldClip || animator->IsFinished()))
+	{
+		StopHold("clip ended");
+	}
+
+	if (isHolding)
+	{
+		// position every frame, so walking away from the source weakens the hold
+		cameraShake->AddShake(heldLevel, owner->GetTransform()->GetPosition());
 	}
 }
 
@@ -91,4 +130,15 @@ void CameraShakeEmitter::ShakeForAction(const ActionDef* action, const char* sou
 #endif
 
 	cameraShake->AddShake(level);
+}
+
+void CameraShakeEmitter::StopHold(const char* reason)
+{
+#ifndef NDEBUG
+	textRenderer->Log("[Shake] %s hold end %s: %s", owner->GetName().c_str(), heldClip.c_str(), reason);
+#endif
+
+	// no trauma change here: the normal decay fades it out
+	isHolding = false;
+	heldClip.clear();
 }

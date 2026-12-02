@@ -17,6 +17,13 @@ inline constexpr std::array<CameraShakeLevel, 4> cameraShakeLevels = {
 namespace CameraShakeEvents
 {
 	inline const std::string shake = "CameraShake"; // param = level name
+	inline const std::string holdStart = "CameraShakeStart"; // param = level name, held until holdEnd or the clip ends
+	inline const std::string holdEnd = "CameraShakeEnd";
+
+	inline bool TakesLevel(const std::string& eventName)
+	{
+		return eventName == shake || eventName == holdStart;
+	}
 }
 
 inline const char* CameraShakeLevelName(CameraShakeLevel level)

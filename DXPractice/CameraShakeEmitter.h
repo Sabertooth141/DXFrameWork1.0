@@ -19,6 +19,7 @@ public:
 
 private:
 	void ShakeForAction(const ActionDef* action, const char* source) const;
+	void StopHold(const char* reason);
 
 public:
 	bool isShakingOnHitDealt = false;
@@ -30,5 +31,9 @@ private:
 	CameraShake* cameraShake = nullptr;
 	ActionController* actionController = nullptr;
 	SkeletalAnimatorComponent* animator = nullptr;
+
+	bool isHolding = false;
+	CameraShakeLevel heldLevel = CameraShakeLevel::LIGHT;
+	std::string heldClip;
 };
 

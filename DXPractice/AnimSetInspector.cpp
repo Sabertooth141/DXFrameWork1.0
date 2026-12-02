@@ -283,7 +283,7 @@ void AnimSetInspector::Draw(GameObject& object, AnimSetComponent& animSet)
 			{
 				std::vector<std::string> names = {
 					"HitboxOn", "HitboxOff", SFXEvents::oneShot, SFXEvents::main, SFXEvents::loop, SFXEvents::stop,
-					CameraShakeEvents::shake
+					CameraShakeEvents::shake, CameraShakeEvents::holdStart, CameraShakeEvents::holdEnd
 				};
 				for (const AnimEventDesc& other : desc.events)
 				{
@@ -321,7 +321,7 @@ void AnimSetInspector::Draw(GameObject& object, AnimSetComponent& animSet)
 					ImGui::EndCombo();
 				}
 			}
-			else if (event.event == CameraShakeEvents::shake)
+			else if (CameraShakeEvents::TakesLevel(event.event))
 			{
 				ImGui::SameLine();
 				if (ImGui::BeginCombo("##paramPick", nullptr, ImGuiComboFlags_NoPreview))
