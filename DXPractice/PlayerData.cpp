@@ -16,6 +16,7 @@ namespace
 		data.initialClip = "IdleCombat";
 		data.hitVolumePath = "../../data/hitvolumes/player.json";
 		data.animSetPath = "../../data/animsets/player.json";
+		data.springBonePath = "../../data/springbones/player.json";
 
 		// fallback until player.json is saved: one hurtbox from the shins to the head (metres, not scaled)
 		data.shapes = {

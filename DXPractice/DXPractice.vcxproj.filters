@@ -187,6 +187,12 @@
     <Filter Include="Source Files\Camera">
       <UniqueIdentifier>{5ced8566-4330-4543-b7db-ff570785ab5f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\SpringBone">
+      <UniqueIdentifier>{8d02fba4-a56c-4e57-90f1-73b0ccf5b388}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\SpringBone">
+      <UniqueIdentifier>{be0b2b9a-983d-422e-bf1a-c2e5281f9283}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Image Include="small.ico">
@@ -497,14 +503,17 @@
     <ClCompile Include="CameraShakeEmitter.cpp">
       <Filter>Source Files\Camera</Filter>
     </ClCompile>
-    <ClCompile Include="SpringBoneComponent.cpp">
-      <Filter>Source Files\Components</Filter>
-    </ClCompile>
     <ClCompile Include="HUDSystem.cpp">
       <Filter>Source Files\UI</Filter>
     </ClCompile>
+    <ClCompile Include="SpringBoneComponent.cpp">
+      <Filter>Source Files\SpringBone</Filter>
+    </ClCompile>
     <ClCompile Include="SpringBoneSystem.cpp">
-      <Filter>Source Files\Components</Filter>
+      <Filter>Source Files\SpringBone</Filter>
+    </ClCompile>
+    <ClCompile Include="SpringBoneFile.cpp">
+      <Filter>Source Files\SpringBone</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -875,10 +884,13 @@
       <Filter>Header Files\UI</Filter>
     </ClInclude>
     <ClInclude Include="SpringBoneSystem.h">
-      <Filter>Header Files</Filter>
+      <Filter>Header Files\SpringBone</Filter>
     </ClInclude>
     <ClInclude Include="SpringBoneComponent.h">
-      <Filter>Header Files\Components\Physics</Filter>
+      <Filter>Header Files\SpringBone</Filter>
+    </ClInclude>
+    <ClInclude Include="SpringBoneFile.h">
+      <Filter>Header Files\SpringBone</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

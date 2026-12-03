@@ -6,6 +6,7 @@
 #include "AnimSetComponent.h"
 #include "GameObject.h"
 #include "SkeletalAnimatorComponent.h"
+#include "SpringBoneComponent.h"
 
 void ApplyCharacterData(GameObject& object, const CharacterData& data)
 {
@@ -60,6 +61,11 @@ void ApplyCharacterData(GameObject& object, const CharacterData& data)
 	}
 
 	object.AddComponent<AnimSetComponent>().LoadFile(data.animSetPath, animFallback);
+
+	if (!data.springBonePath.empty())
+	{
+		object.AddComponent<SpringBoneComponent>().LoadFile(data.springBonePath);
+	}
 
 	if (!data.rootMotionNode.empty())
 	{

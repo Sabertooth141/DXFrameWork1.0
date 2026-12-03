@@ -243,6 +243,7 @@
     <ClCompile Include="SoundData.cpp" />
     <ClCompile Include="SoundManager.cpp" />
     <ClCompile Include="SpringBoneComponent.cpp" />
+    <ClCompile Include="SpringBoneFile.cpp" />
     <ClCompile Include="SpringBoneSystem.cpp" />
     <ClCompile Include="SpriteAnimatorComponent.cpp" />
     <ClCompile Include="SpriteRendererComponent.cpp" />
@@ -355,6 +356,7 @@
     <ClInclude Include="SoundData.h" />
     <ClInclude Include="SoundManager.h" />
     <ClInclude Include="SpringBoneComponent.h" />
+    <ClInclude Include="SpringBoneFile.h" />
     <ClInclude Include="SpringBoneSystem.h" />
     <ClInclude Include="SpriteAnimatorComponent.h" />
     <ClInclude Include="SpriteRendererComponent.h" />

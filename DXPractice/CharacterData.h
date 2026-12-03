@@ -1,9 +1,7 @@
 #pragma once
-#include <memory>
 #include <string>
 #include <vector>
 
-#include "AnimationFadeTable.h" // AnimationFadeTable::any for FadeDef
 #include "HitVolumeComponent.h"
 
 enum class RootMotionMode;
@@ -97,6 +95,9 @@ struct CharacterData
 	std::string rootMotionNode;
 	std::string rootMotionAnchorClip; // anchor translation xz to clips first frame
 	std::vector<RootMotionDef> rootMotionClips;
+
+	// spring bones
+	std::string springBonePath;
 };
 
 // needs the SkeletalAnimatorComponent already on the object (RegisterModel with a skinned mesh)
