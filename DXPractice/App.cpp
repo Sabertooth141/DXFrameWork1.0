@@ -10,6 +10,7 @@
 #include "PrefabRegistry.h"
 #include "TextLabel.h"
 #include "WindowSettings.h"
+#include "SpringBoneComponent.h"
 
 App::App(std::string cmdLine) : cmdLine(std::move(cmdLine)),
                                 wnd(WIN_WIDTH, WIN_HEIGHT, L"DXPractice"),
@@ -203,9 +204,20 @@ void App::DebugRender(Scene& scene)
 		{
 			debugRenderer.DrawBox(
 				col->GetWorldOBB().GetCorners(),
-				{0, 1, 0, 1});
+				{ 0, 1, 0, 1 });
 		}
 	}
+
+#ifndef NDEBUG
+	// spring bones: the inspector's toggles, or everything with F2
+	for (auto& object : scene.GetObjects())
+	{
+		if (const auto* springBones = object->GetComponent<SpringBoneComponent>())
+		{
+			springBones->DrawDebug(debugRenderer, isShowingColliders);
+		}
+	}
+#endif
 
 	if (!isShowingColliders)
 	{
@@ -223,16 +235,6 @@ void App::DebugRender(Scene& scene)
 			volume->DrawDebug(debugRenderer);
 		}
 	}
-
-#ifndef NDEBUG
-	for (auto& object : scene.GetObjects())
-	{
-		if (const auto* springBones = object->GetComponent<SpringBoneComponent>())
-		{
-			springBones->DrawDebug(debugRenderer);
-		}
-	}
-#endif
 
 	// temp for testing
 	for (auto& object : scene.GetObjects())
@@ -256,7 +258,7 @@ void App::DebugRender(Scene& scene)
 			DirectX::XMFLOAT3 from, to;
 			DirectX::XMStoreFloat3(&from, animator->GetNodeWorldMatrix(parent).r[3]);
 			DirectX::XMStoreFloat3(&to, animator->GetNodeWorldMatrix(i).r[3]);
-			debugRenderer.DrawLine3D(from, to, {1.f, 0.f, 1.f, 1.f});
+			debugRenderer.DrawLine3D(from, to, { 1.f, 0.f, 1.f, 1.f });
 		}
 	}
 }

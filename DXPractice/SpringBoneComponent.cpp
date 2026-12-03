@@ -35,6 +35,22 @@ namespace
 		                             DirectX::XMLoadFloat3(&particle.restPos), restBlend);
 	}
 
+	// closest point to p on segment a-b (a == b: a sphere's centre)
+	DirectX::XMVECTOR ClosestOnSegment(DirectX::FXMVECTOR p, DirectX::FXMVECTOR a, DirectX::FXMVECTOR b)
+	{
+		using namespace DirectX;
+
+		const XMVECTOR ab = b - a;
+		const float lengthSq = XMVectorGetX(XMVector3LengthSq(ab));
+		if (lengthSq < minLength)
+		{
+			return a;
+		}
+
+		const float t = XMVectorGetX(XMVector3Dot(p - a, ab)) / lengthSq;
+		return a + ab * (std::max)(0.f, (std::min)(1.f, t));
+	}
+
 	// shortest rotation turning unit direction from onto unit direction to (row vectors: v * M)
 	DirectX::XMMATRIX RotationBetween(DirectX::FXMVECTOR from, DirectX::FXMVECTOR to)
 	{
@@ -84,6 +100,7 @@ void SpringBoneComponent::Update(float deltaTime)
 	{
 		ComputeRestPose(chain, skeletonToWorld);
 	}
+	UpdateColliders();
 
 	if (!hasStarted)
 	{
@@ -91,6 +108,18 @@ void SpringBoneComponent::Update(float deltaTime)
 		for (SpringChain& chain : chains)
 		{
 			ResetToRest(chain);
+
+			// let it fall into its hanging shape before the first frame, then drop the leftover swing
+			for (int step = 0; step < settleSteps; step++)
+			{
+				Step(chain, 1.f);
+			}
+
+			for (SpringParticle& particle : chain.particles)
+			{
+				particle.prevPos = particle.pos;
+				particle.renderPos = particle.pos;
+			}
 		}
 	}
 
@@ -126,43 +155,47 @@ void SpringBoneComponent::Update(float deltaTime)
 
 void SpringBoneComponent::LoadFile(const std::string& path)
 {
-	SpringBoneDesc loaded;
-	const SpringBoneFile::Result result = SpringBoneFile::Load(path, loaded);
+	dataPath = path;
 
-	for (const std::string& warning : result.warnings)
+	std::string message;
+	if (!ReloadFile(message))
 	{
-		DebugLog(path + ": " + warning);
+		// a missing or broken file turns the cloth off instead of guessing
+		Build(SpringBoneDesc{});
 	}
-	DebugLog(path + ": " + result.message);
 
-	Build(result.ok ? loaded : SpringBoneDesc{});
+	loadMessage = message;
+	DebugLog(path + ": " + message);
 }
 
 void SpringBoneComponent::Build(const SpringBoneDesc springBoneDesc)
 {
+	desc = springBoneDesc; // kept whole, skipped entries included, so Save never drops a hand-typed line
 	chains.clear();
-	groups = springBoneDesc.groupDescs;
-	iterations = springBoneDesc.iterations;
+	iterations = desc.iterations;
 	accumulatorSec = 0.f;
 	hasStarted = false; // next Update starts from the animated pose
 
 	std::vector<bool> isSimulated(animator->GetSkeleton().nodes.size(), false);
-	for (const SpringChainDesc& chainDesc : springBoneDesc.chainDescs)
+	for (int i = 0; i < static_cast<int>(desc.chainDescs.size()); i++)
 	{
-		const auto group = std::find_if(groups.begin(), groups.end(), [&chainDesc](const SpringGroupDesc& candidate)
-		{
-			return candidate.name == chainDesc.groupName;
-		});
+		const SpringChainDesc& chainDesc = desc.chainDescs[i];
+		const auto group = std::find_if(desc.groupDescs.begin(), desc.groupDescs.end(),
+		                                [&chainDesc](const SpringGroupDesc& candidate)
+		                                {
+			                                return candidate.name == chainDesc.groupName;
+		                                });
 
-		if (group == groups.end())
+		if (group == desc.groupDescs.end())
 		{
 			DebugLog("chain " + chainDesc.rootBone + ": unknown group \"" + chainDesc.groupName + "\", skipped");
 			continue;
 		}
 
-		BuildChain(chainDesc, static_cast<int>(group - groups.begin()), isSimulated);
+		BuildChain(chainDesc, i, static_cast<int>(group - desc.groupDescs.begin()), isSimulated);
 	}
 
+	BuildColliders();
 	ApplyGroupParams();
 
 	size_t boneCount = 0;
@@ -170,14 +203,15 @@ void SpringBoneComponent::Build(const SpringBoneDesc springBoneDesc)
 	{
 		boneCount += chain.boneNodes.size();
 	}
-	DebugLog("built " + std::to_string(chains.size()) + " chains, " + std::to_string(boneCount) + " bones");
+	DebugLog("built " + std::to_string(chains.size()) + " chains, " + std::to_string(boneCount) + " bones, "
+		+ std::to_string(colliders.size()) + " colliders");
 }
 
 void SpringBoneComponent::ApplyGroupParams()
 {
 	for (SpringChain& chain : chains)
 	{
-		const SpringGroupDesc& group = groups[chain.groupIndex];
+		const SpringGroupDesc& group = desc.groupDescs[chain.groupIndex];
 		const size_t lastIndex = chain.particles.size() - 1;
 
 		for (size_t i = 1; i <= lastIndex; i++)
@@ -194,55 +228,116 @@ void SpringBoneComponent::ApplyGroupParams()
 	}
 }
 
-#ifndef NDEBUG
-void SpringBoneComponent::DrawDebug(DebugRenderer& debugRenderer) const
+void SpringBoneComponent::SetIterations(int inIterations)
 {
-	// edit mode: never ticked, nothing to show
-	if (!hasStarted)
-	{
-		return;
-	}
+	iterations = (std::max)(1, (std::min)(8, inIterations));
+	desc.iterations = iterations;
+}
 
-	const float pinnedRadius = 0.01f;
-	const DirectX::XMFLOAT4 simColor{ 1.f, 0.85f, 0.f, 1.f };
-	const DirectX::XMFLOAT4 pinnedColor{ 0.f, 1.f, 1.f, 1.f };
-	const DirectX::XMFLOAT4 restColor{ 0.5f, 0.5f, 0.5f, 1.f };
+void SpringBoneComponent::SetGroup(int groupIndex, const SpringGroupDesc& group)
+{
+	assert(groupIndex >= 0 && groupIndex < static_cast<int>(desc.groupDescs.size()));
 
-	for (const SpringChain& chain : chains)
+	desc.groupDescs[groupIndex] = group;
+	ApplyGroupParams();
+}
+
+void SpringBoneComponent::SetChainTail(int chainDescIndex, float tailLen)
+{
+	assert(chainDescIndex >= 0 && chainDescIndex < static_cast<int>(desc.chainDescs.size()));
+
+	desc.chainDescs[chainDescIndex].tailLen = tailLen;
+	for (SpringChain& chain : chains)
 	{
-		for (size_t i = 0; i < chain.particles.size(); i++)
+		if (chain.descIndex == chainDescIndex)
 		{
-			const SpringParticle& particle = chain.particles[i];
-			if (i > 0)
-			{
-				const SpringParticle& parent = chain.particles[i - 1];
-				debugRenderer.DrawLine3D(parent.restPos, particle.restPos, restColor);
-				debugRenderer.DrawLine3D(parent.renderPos, particle.renderPos, simColor);
-			}
-
-			const bool isPinned = (i == 0);
-			debugRenderer.DrawSphere3D(particle.renderPos, isPinned ? pinnedRadius : particle.radius,
-				isPinned ? pinnedColor : simColor);
+			chain.tailLength = tailLen;
 		}
 	}
 }
-#endif
 
-void SpringBoneComponent::BuildChain(const SpringChainDesc& desc, int groupIndex, std::vector<bool>& isSimulated)
+void SpringBoneComponent::SetColliders(const std::vector<SpringColliderDesc>& colliderDescs)
+{
+	desc.colliderDescs = colliderDescs;
+	BuildColliders(); // colliders only: the cloth keeps its state
+}
+
+bool SpringBoneComponent::IsChainLoaded(int chainDescIndex) const
+{
+	return std::any_of(chains.begin(), chains.end(), [chainDescIndex](const SpringChain& chain)
+	{
+		return chain.descIndex == chainDescIndex;
+	});
+}
+
+bool SpringBoneComponent::IsColliderLoaded(int colliderDescIndex) const
+{
+	return std::any_of(colliders.begin(), colliders.end(), [colliderDescIndex](const SpringCollider& collider)
+	{
+		return collider.descIndex == colliderDescIndex;
+	});
+}
+
+void SpringBoneComponent::ResetSim()
+{
+	hasStarted = false;
+	accumulatorSec = 0.f;
+}
+
+bool SpringBoneComponent::ReloadFile(std::string& outMessage)
+{
+	SpringBoneDesc loaded;
+	const SpringBoneFile::Result result = SpringBoneFile::Load(dataPath, loaded);
+	for (const std::string& warning : result.warnings)
+	{
+		DebugLog(dataPath + ": " + warning);
+	}
+
+	outMessage = result.message;
+	isFileBroken = result.fileFound && !result.ok;
+	if (result.ok)
+	{
+		Build(loaded);
+	}
+	return result.ok;
+}
+
+bool SpringBoneComponent::SaveFile(std::string& outMessage) const
+{
+	if (dataPath.empty())
+	{
+		outMessage = "保存先なし（LoadFile で登録されていません）";
+		return false;
+	}
+
+	if (isFileBroken)
+	{
+		outMessage = "保存しません：ファイルの読み込みに失敗しています（修正して「元に戻す」）";
+		return false;
+	}
+
+	const SpringBoneFile::Result result = SpringBoneFile::Save(dataPath, desc);
+	outMessage = result.message;
+	return result.ok;
+}
+
+void SpringBoneComponent::BuildChain(const SpringChainDesc& chainDesc, int chainDescIndex, int groupIndex,
+                                     std::vector<bool>& isSimulated)
 {
 	const Skeleton& skeleton = animator->GetSkeleton();
 	const int nodeCount = static_cast<int>(skeleton.nodes.size());
-	const int rootNode = animator->FindNodeIndex(desc.rootBone);
+	const int rootNode = animator->FindNodeIndex(chainDesc.rootBone);
 	if (rootNode < 0 || skeleton.nodes[rootNode].parent < 0)
 	{
-		DebugLog("chain " + desc.rootBone + ": unknown or parentless root bone, skipped");
+		DebugLog("chain " + chainDesc.rootBone + ": unknown or parentless root bone, skipped");
 		return;
 	}
 
 	SpringChain chain;
 	chain.anchorNode = skeleton.nodes[rootNode].parent;
 	chain.groupIndex = groupIndex;
-	chain.tailLength = desc.tailLen;
+	chain.descIndex = chainDescIndex;
+	chain.tailLength = chainDesc.tailLen;
 
 	// walk down to the leaf, children come after parents
 	int node = rootNode;
@@ -250,7 +345,7 @@ void SpringBoneComponent::BuildChain(const SpringChainDesc& desc, int groupIndex
 	{
 		if (isSimulated[node])
 		{
-			DebugLog("chain " + desc.rootBone + ": " + skeleton.nodes[node].name + " is already in another chain, skipped");
+			DebugLog("chain " + chainDesc.rootBone + ": " + skeleton.nodes[node].name + " is already in another chain, skipped");
 			return;
 		}
 		chain.boneNodes.push_back(node);
@@ -271,7 +366,7 @@ void SpringBoneComponent::BuildChain(const SpringChainDesc& desc, int groupIndex
 
 		if (childCount > 1)
 		{
-			DebugLog("chain " + desc.rootBone + ": branches at " + skeleton.nodes[node].name + ", skipped");
+			DebugLog("chain " + chainDesc.rootBone + ": branches at " + skeleton.nodes[node].name + ", skipped");
 			return;
 		}
 
@@ -286,6 +381,175 @@ void SpringBoneComponent::BuildChain(const SpringChainDesc& desc, int groupIndex
 	chain.particles.resize(chain.boneNodes.size() + 1);
 	chain.restLen.resize(chain.boneNodes.size());
 	chains.push_back(std::move(chain));
+}
+
+void SpringBoneComponent::BuildColliders()
+{
+	std::vector<bool> isSimulated(animator->GetSkeleton().nodes.size(), false);
+	for (const SpringChain& chain : chains)
+	{
+		for (const int bone : chain.boneNodes)
+		{
+			isSimulated[bone] = true;
+		}
+	}
+
+	colliders.clear();
+	groupColliders.assign(desc.groupDescs.size(), {});
+
+	for (int d = 0; d < static_cast<int>(desc.colliderDescs.size()); d++)
+	{
+		const SpringColliderDesc& colliderDesc = desc.colliderDescs[d];
+		const int boneNode = animator->FindNodeIndex(colliderDesc.boneName);
+		if (boneNode < 0)
+		{
+			DebugLog("collider " + colliderDesc.name + ": unknown bone \"" + colliderDesc.boneName + "\", skipped");
+			continue;
+		}
+
+		if (isSimulated[boneNode])
+		{
+			DebugLog("collider " + colliderDesc.name + ": " + colliderDesc.boneName + " is a spring bone, skipped");
+			continue;
+		}
+
+		for (const std::string& groupName : colliderDesc.groupNames)
+		{
+			const bool isKnown = std::any_of(desc.groupDescs.begin(), desc.groupDescs.end(),
+			                                 [&groupName](const SpringGroupDesc& group)
+			                                 {
+				                                 return group.name == groupName;
+			                                 });
+			if (!isKnown)
+			{
+				DebugLog("collider " + colliderDesc.name + ": unknown group \"" + groupName + "\", ignored");
+			}
+		}
+
+		const int colliderIndex = static_cast<int>(colliders.size());
+		for (size_t g = 0; g < desc.groupDescs.size(); g++)
+		{
+			const bool isListed = colliderDesc.groupNames.empty()
+				|| std::find(colliderDesc.groupNames.begin(), colliderDesc.groupNames.end(), desc.groupDescs[g].name)
+				!= colliderDesc.groupNames.end();
+			if (isListed)
+			{
+				groupColliders[g].push_back(colliderIndex);
+			}
+		}
+
+		colliders.push_back({colliderDesc, boneNode, d});
+	}
+}
+
+void SpringBoneComponent::ComputeColliderEnds(const SpringCollider& collider, DirectX::XMFLOAT3& outA,
+                                              DirectX::XMFLOAT3& outB) const
+{
+	using namespace DirectX;
+
+	// same as hit volumes: the bone's rotation only, offsets and radius in world metres
+	XMVECTOR scale, rotation, position;
+	XMMatrixDecompose(&scale, &rotation, &position, animator->GetNodeWorldMatrix(collider.boneNode));
+
+	XMStoreFloat3(&outA, position + XMVector3Rotate(XMLoadFloat3(&collider.desc.localCenterA), rotation));
+	XMStoreFloat3(&outB, position + XMVector3Rotate(XMLoadFloat3(&collider.desc.localCenterB), rotation));
+}
+
+void SpringBoneComponent::UpdateColliders()
+{
+	for (SpringCollider& collider : colliders)
+	{
+		ComputeColliderEnds(collider, collider.worldA, collider.worldB);
+	}
+}
+
+#ifndef NDEBUG
+void SpringBoneComponent::DrawDebug(DebugRenderer& debugRenderer, bool isShowingAll) const
+{
+	const float pinnedRadius = 0.01f;
+	const DirectX::XMFLOAT4 simColor{1.f, 0.85f, 0.f, 1.f};
+	const DirectX::XMFLOAT4 pinnedColor{0.f, 1.f, 1.f, 1.f};
+	const DirectX::XMFLOAT4 restColor{0.5f, 0.5f, 0.5f, 1.f};
+	const DirectX::XMFLOAT4 colliderColor{0.3f, 0.6f, 1.f, 1.f};
+	const DirectX::XMFLOAT4 highlightColor{1.f, 1.f, 1.f, 1.f};
+
+	// colliders work in edit mode too: ends come from the current bone, not the last tick
+	if (isShowingAll || isDrawingColliders)
+	{
+		for (const SpringCollider& collider : colliders)
+		{
+			DirectX::XMFLOAT3 a, b;
+			ComputeColliderEnds(collider, a, b);
+			const bool isHighlighted = collider.descIndex == highlightedCollider;
+			debugRenderer.DrawCapsule3D(a, b, collider.desc.radius, isHighlighted ? highlightColor : colliderColor);
+		}
+	}
+
+	// edit mode: never ticked, no particles yet
+	if (!hasStarted)
+	{
+		return;
+	}
+
+	const bool isDrawingSim = isShowingAll || isDrawingParticles;
+	const bool isDrawingRestShape = isShowingAll || isDrawingRest;
+	for (const SpringChain& chain : chains)
+	{
+		for (size_t i = 0; i < chain.particles.size(); i++)
+		{
+			const SpringParticle& particle = chain.particles[i];
+			if (i > 0)
+			{
+				const SpringParticle& parent = chain.particles[i - 1];
+				if (isDrawingRestShape)
+				{
+					debugRenderer.DrawLine3D(parent.restPos, particle.restPos, restColor);
+				}
+				if (isDrawingSim)
+				{
+					debugRenderer.DrawLine3D(parent.renderPos, particle.renderPos, simColor);
+				}
+			}
+
+			if (isDrawingSim)
+			{
+				const bool isPinned = (i == 0);
+				debugRenderer.DrawSphere3D(particle.renderPos, isPinned ? pinnedRadius : particle.radius,
+				                           isPinned ? pinnedColor : simColor);
+			}
+		}
+	}
+}
+#endif
+
+void SpringBoneComponent::Collide(SpringChain& chain) const
+{
+	using namespace DirectX;
+
+	for (const int colliderIndex : groupColliders[chain.groupIndex])
+	{
+		const SpringCollider& collider = colliders[colliderIndex];
+		const XMVECTOR a = XMLoadFloat3(&collider.worldA);
+		const XMVECTOR b = XMLoadFloat3(&collider.worldB);
+
+		for (size_t i = 1; i < chain.particles.size(); i++)
+		{
+			SpringParticle& particle = chain.particles[i];
+			const XMVECTOR pos = XMLoadFloat3(&particle.pos);
+			const XMVECTOR closest = ClosestOnSegment(pos, a, b);
+			const XMVECTOR away = pos - closest;
+			const float distance = XMVectorGetX(XMVector3Length(away));
+			const float minDistance = collider.desc.radius + particle.radius;
+
+			// outside, or exactly on the axis (no direction to push in)
+			if (distance >= minDistance || distance < minLength)
+			{
+				continue;
+			}
+
+			XMStoreFloat3(&particle.pos, closest + away * (minDistance / distance));
+		}
+	}
 }
 
 void SpringBoneComponent::ComputeRestPose(SpringChain& chain, DirectX::FXMMATRIX skeletonToWorld)
@@ -363,16 +627,29 @@ void SpringBoneComponent::Step(SpringChain& chain, float restBlend)
 		const XMVECTOR velocity = (pos - XMLoadFloat3(&particle.prevPos)) * (1.f - particle.drag);
 		XMVECTOR newPos = pos + velocity + XMVectorSet(0.f, gravityStep * particle.gravityScale, 0.f, 0.f);
 
-		// stiffness: toward the rest shape, measured from the parent particle
-		const XMVECTOR restBone = BlendedRest(particle, restBlend) - BlendedRest(particles[i - 1], restBlend);
-		const XMVECTOR target = XMLoadFloat3(&particles[i - 1].pos) + restBone;
-		newPos += (target - newPos) * particle.stiffness;
+		// stiffness = bending: carry on the way the segment above points.
+		// the root bone has no segment above, so it follows the body's rest direction (follicle / waistband)
+		const XMVECTOR parentPos = XMLoadFloat3(&particles[i - 1].pos);
+		const XMVECTOR aboveDir = (i == 1)
+			                          ? BlendedRest(particles[1], restBlend) - BlendedRest(particles[0], restBlend)
+			                          : parentPos - XMLoadFloat3(&particles[i - 2].pos);
+		const float aboveLength = XMVectorGetX(XMVector3Length(aboveDir));
+		const float segmentLength = chain.restLen[i - 1];
+		if (aboveLength > minLength && segmentLength > minLength)
+		{
+			const XMVECTOR target = parentPos + aboveDir * (segmentLength / aboveLength);
+
+			// stiffness in g's: bent by one segment length, it pulls back as hard as gravity pulls down
+			const float pull = (std::min)(1.f, particle.stiffness * gravityAccel * fixedStepSec * fixedStepSec / segmentLength);
+			newPos += (target - newPos) * pull;
+		}
 
 		particle.prevPos = particle.pos;
 		XMStoreFloat3(&particle.pos, newPos);
 	}
 
-	// length adjustment
+	// length, then collisions: ends on the push so no step leaves cloth inside a leg,
+	// the next pass (or step) undoes the small stretch the push causes
 	for (int iteration = 0; iteration < iterations; iteration++)
 	{
 		for (size_t i = 1; i < particles.size(); i++)
@@ -387,6 +664,8 @@ void SpringBoneComponent::Step(SpringChain& chain, float restBlend)
 
 			XMStoreFloat3(&particles[i].pos, parentPos + offset * (chain.restLen[i - 1] / length));
 		}
+
+		Collide(chain);
 	}
 }
 

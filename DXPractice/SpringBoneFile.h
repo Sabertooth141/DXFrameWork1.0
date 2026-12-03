@@ -16,4 +16,5 @@ namespace SpringBoneFile
 	};
 
 	Result Load(const std::string& path, SpringBoneDesc& out);
+	Result Save(const std::string& path, const SpringBoneDesc& desc);
 }

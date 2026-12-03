@@ -1,19 +1,19 @@
 #include "EditorUI.h"
 
-#include <imgui.h>
 #include <algorithm>
+#include <imgui.h>
 
 #include "AnimSetComponent.h"
 #include "AudioSourceComponent.h"
 #include "BoxCollider2D.h"
 #include "EditorUtils.h"
 #include "GameObject.h"
-#include "HealthComponent.h"
 #include "HitVolumeComponent.h"
 #include "PrefabRegistry.h"
 #include "Scene.h"
 #include "SceneManager.h"
 #include "SoundManager.h"
+#include "SpringBoneComponent.h"
 
 using EditorUtils::Is2DObject;
 using EditorUtils::WakeObjRb;
@@ -356,6 +356,12 @@ void EditorUI::DrawInspector(Scene& scene)
 		animSetInspector.Draw(selectedObjRef, *animSet);
 	}
 
+	// spring bones (hair / skirt / ribbons)
+	if (auto* springBones = selectedObjRef.GetComponent<SpringBoneComponent>())
+	{
+		springBoneInspector.Draw(selectedObjRef, *springBones);
+	}
+
 	// Animator
 	if (auto* anim = selectedObjRef.GetComponent<AnimatorComponent>())
 	{
@@ -389,29 +395,29 @@ void EditorUI::DrawInspector(Scene& scene)
 
 			// pick an SFX name or none; runtime only, the prefab sets the saved value
 			auto pickSFX = [&sfxDefs](const char* label, std::string& name)
+			{
+				if (ImGui::BeginCombo(label, name.empty() ? "(なし)" : name.c_str()))
 				{
-					if (ImGui::BeginCombo(label, name.empty() ? "(なし)" : name.c_str()))
+					if (ImGui::Selectable("(なし)", name.empty()))
 					{
-						if (ImGui::Selectable("(なし)", name.empty()))
-						{
-							name.clear();
-						}
-						for (const SoundDef* def : sfxDefs)
-						{
-							if (ImGui::Selectable(def->name, name == def->name))
-							{
-								name = def->name;
-							}
-						}
-						ImGui::EndCombo();
+						name.clear();
 					}
-				};
+					for (const SoundDef* def : sfxDefs)
+					{
+						if (ImGui::Selectable(def->name, name == def->name))
+						{
+							name = def->name;
+						}
+					}
+					ImGui::EndCombo();
+				}
+			};
 			pickSFX("与ヒット音", audioSource->hitDealtSFX);
 			pickSFX("被ヒット音", audioSource->hitTakenSFX);
 
 			const std::string& mainName = audioSource->GetMainName();
 			ImGui::Text("メイン  %s%s", mainName.empty() ? "-" : mainName.c_str(),
-				audioSource->IsPlaying() ? " (再生中)" : "");
+			            audioSource->IsPlaying() ? " (再生中)" : "");
 			ImGui::Text("ワンショット  %zu / %zu", audioSource->GetPlayingOneShotCount(), audioSource->maxOneShots);
 
 			if (!sfxDefs.empty())
@@ -707,18 +713,18 @@ void EditorUI::DrawAudio(SoundManager& soundManager)
 	ImGui::SeparatorText("状態");
 	if (!soundManager.IsReady())
 	{
-		ImGui::TextColored({ 1.f, 0.4f, 0.4f, 1.f }, "エンジンなし（初期化失敗、ログ参照）");
+		ImGui::TextColored({1.f, 0.4f, 0.4f, 1.f}, "エンジンなし（初期化失敗、ログ参照）");
 		ImGui::End();
 		return;
 	}
 
 	if (soundManager.IsCriticalError())
 	{
-		ImGui::TextColored({ 1.f, 0.4f, 0.4f, 1.f }, "デバイス消失（再起動が必要）");
+		ImGui::TextColored({1.f, 0.4f, 0.4f, 1.f}, "デバイス消失（再起動が必要）");
 	}
 	else if (!soundManager.IsAudioDevicePresent())
 	{
-		ImGui::TextColored({ 1.f, 0.6f, 0.2f, 1.f }, "オーディオデバイスなし（無音）");
+		ImGui::TextColored({1.f, 0.6f, 0.2f, 1.f}, "オーディオデバイスなし（無音）");
 	}
 	else
 	{
@@ -745,7 +751,7 @@ void EditorUI::DrawAudio(SoundManager& soundManager)
 
 	for (size_t i = 0; i < static_cast<size_t>(SoundType::COUNT); i++)
 	{
-		const SoundType type = static_cast<SoundType>(i);
+		const auto type = static_cast<SoundType>(i);
 		float typeVol = soundManager.GetTypeVolume(type);
 		if (ImGui::SliderFloat(ToString(type), &typeVol, 0.f, 1.f))
 		{

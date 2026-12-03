@@ -4,6 +4,7 @@
 #include "AnimSetInspector.h"
 #include "EditorViewport.h"
 #include "HitVolumeInspector.h"
+#include "SpringBoneInspector.h"
 
 struct GameContext;
 class GameObject;
@@ -90,4 +91,5 @@ private:
 	EditorViewport viewport;
 	HitVolumeInspector hitVolumeInspector;
 	AnimSetInspector animSetInspector;
+	SpringBoneInspector springBoneInspector;
 };

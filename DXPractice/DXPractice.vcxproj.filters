@@ -515,6 +515,9 @@
     <ClCompile Include="SpringBoneFile.cpp">
       <Filter>Source Files\SpringBone</Filter>
     </ClCompile>
+    <ClCompile Include="SpringBoneInspector.cpp">
+      <Filter>Source Files\Editor</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Win.h">
@@ -891,6 +894,9 @@
     </ClInclude>
     <ClInclude Include="SpringBoneFile.h">
       <Filter>Header Files\SpringBone</Filter>
+    </ClInclude>
+    <ClInclude Include="SpringBoneInspector.h">
+      <Filter>Header Files\Editor</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
