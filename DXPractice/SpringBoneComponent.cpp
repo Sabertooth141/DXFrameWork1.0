@@ -1,6 +1,7 @@
 #include "SpringBoneComponent.h"
 
 #include <cmath>
+#include <complex>
 
 #include "DebugRenderer.h"
 #include "GameContext.h"
@@ -272,6 +273,7 @@ void SpringBoneComponent::ApplyGroupParams()
 			particle.gravityScale = BlendRange(group.gravity, t);
 			particle.radius = BlendRange(group.radius, t);
 			particle.inertia = BlendRange(group.inertia, t);
+			particle.maxAngleCos = std::cos(DirectX::XMConvertToRadians(BlendRange(group.maxAngle, t)));
 		}
 	}
 }
@@ -719,7 +721,52 @@ void SpringBoneComponent::Step(SpringChain& chain, float restBlend)
 			XMStoreFloat3(&particles[i].pos, parentPos + offset * (chain.restLen[i - 1] / length));
 		}
 
+		ClampToRestCone(chain, restBlend);
 		Collide(chain);
+	}
+}
+
+void SpringBoneComponent::ClampToRestCone(SpringChain& chain, float restBlend) const
+{
+	using namespace DirectX;
+	std::vector<SpringParticle>& particles = chain.particles;
+
+	for (size_t i = 1; i < particles.size(); i++)
+	{
+		SpringParticle& particle = particles[i];
+		if (particle.maxAngleCos <= -1.f)
+		{
+			continue;
+		}
+
+		const XMVECTOR parentPos = XMLoadFloat3(&particles[i - 1].pos);
+		const XMVECTOR offset = XMLoadFloat3(&particle.pos) - parentPos;
+		const float length = XMVectorGetX(XMVector3Length(offset));
+		const XMVECTOR restOffset = BlendedRest(particle, restBlend) - BlendedRest(particles[i - 1], restBlend);
+		if (length < minLength || XMVectorGetX(XMVector3LengthSq(restOffset)) < minLength)
+		{
+			continue;
+		}
+
+		const XMVECTOR dir = offset / length;
+		const XMVECTOR restDir = XMVector3Normalize(restOffset);
+		const float cosAngle = XMVectorGetX(XMVector3Dot(dir, restDir));
+		if (cosAngle >= particle.maxAngleCos)
+		{
+			continue; // inside the cone
+		}
+
+		// the part of dir sideways to restDir: which way it bent. folded straight back has none, skip
+		const XMVECTOR side = dir - restDir * cosAngle;
+		if (XMVectorGetX(XMVector3LengthSq(side)) < minLength)
+		{
+			continue;
+		}
+
+		// same bend direction, but exactly at the cone's edge
+		const float sinLimit = std::sqrt((std::max)(0.f, 1.f - particle.maxAngleCos * particle.maxAngleCos));
+		const XMVECTOR clamped = restDir * particle.maxAngleCos + XMVector3Normalize(side) * sinLimit;
+		XMStoreFloat3(&particle.pos, parentPos + clamped * length);
 	}
 }
 

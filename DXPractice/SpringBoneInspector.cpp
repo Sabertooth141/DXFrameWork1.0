@@ -103,6 +103,7 @@ void SpringBoneInspector::Draw(GameObject& object, SpringBoneComponent& springBo
 			isChanged |= DragRange("重力", group.gravity, 0.05f, -10.f, 10.f, "%.2f");
 			isChanged |= DragRange("半径", group.radius, 0.002f, 0.f, 0.5f, "%.3f");
 			isChanged |= DragRange("慣性", group.inertia, 0.01f, 0.f, 1.f, "%.2f");
+			isChanged |= DragRange("最大角度", group.maxAngle, 0.5f, 0.f, 180.f, "%.0f°");
 			if (isChanged)
 			{
 				springBones.SetGroup(g, group);

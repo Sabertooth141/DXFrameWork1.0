@@ -21,6 +21,7 @@ struct SpringGroupDesc
 	SpringRange gravity{1.f, 1.f}; // 1 = 9.8 m/s^2 down
 	SpringRange radius{0.02f, 0.02f}; // world metres, collisions
 	SpringRange inertia{1.f, 1.f}; // share of the character's motion the cloth feels
+	SpringRange maxAngle{ 180.f, 180.f };
 };
 
 struct SpringChainDesc
@@ -65,12 +66,14 @@ struct SpringParticle
 	DirectX::XMFLOAT3 prevRestPos{};
 	DirectX::XMFLOAT3 renderPos{};
 
-	// the group's values at this point of the chain, unused on the pinned root
+	// the groups values at this point of the chain
 	float stiffness = 0.f;
 	float drag = 0.f;
 	float gravityScale = 0.f;
 	float radius = 0.f;
 	float inertia = 1.f;
+
+	float maxAngleCos = -1.f;
 };
 
 struct SpringChain
@@ -110,7 +113,7 @@ public:
 	// back to the animated pose, settled on the next tick
 	void ResetSim();
 
-	bool ReloadFile(std::string& outMessage); // editor "Revert"
+	bool ReloadFile(std::string& outMessage);
 	bool SaveFile(std::string& outMessage) const;
 
 	const std::string& GetDataPath() const
@@ -149,6 +152,7 @@ private:
 	void UpdateColliders();
 	static void ResetToRest(SpringChain& chain);
 	void Step(SpringChain& chain, float restBlend);
+	void ClampToRestCone(SpringChain& chain, float restBlend) const;
 	void Collide(SpringChain& chain) const;
 	void WriteBack(SpringChain& chain, DirectX::FXMMATRIX worldToSkeleton, float alpha);
 

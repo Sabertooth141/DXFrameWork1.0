@@ -20,8 +20,20 @@ class Keyboard;
 class Mouse;
 class SoundManager;
 
+struct GameResult
+{
+	bool hasResult = false;
+	bool isWin = false;
+	float elapsedSec = 0.f;
+	float targetHpRatio = 0.f;
+};
+
 struct GlobalContext
 {
+	// LoadingScene switches here when done; empty / unknown = "Game"
+	std::string loadingTargetScene;
+
+	GameResult result;
 };
 
 struct GameContext

@@ -53,6 +53,20 @@ BitmapFont::BitmapFont(Renderer& renderer, const wchar_t* fontName, int pixelHei
 	GetTextMetricsW(dc, &tm);
 
 	lineHeight = tm.tmHeight;
+	ascent = tm.tmAscent;
+
+	// cap height: TrueType fonts report it; others fall back to ascent minus the accent space
+	capHeight = tm.tmAscent - tm.tmInternalLeading;
+	const UINT outlineSize = GetOutlineTextMetricsW(dc, 0, nullptr);
+	if (outlineSize > 0)
+	{
+		std::vector<char> outlineBuffer(outlineSize);
+		auto* outline = reinterpret_cast<OUTLINETEXTMETRICW*>(outlineBuffer.data());
+		if (GetOutlineTextMetricsW(dc, outlineSize, outline) != 0 && outline->otmsCapEmHeight > 0)
+		{
+			capHeight = static_cast<int>(outline->otmsCapEmHeight);
+		}
+	}
 
 	// half-width reference, used as the fallback advance for missing glyphs
 	SIZE half = {};

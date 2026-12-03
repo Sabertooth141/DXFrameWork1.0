@@ -5,19 +5,22 @@
 #include "GameObject.h"
 #include "GameScene.h"
 #include "HealthComponent.h"
+#include "LoadingScene.h"
 #include "Material.h"
 #include "ModelReader.h"
 #include "PrefabRegistry.h"
+#include "ResultScene.h"
 #include "TextLabel.h"
 #include "WindowSettings.h"
 #include "SpringBoneComponent.h"
+#include "TitleScene.h"
 #include "UIStyle.h"
 
 App::App(std::string cmdLine) : cmdLine(std::move(cmdLine)),
                                 wnd(WIN_WIDTH, WIN_HEIGHT, L"DXPractice"),
                                 renderer(wnd.GetRenderer()), debugRenderer(renderer),
                                 vfxRenderer(renderer), uiRenderer(renderer),
-                                textRenderer(renderer, L"Consolas", 18), uiTextRenderer(renderer, UiStyle::fontName, UiStyle::fontPx),
+                                textRenderer(renderer, L"Consolas", 18), uiTextRenderer(renderer, UIStyle::fontName, UIStyle::fontPx),
                                 renderSystem(RenderSystem(renderer, cam2D, cam3D)),
                                 gameContext{
 	                                renderer, textRenderer, physicsSystem, hitDetectionSystem,
@@ -70,10 +73,11 @@ void App::Init()
 	RegisterPrefabs();
 	RegisterCollisionTests();
 
-	//sceneManager.Register<TitleScene>("Title");
+	sceneManager.Register<TitleScene>("Title");
+	sceneManager.Register<LoadingScene>("Loading");
 	sceneManager.Register<GameScene>("Game");
-	//sceneManager.Register<ResultScene>("Result");
-	sceneManager.RequestChange(sceneManager.IsRegistered(cmdLine) ? cmdLine : "Game");
+	sceneManager.Register<ResultScene>("Result");
+	sceneManager.RequestChange(sceneManager.IsRegistered(cmdLine) ? cmdLine : "Title");
 
 	wnd.mouse.EnableRaw();
 	imGui.Init(wnd.GetHwnd(), renderer.GetDevice().Get(), renderer.GetContext().Get());
@@ -141,6 +145,7 @@ void App::Draw(float deltaTime)
 	renderer.BeginFrame(0, 0, 0);
 	imGui.BeginFrame();
 	textRenderer.Begin();
+	uiTextRenderer.Begin();
 
 	debugRenderer.Begin();
 	vfxRenderer.Begin(cam3D);
@@ -161,6 +166,7 @@ void App::Draw(float deltaTime)
 		scene->OnDrawUI(uiTextRenderer, uiRenderer);
 	}
 	uiRenderer.End();
+	uiTextRenderer.Flush(renderer);
 
 	DrawTransitionFade();
 

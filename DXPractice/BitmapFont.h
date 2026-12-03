@@ -12,9 +12,9 @@ class Renderer;
 
 struct Glyph
 {
-	DirectX::XMFLOAT2 uvMin{ 0.f, 0.f };
-	DirectX::XMFLOAT2 uvMax{ 0.f, 0.f };
-	float width = 0.f;   // quad size in pixels (0 = nothing to draw, e.g. a space)
+	DirectX::XMFLOAT2 uvMin{0.f, 0.f};
+	DirectX::XMFLOAT2 uvMax{0.f, 0.f};
+	float width = 0.f; // quad size in pixels (0 = nothing to draw, e.g. a space)
 	float height = 0.f;
 	float advance = 0.f; // pen step: half-width for ASCII, full-width for CJK
 };
@@ -33,7 +33,7 @@ class BitmapFont
 {
 public:
 	BitmapFont(Renderer& renderer, const wchar_t* fontName = L"MS Gothic", int pixelHeight = 18,
-		int atlasSize = 1024);
+	           int atlasSize = 1024);
 	~BitmapFont();
 
 	BitmapFont(const BitmapFont&) = delete;
@@ -44,11 +44,35 @@ public:
 
 	ID3D11ShaderResourceView* GetSrv() const { return srv.Get(); }
 
-	float GetLineHeight() const { return static_cast<float>(lineHeight); }
-	float GetHalfAdvance() const { return static_cast<float>(halfAdvance); }
+	float GetLineHeight() const
+	{
+		return static_cast<float>(lineHeight);
+	}
 
-	int GetCachedGlyphCount() const { return static_cast<int>(glyphs.size()); }
-	int GetCellCapacity() const { return columns * rows; }
+	float GetHalfAdvance() const
+	{
+		return static_cast<float>(halfAdvance);
+	}
+
+	float GetAscent() const
+	{
+		return static_cast<float>(ascent);
+	}
+
+	float GetCapHeight() const
+	{
+		return static_cast<float>(capHeight);
+	}
+
+	int GetCachedGlyphCount() const
+	{
+		return static_cast<int>(glyphs.size());
+	}
+
+	int GetCellCapacity() const
+	{
+		return columns * rows;
+	}
 
 private:
 	bool Rasterize(Renderer& renderer, char32_t codepoint, Glyph& out);
@@ -69,10 +93,12 @@ private:
 
 	std::vector<uint32_t> scratch;
 
-	int cellWidth = 0;  // sized for the widest (full-width) glyph
+	int cellWidth = 0; // sized for the widest (full-width) glyph
 	int cellHeight = 0;
 	int lineHeight = 0;
 	int halfAdvance = 0;
+	int ascent = 0;
+	int capHeight = 0;
 
 	int atlasSize = 0;
 	int columns = 0;

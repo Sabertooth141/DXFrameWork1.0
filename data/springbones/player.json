@@ -1,13 +1,13 @@
 {
  "version": 1,
- "iterations": 5,
+ "iterations": 2,
  "groups": [
-  {"name":"hair","stiffness":[4.0,2.0],"drag":[0.3,0.3],"gravity":[1.0,1.1],"radius":[0.01,0.012],"inertia":[0.3,0.3]},
-  {"name":"bangs","stiffness":[4.0,3.0],"drag":[0.15,0.15],"gravity":[1.0,1.0],"radius":[0.01,0.01],"inertia":[0.2,0.2]},
-  {"name":"hairRibbon","stiffness":[7.0,7.0],"drag":[0.2,0.2],"gravity":[4.0,4.0],"radius":[0.03,0.03],"inertia":[0.1,0.1]},
-  {"name":"skirt","stiffness":[5.0,4.0],"drag":[0.3,0.3],"gravity":[8.0,8.0],"radius":[0.03,0.05],"inertia":[0.5,0.5]},
-  {"name":"waistRibbon","stiffness":[0.4,0.2],"drag":[0.06,0.06],"gravity":[2.0,2.0],"radius":[0.03,0.03],"inertia":[0.7,0.7]},
-  {"name":"breast","stiffness":[6.0,6.0],"drag":[0.3,0.3],"gravity":[0.2,0.2],"radius":[0.03,0.03],"inertia":[0.5,0.5]}
+  {"name":"hair","stiffness":[2.0,1.0],"drag":[0.3,0.3],"gravity":[1.0,1.0],"radius":[0.01,0.012],"inertia":[0.3,0.3],"maxAngle":[20.0,80.0]},
+  {"name":"bangs","stiffness":[4.0,3.0],"drag":[0.15,0.15],"gravity":[1.0,1.0],"radius":[0.01,0.01],"inertia":[0.2,0.2],"maxAngle":[15.0,45.0]},
+  {"name":"hairRibbon","stiffness":[7.0,7.0],"drag":[0.2,0.2],"gravity":[4.0,4.0],"radius":[0.03,0.03],"inertia":[0.1,0.1],"maxAngle":[180.0,180.0]},
+  {"name":"skirt","stiffness":[5.0,4.0],"drag":[0.3,0.3],"gravity":[3.0,1.0],"radius":[0.03,0.05],"inertia":[0.5,0.5],"maxAngle":[180.0,180.0]},
+  {"name":"waistRibbon","stiffness":[0.4,0.2],"drag":[0.06,0.06],"gravity":[2.0,2.0],"radius":[0.03,0.03],"inertia":[0.7,0.7],"maxAngle":[180.0,180.0]},
+  {"name":"breast","stiffness":[6.0,6.0],"drag":[0.3,0.3],"gravity":[0.2,0.2],"radius":[0.03,0.03],"inertia":[0.5,0.5],"maxAngle":[180.0,180.0]}
  ],
  "chains": [
   {"root":"hair_L","group":"hair"},

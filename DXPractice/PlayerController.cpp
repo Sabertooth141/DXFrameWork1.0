@@ -84,10 +84,10 @@ void PlayerController::Start()
 			}
 		};
 
-		health->onDeath = [this]()
-		{
-			health->Reset();
-		};
+		//health->onDeath = [this]()
+		//{
+		//	health->Reset();
+		//};
 	}
 
 	RegisterStates();
@@ -154,7 +154,7 @@ void PlayerController::DrawDebugUI()
 	ImGui::Text("state    %s", ToString(currStateID));
 	if (pendingStateID != noState)
 	{
-		ImGui::TextColored({ 1.f, 0.6f, 0.2f, 1.f }, "pending  %s%s", ToString(pendingStateID), isPendingRunNow ? " (run now)" : "");
+		ImGui::TextColored({1.f, 0.6f, 0.2f, 1.f}, "pending  %s%s", ToString(pendingStateID), isPendingRunNow ? " (run now)" : "");
 	}
 	ImGui::Text("knockdn  %s", isKnockdownPending ? "PENDING" : "-");
 
@@ -205,7 +205,7 @@ void PlayerController::DrawDebugUI()
 		ImGui::Text("anim     x%.2f", hitstop->GetAnimScale());
 		if (hitstop->GetControllerScale() <= 0.f)
 		{
-			ImGui::TextColored({ 1.f, 0.4f, 0.4f, 1.f }, "controller    ASLEEP");
+			ImGui::TextColored({1.f, 0.4f, 0.4f, 1.f}, "controller    ASLEEP");
 		}
 		else
 		{
@@ -260,6 +260,11 @@ void PlayerController::ForceState(PlayerStateID nextID, bool isRunNow)
 {
 	pendingStateID = nextID;
 	isPendingRunNow = isRunNow;
+}
+
+bool PlayerController::IsDead() const
+{
+	return health && health->IsDead();
 }
 
 void PlayerController::RegisterStates()

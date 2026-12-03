@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 
+#include "HealthComponent.h"
 #include "MonoBehavior.h"
 #include "PlayerInput.h"
 #include "PlayerState.h"
@@ -68,6 +69,8 @@ public:
 	{
 		return hitDir;
 	}
+
+	bool IsDead() const;
 
 	// set by StartAction, played by PlayerActionState::Enter
 	const ActionDef* GetRequestedAction() const

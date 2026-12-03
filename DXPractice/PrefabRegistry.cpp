@@ -95,7 +95,7 @@ void RegisterPrefabs()
 		locomotion.bodyCenterHeight = 0.9f; // origin is at her feet
 
 		object.AddComponent<CameraController>();
-		object.AddComponent<HealthComponent>(100.f);
+		object.AddComponent<HealthComponent>(10.f);
 		object.AddComponent<HitstopComponent>();
 		object.AddComponent<HitSparkComponent>();
 

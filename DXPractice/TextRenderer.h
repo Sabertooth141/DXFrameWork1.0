@@ -91,6 +91,17 @@ public:
 	// not const: an unseen glyph gets rasterized into the atlas on the way.
 	DirectX::XMFLOAT2 Measure(std::string_view text, float scale = 1.f);
 
+	float GetCapCenterOffset(float scale = 1.f) const
+	{
+		return (font->GetAscent() - font->GetCapHeight() * 0.5f) * scale;
+	}
+
+	// distance from a line's top to its baseline: top = baselineY - this 
+	float GetBaselineOffset(float scale = 1.f) const
+	{
+		return font->GetAscent() * scale;
+	}
+
 	void SetScreenSize(float width, float height);
 
 	BitmapFont& GetFont() { return *font; }

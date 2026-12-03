@@ -49,7 +49,7 @@ float4 main(
 
 	// texture real albedo or 1x1 white
 	float4 texSample = tex.Sample(sampler0, texcoord);
-	clip(texSample.a - 0.5f);
+	clip(texSample.a - 0.3f);
 	float3 texColor = texSample.rgb;
 
 	float3 result = saturate((diffuse + ambient) * texColor * matColor + specular);

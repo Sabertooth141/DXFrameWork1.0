@@ -161,6 +161,7 @@ SpringBoneFile::Result SpringBoneFile::Load(const std::string& path, SpringBoneD
 			ReadRange(entry, "gravity", -10.f, 10.f, label, group.gravity, result.warnings);
 			ReadRange(entry, "radius", 0.f, 0.5f, label, group.radius, result.warnings);
 			ReadRange(entry, "inertia", 0.f, 1.f, label, group.inertia, result.warnings);
+			ReadRange(entry, "maxAngle", 0.f, 180.f, label, group.maxAngle, result.warnings);
 			desc.groupDescs.push_back(std::move(group));
 		}
 	}
@@ -288,6 +289,7 @@ SpringBoneFile::Result SpringBoneFile::Save(const std::string& path, const Sprin
 		entry["gravity"] = RangeToJson(group.gravity);
 		entry["radius"] = RangeToJson(group.radius);
 		entry["inertia"] = RangeToJson(group.inertia);
+		entry["maxAngle"] = RangeToJson(group.maxAngle);
 		groups.push_back(std::move(entry));
 	}
 

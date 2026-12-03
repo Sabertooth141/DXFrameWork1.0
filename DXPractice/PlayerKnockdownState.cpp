@@ -64,7 +64,7 @@ void PlayerKnockdownState::Update(PlayerController& player, const PlayerIntent& 
 
 	if (!isGettingUp)
 	{
-		if (animator.IsFinished())
+		if (animator.IsFinished() && !player.IsDead())
 		{
 			animator.PlayClip(getUpClip, 0.f);
 			isGettingUp = true;
@@ -119,8 +119,14 @@ void PlayerKnockdownState::DrawDebugUI(const PlayerController& player) const
 {
 	const DirectX::XMFLOAT3& hitDir = player.GetHitDir();
 
+	const char* phase = isGettingUp ? "getting up" : "falling";
+	if (player.IsDead())
+	{
+		phase = "dead";
+	}
+
 	ImGui::Text("air      %.2f / %.2f s", (std::min)(knockdownTimer, knockdownAirSec), knockdownAirSec);
-	ImGui::Text("phase    %s", isGettingUp ? "getting up" : "falling");
+	ImGui::Text("phase    %s", phase);
 	ImGui::Text("cancel   %s", isGetUpCancelOpen ? "open" : "-");
 	ImGui::Text("hit dir  %+.2f %+.2f", hitDir.x, hitDir.z);
 }
