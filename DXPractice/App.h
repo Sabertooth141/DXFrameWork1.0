@@ -55,6 +55,7 @@ private:
 	VfxRenderer vfxRenderer;
 	UIRenderer uiRenderer;
 	TextRenderer textRenderer;
+	TextRenderer uiTextRenderer;
 
 	Timer timer;
 

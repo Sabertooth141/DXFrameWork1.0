@@ -7,6 +7,7 @@
 #include "GameObject.h"
 #include "GameContext.h"
 
+class UIRenderer;
 struct PrefabDef;
 class TextRenderer;
 
@@ -42,7 +43,7 @@ public:
 	{
 	}
 
-	virtual void OnDrawUI(TextRenderer& text)
+	virtual void OnDrawUI(TextRenderer& text, UIRenderer& ui)
 	{
 	}
 

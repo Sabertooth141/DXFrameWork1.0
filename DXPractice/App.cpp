@@ -11,12 +11,13 @@
 #include "TextLabel.h"
 #include "WindowSettings.h"
 #include "SpringBoneComponent.h"
+#include "UIStyle.h"
 
 App::App(std::string cmdLine) : cmdLine(std::move(cmdLine)),
                                 wnd(WIN_WIDTH, WIN_HEIGHT, L"DXPractice"),
                                 renderer(wnd.GetRenderer()), debugRenderer(renderer),
                                 vfxRenderer(renderer), uiRenderer(renderer),
-                                textRenderer(renderer, L"Consolas", 18),
+                                textRenderer(renderer, L"Consolas", 18), uiTextRenderer(renderer, UiStyle::fontName, UiStyle::fontPx),
                                 renderSystem(RenderSystem(renderer, cam2D, cam3D)),
                                 gameContext{
 	                                renderer, textRenderer, physicsSystem, hitDetectionSystem,
@@ -157,6 +158,7 @@ void App::Draw(float deltaTime)
 	if (Scene* scene = sceneManager.GetCurrScene())
 	{
 		hudSystem.Draw(*scene, uiRenderer);
+		scene->OnDrawUI(uiTextRenderer, uiRenderer);
 	}
 	uiRenderer.End();
 
@@ -167,7 +169,6 @@ void App::Draw(float deltaTime)
 		DrawTextLabels(*scene);
 		DebugRender(*scene);
 		DebugTextRender(*scene, deltaTime);
-		scene->OnDrawUI(textRenderer);
 	}
 
 	editor.Draw(sceneManager, gameContext);
