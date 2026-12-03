@@ -51,6 +51,28 @@ namespace
 		return a + ab * (std::max)(0.f, (std::min)(1.f, t));
 	}
 
+	// moves each particle by (1 - inertia) of the character's motion this frame. pos and prevPos move
+	// together, so the carried share is not velocity: the cloth rides along instead of being yanked
+	void CarryWithOwner(SpringChain& chain, DirectX::FXMMATRIX ownerMove)
+	{
+		using namespace DirectX;
+
+		for (size_t i = 1; i < chain.particles.size(); i++)
+		{
+			SpringParticle& particle = chain.particles[i];
+			const float carry = 1.f - particle.inertia;
+			if (carry <= 0.f)
+			{
+				continue;
+			}
+
+			const XMVECTOR pos = XMLoadFloat3(&particle.pos);
+			const XMVECTOR prevPos = XMLoadFloat3(&particle.prevPos);
+			XMStoreFloat3(&particle.pos, pos + (XMVector3Transform(pos, ownerMove) - pos) * carry);
+			XMStoreFloat3(&particle.prevPos, prevPos + (XMVector3Transform(prevPos, ownerMove) - prevPos) * carry);
+		}
+	}
+
 	// shortest rotation turning unit direction from onto unit direction to (row vectors: v * M)
 	DirectX::XMMATRIX RotationBetween(DirectX::FXMVECTOR from, DirectX::FXMVECTOR to)
 	{
@@ -88,14 +110,29 @@ void SpringBoneComponent::OnAttach(GameContext& context)
 
 void SpringBoneComponent::Update(float deltaTime)
 {
+	using namespace DirectX;
+
 	if (chains.empty())
 	{
 		return;
 	}
 
 	const float simDeltaSec = deltaTime * animator->GetTimeScale() * animator->GetHitstopScale();
+	const XMMATRIX ownerWorld = owner->GetTransform()->GetMatrix();
 
-	DirectX::XMMATRIX skeletonToWorld = animator->GetSkeletonToWorld();
+	// a big jump in one frame (an editor drag while paused): start again instead of whipping across
+	if (hasStarted)
+	{
+		const float jump = XMVectorGetX(XMVector3Length(ownerWorld.r[3] - XMLoadFloat4x4(&prevOwnerWorld).r[3]));
+		if (jump > teleportDistance)
+		{
+			DebugLog("owner moved " + std::to_string(jump) + " m in one frame, reset");
+			hasStarted = false;
+		}
+	}
+	const bool isContinuing = hasStarted;
+
+	const XMMATRIX skeletonToWorld = animator->GetSkeletonToWorld();
 	for (SpringChain& chain : chains)
 	{
 		ComputeRestPose(chain, skeletonToWorld);
@@ -123,6 +160,17 @@ void SpringBoneComponent::Update(float deltaTime)
 		}
 	}
 
+	// inertia: carry the cloth along with the character's motion since last frame
+	if (isContinuing)
+	{
+		const XMMATRIX ownerMove = XMMatrixInverse(nullptr, XMLoadFloat4x4(&prevOwnerWorld)) * ownerWorld;
+		for (SpringChain& chain : chains)
+		{
+			CarryWithOwner(chain, ownerMove);
+		}
+	}
+	XMStoreFloat4x4(&prevOwnerWorld, ownerWorld);
+
 	accumulatorSec += simDeltaSec;
 	int stepCount = static_cast<int>(accumulatorSec / fixedStepSec);
 	if (stepCount > maxStepsPerFrame)
@@ -144,7 +192,7 @@ void SpringBoneComponent::Update(float deltaTime)
 	}
 
 	const float alpha = accumulatorSec / fixedStepSec;
-	const DirectX::XMMATRIX worldToSkeleton = DirectX::XMMatrixInverse(nullptr, skeletonToWorld);
+	const XMMATRIX worldToSkeleton = XMMatrixInverse(nullptr, skeletonToWorld);
 	for (SpringChain& chain : chains)
 	{
 		WriteBack(chain, worldToSkeleton, alpha);
@@ -614,6 +662,7 @@ void SpringBoneComponent::Step(SpringChain& chain, float restBlend)
 
 	std::vector<SpringParticle>& particles = chain.particles;
 	const float gravityStep = -gravityAccel * fixedStepSec * fixedStepSec;
+	const float maxStepMove = maxSpeed * fixedStepSec;
 
 	XMStoreFloat3(&particles[0].pos, BlendedRest(particles[0], restBlend));
 	particles[0].prevPos = particles[0].pos;
@@ -623,16 +672,21 @@ void SpringBoneComponent::Step(SpringChain& chain, float restBlend)
 		SpringParticle& particle = particles[i];
 		const XMVECTOR pos = XMLoadFloat3(&particle.pos);
 
-		// verlet: last step's motion minus drag, plus gravity
-		const XMVECTOR velocity = (pos - XMLoadFloat3(&particle.prevPos)) * (1.f - particle.drag);
+		// verlet: last step's motion minus drag, capped so a frame spike can't explode it, plus gravity
+		XMVECTOR velocity = (pos - XMLoadFloat3(&particle.prevPos)) * (1.f - particle.drag);
+		const float stepMove = XMVectorGetX(XMVector3Length(velocity));
+		if (stepMove > maxStepMove)
+		{
+			velocity *= maxStepMove / stepMove;
+		}
 		XMVECTOR newPos = pos + velocity + XMVectorSet(0.f, gravityStep * particle.gravityScale, 0.f, 0.f);
 
 		// stiffness = bending: carry on the way the segment above points.
 		// the root bone has no segment above, so it follows the body's rest direction (follicle / waistband)
 		const XMVECTOR parentPos = XMLoadFloat3(&particles[i - 1].pos);
 		const XMVECTOR aboveDir = (i == 1)
-			                          ? BlendedRest(particles[1], restBlend) - BlendedRest(particles[0], restBlend)
-			                          : parentPos - XMLoadFloat3(&particles[i - 2].pos);
+			? BlendedRest(particles[1], restBlend) - BlendedRest(particles[0], restBlend)
+			: parentPos - XMLoadFloat3(&particles[i - 2].pos);
 		const float aboveLength = XMVectorGetX(XMVector3Length(aboveDir));
 		const float segmentLength = chain.restLen[i - 1];
 		if (aboveLength > minLength && segmentLength > minLength)

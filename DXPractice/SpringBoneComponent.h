@@ -19,8 +19,8 @@ struct SpringGroupDesc
 	SpringRange stiffness{1.f, 1.f}; // per step: share of the way back to the rest shape
 	SpringRange drag{0.1f, 0.1f}; // per step: share of the velocity removed
 	SpringRange gravity{1.f, 1.f}; // 1 = 9.8 m/s^2 down
-	SpringRange radius{0.02f, 0.02f}; // world metres, collisions (SB3)
-	SpringRange inertia{1.f, 1.f}; // share of the character's motion the cloth feels (SB5)
+	SpringRange radius{0.02f, 0.02f}; // world metres, collisions
+	SpringRange inertia{1.f, 1.f}; // share of the character's motion the cloth feels
 };
 
 struct SpringChainDesc
@@ -132,6 +132,8 @@ public:
 	float fixedStepSec = 1.f / 60.f;
 	int maxStepsPerFrame = 3;
 	int settleSteps = 60;
+	float maxSpeed = 60;
+	float teleportDistance = 1.f;
 
 	// debug drawing, toggled in the inspector (F2 shows everything)
 	bool isDrawingParticles = false;
@@ -162,4 +164,5 @@ private:
 	bool isFileBroken = false; // the file exists but did not parse: Save would wipe it
 	float accumulatorSec = 0.f;
 	bool hasStarted = false;
+	DirectX::XMFLOAT4X4 prevOwnerWorld{};
 };

@@ -17,7 +17,7 @@ using EditorUtils::InputString;
 namespace
 {
 	constexpr ImGuiSliderFlags clampFlags = ImGuiSliderFlags_AlwaysClamp;
-	const ImVec4 skippedColor{ 1.f, 0.4f, 1.f, 1.f }; // same purple as a hit volume with a missing bone
+	const ImVec4 skippedColor{1.f, 0.4f, 1.f, 1.f}; // same purple as a hit volume with a missing bone
 
 	// root / tip on one line: SpringRange is two floats in a row
 	bool DragRange(const char* label, SpringRange& range, float speed, float minValue, float maxValue, const char* format)
@@ -111,7 +111,7 @@ void SpringBoneInspector::Draw(GameObject& object, SpringBoneComponent& springBo
 		}
 		ImGui::TextDisabled("剛性：g 単位（1 = 1 節分曲がると重力と同じ力で戻る）");
 		ImGui::TextDisabled("抵抗：1 ステップ（1/60 秒）で消える速度の割合");
-		ImGui::TextDisabled("慣性：まだ未使用");
+		ImGui::TextDisabled("慣性：キャラの移動を受ける割合（1 = すべて、0 = 一緒に運ばれる）");
 		ImGui::TreePop();
 	}
 
@@ -147,22 +147,22 @@ void SpringBoneInspector::Draw(GameObject& object, SpringBoneComponent& springBo
 	bool isCollidersChanged = false;
 
 	const auto addCollider = [&](SpringColliderDesc collider)
-		{
-			colliderDescs.push_back(std::move(collider));
-			selectedCollider = static_cast<int>(colliderDescs.size()) - 1;
-			isCollidersChanged = true;
-		};
+	{
+		colliderDescs.push_back(std::move(collider));
+		selectedCollider = static_cast<int>(colliderDescs.size()) - 1;
+		isCollidersChanged = true;
+	};
 	if (ImGui::Button("+ 球"))
 	{
-		addCollider({ .name = "sphere", .boneName = "spine", .radius = 0.05f });
+		addCollider({.name = "sphere", .boneName = "spine", .radius = 0.05f});
 	}
 	ImGui::SameLine();
 	if (ImGui::Button("+ カプセル"))
 	{
-		addCollider({ .name = "capsule", .boneName = "spine", .localCenterB = { 0.f, 0.1f, 0.f }, .radius = 0.05f });
+		addCollider({.name = "capsule", .boneName = "spine", .localCenterB = {0.f, 0.1f, 0.f}, .radius = 0.05f});
 	}
 
-	if (ImGui::BeginListBox("##colliders", { -FLT_MIN, 6.f * ImGui::GetTextLineHeightWithSpacing() }))
+	if (ImGui::BeginListBox("##colliders", {-FLT_MIN, 6.f * ImGui::GetTextLineHeightWithSpacing()}))
 	{
 		for (int i = 0; i < static_cast<int>(colliderDescs.size()); i++)
 		{
