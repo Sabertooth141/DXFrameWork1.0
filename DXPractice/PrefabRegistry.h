@@ -22,8 +22,9 @@ struct PrefabDef
 	PrefabShape shape = PrefabShape::SPRITE;
 	std::string modelPath;
 	MaterialData matData{};
+	std::wstring psPath = L"PixelShader.cso";
 	PrefabFn setupFunction;
-}; 
+};
 
 class PrefabRegistry
 {
@@ -41,16 +42,19 @@ public:
 		prefabs[name] = std::move(def);
 	}
 
-	void RegisterModel(const std::string& name, const std::string& modelPath, const MaterialData& matData, const PrefabFn& fn)
+	void RegisterModel(const std::string& name, const std::string& modelPath, const MaterialData& matData, const PrefabFn& fn,
+	                   const std::wstring& psPath = L"PixelShader.cso")
 	{
 		PrefabDef def = {};
 		def.shape = PrefabShape::MODEL;
 		def.modelPath = modelPath;
 		def.matData = matData;
 		def.setupFunction = fn;
+		def.psPath = psPath;
 
 		prefabs[name] = std::move(def);
 	}
+
 	void RegisterEmtpy(const std::string& name, const PrefabFn& fn)
 	{
 		PrefabDef def = {};

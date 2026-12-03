@@ -142,7 +142,8 @@ void App::HandleInput(float deltaTime)
 
 void App::Draw(float deltaTime)
 {
-	renderer.BeginFrame(0, 0, 0);
+	const DirectX::XMFLOAT3& fogColor = renderSystem.GetFogColor();
+	renderer.BeginFrame(fogColor.x, fogColor.y, fogColor.z);
 	imGui.BeginFrame();
 	textRenderer.Begin();
 	uiTextRenderer.Begin();

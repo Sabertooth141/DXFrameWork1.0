@@ -55,7 +55,7 @@ GameObject* Scene::Add3DObject(const std::string& modelPath, const MaterialData&
 
 	const ModelReader& model = ModelCache::LoadModel(context.renderer, modelPath);
 	auto object = std::make_unique<GameObject>(matData, model, context);
-	
+
 	objects.push_back(std::move(object));
 	return objects.back().get();
 }
@@ -73,18 +73,18 @@ std::unique_ptr<GameObject> Scene::CreateObjectShell(const PrefabDef& def)
 	switch (def.shape)
 	{
 	case PrefabShape::MODEL:
-	{
-		const ModelReader& model = ModelCache::LoadModel(context.renderer, def.modelPath);
-		return std::make_unique<GameObject>(def.matData, model, context);
-	}
+		{
+			const ModelReader& model = ModelCache::LoadModel(context.renderer, def.modelPath);
+			return std::make_unique<GameObject>(def.matData, model, context, L"VertexShader.cso", def.psPath);
+		}
 	case PrefabShape::EMPTY:
 		return std::make_unique<GameObject>(context);
 	case PrefabShape::SPRITE:
 	default:
-	{
-		const MeshData meshQuad = MakeSpriteQuad();
-		return std::make_unique<GameObject>(meshQuad.vertices, meshQuad.indices, context);
-	}
+		{
+			const MeshData meshQuad = MakeSpriteQuad();
+			return std::make_unique<GameObject>(meshQuad.vertices, meshQuad.indices, context);
+		}
 	}
 }
 

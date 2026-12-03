@@ -24,7 +24,7 @@ public:
 
 	// arena clamps
 	DirectX::XMFLOAT2 arenaCenterXZ{ 0.f, 0.f };
-	float arenaRadius = 30.f;
+	float arenaRadius = 35.f;
 
 private:
 	void ApplyMove(float deltaTime);

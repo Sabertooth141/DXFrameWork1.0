@@ -24,7 +24,7 @@ namespace UiMenu
 {
 	void DrawBackdrop(UIRenderer& ui)
 	{
-		ui.DrawRect({ 0.f, 0.f }, { UIStyle::screenWidth, UIStyle::screenHeight }, UIStyle::slate);
+		ui.DrawRect({ 0.f, 0.f }, { UIStyle::screenWidth, UIStyle::screenHeight }, UIStyle::menuScreen);
 
 		for (const float startX : diagonalStartX)
 		{
@@ -41,7 +41,7 @@ namespace UiMenu
 		for (int i = 0; i < static_cast<int>(items.size()); i++)
 		{
 			const float centerY = layout.firstCenterY + static_cast<float>(i) * layout.itemSpacing;
-			text.DrawScreen(items[i], { layout.centerX, centerY - capCenterOffset }, UIStyle::paper, layout.scale,
+			text.DrawScreen(items[i], { layout.centerX, centerY - capCenterOffset }, UIStyle::text, layout.scale,
 				TextAlign::Center);
 
 			if (i != selectedIndex)
@@ -52,11 +52,11 @@ namespace UiMenu
 			const float lineY = centerY + underlineOffsetY;
 			const float left = layout.centerX - underlineWidth * 0.5f;
 			const float right = layout.centerX + underlineWidth * 0.5f;
-			ui.DrawLine({ left, lineY }, { right, lineY }, underlineThickness, UIStyle::paper);
+			ui.DrawLine({ left, lineY }, { right, lineY }, underlineThickness, UIStyle::text);
 
 			const float dotTop = lineY - underlineDotSize * 0.5f;
-			ui.DrawRect({ left - underlineDotSize, dotTop }, { underlineDotSize, underlineDotSize }, UIStyle::paper);
-			ui.DrawRect({ right, dotTop }, { underlineDotSize, underlineDotSize }, UIStyle::paper);
+			ui.DrawRect({ left - underlineDotSize, dotTop }, { underlineDotSize, underlineDotSize }, UIStyle::text);
+			ui.DrawRect({ right, dotTop }, { underlineDotSize, underlineDotSize }, UIStyle::text);
 		}
 	}
 

@@ -1,6 +1,8 @@
 #pragma once
 #include <DirectXMath.h>
 
+#include "UIStyle.h"
+
 class HealthComponent;
 class UIRenderer;
 class Scene;
@@ -37,12 +39,12 @@ private:
 	static constexpr DirectX::XMFLOAT2 hpBarSize{ 400.f, 12.f };
 	static constexpr float hpFrameThickness = 1.f;
 
-	static constexpr DirectX::XMFLOAT4 hpFillColor{ 0.74f, 0.69f, 0.64f, 1.f };
-	static constexpr DirectX::XMFLOAT4 hpRefillColor{ 1.f, 1.f, 1.f, 1.f }; // whole fill while it refills
-	static constexpr DirectX::XMFLOAT4 hpChipColor{ 0.67f, 0.122f, 0.035f, 1.f };
-	static constexpr DirectX::XMFLOAT4 hpFlashColor{ 1.f, 1.f, 1.f, 1.f };
-	static constexpr DirectX::XMFLOAT4 hpBackColor{ 0.31f, 0.294f, 0.212f, 0.6f };
-	static constexpr DirectX::XMFLOAT4 hpFrameColor{ 0.31f, 0.294f, 0.212f, 1.f };
+	static constexpr DirectX::XMFLOAT4 hpFillColor = UIStyle::HUD;
+	static constexpr DirectX::XMFLOAT4 hpRefillColor = UIStyle::flash; // whole fill while it refills
+	static constexpr DirectX::XMFLOAT4 hpChipColor = UIStyle::warning;
+	static constexpr DirectX::XMFLOAT4 hpFlashColor = UIStyle::flash;
+	static constexpr DirectX::XMFLOAT4 hpBackColor = UIStyle::hpBack;
+	static constexpr DirectX::XMFLOAT4 hpFrameColor = UIStyle::frame;
 
 	static constexpr float chipDelaySec = 0.5f;    // restarts on every hit
 	static constexpr float chipDrainPerSec = 0.5f; // fraction of the bar per second

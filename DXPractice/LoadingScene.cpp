@@ -93,7 +93,7 @@ void LoadingScene::OnEnter()
 
 	for (const std::string_view line : introLines)
 	{
-		AddLine(std::string(line), UIStyle::paper);
+		AddLine(std::string(line), UIStyle::text);
 	}
 	introLineCount = lines.size();
 
@@ -131,7 +131,7 @@ void LoadingScene::OnUpdate(float deltaTime)
 		hasQueuedOutro = true;
 		for (const std::string_view line : outroLines)
 		{
-			AddLine(std::string(line), UIStyle::paper);
+			AddLine(std::string(line), UIStyle::text);
 		}
 
 #ifndef NDEBUG
@@ -354,7 +354,7 @@ void LoadingScene::OpenGroup(int groupIndex)
 	}
 
 	group.isOpened = true;
-	AddLine(group.label, UIStyle::paper, groupIndex);
+	AddLine(group.label, UIStyle::text, groupIndex);
 }
 
 void LoadingScene::UpdateTyping(float deltaTime)
@@ -398,7 +398,7 @@ void LoadingScene::OnDrawUI(TextRenderer& text, UIRenderer& ui)
 {
 	Scene::OnDrawUI(text, ui);
 
-	ui.DrawRect({ 0.f, 0.f }, { UIStyle::screenWidth, UIStyle::screenHeight }, UIStyle::night);
+	ui.DrawRect({ 0.f, 0.f }, { UIStyle::screenWidth, UIStyle::screenHeight }, UIStyle::backGround);
 
 	DrawHeader(text);
 	DrawLog(text, ui);
@@ -421,11 +421,11 @@ void LoadingScene::DrawHeader(TextRenderer& text) const
 
 	// two sizes on one baseline
 	const float titleTop = headerBaselineY - text.GetBaselineOffset(UIStyle::headingScale);
-	text.DrawScreen(title, { headerX, titleTop }, UIStyle::paper, UIStyle::headingScale);
+	text.DrawScreen(title, { headerX, titleTop }, UIStyle::text, UIStyle::headingScale);
 
 	const float subtitleX = headerX + text.Measure(title, UIStyle::headingScale).x + subtitleGap;
 	const float subtitleTop = headerBaselineY - text.GetBaselineOffset(UIStyle::smallScale);
-	text.DrawScreen("- " + std::string(phase), { subtitleX, subtitleTop }, UIStyle::paper, UIStyle::smallScale);
+	text.DrawScreen("- " + std::string(phase), { subtitleX, subtitleTop }, UIStyle::text, UIStyle::smallScale);
 }
 
 void LoadingScene::DrawLog(TextRenderer& text, UIRenderer& ui) const
@@ -457,7 +457,7 @@ void LoadingScene::DrawLog(TextRenderer& text, UIRenderer& ui) const
 		if (line.groupIndex >= 0)
 		{
 			const float statusX = logX + text.Measure(line.text, UIStyle::smallScale).x + statusGap;
-			text.DrawScreen(GetGroupStatus(groups[line.groupIndex]), { statusX, top }, UIStyle::beige,
+			text.DrawScreen(GetGroupStatus(groups[line.groupIndex]), { statusX, top }, UIStyle::HUD,
 				UIStyle::smallScale);
 		}
 	}
@@ -466,7 +466,7 @@ void LoadingScene::DrawLog(TextRenderer& text, UIRenderer& ui) const
 	if (isCursorOn)
 	{
 		const float cursorTop = cursorPos.y + capCenterOffset - cursorHeight * 0.5f;
-		ui.DrawRect({ cursorPos.x, cursorTop }, { cursorWidth, cursorHeight }, UIStyle::paper);
+		ui.DrawRect({ cursorPos.x, cursorTop }, { cursorWidth, cursorHeight }, UIStyle::text);
 	}
 }
 
@@ -487,7 +487,7 @@ void LoadingScene::DrawSpinner(UIRenderer& ui) const
 			behind += static_cast<float>(spinnerDotCount);
 		}
 
-		DirectX::XMFLOAT4 color = UIStyle::paper;
+		DirectX::XMFLOAT4 color = UIStyle::text;
 		color.w = (std::max)(spinnerMinAlpha, 1.f - behind / static_cast<float>(spinnerDotCount));
 		ui.DrawRect({ x, y }, { spinnerDotSize, spinnerDotSize }, color);
 	}

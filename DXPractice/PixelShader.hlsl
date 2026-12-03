@@ -22,6 +22,20 @@ cbuffer MatCBuf : register(b1)
 	float3 padding3;
 }
 
+// per frame, filled by RenderSystem (FrameData.h): same layout as in GridFloorPixelShader.hlsl
+cbuffer FrameCBuf : register(b4)
+{
+	float time;
+	float fogStart;
+	float fogEnd;
+	float framePadding0;
+	float3 fogColor;
+	float framePadding1;
+	float2 eventRingCenterXZ;
+	float eventRingStartTime;
+	float framePadding2;
+}
+
 Texture2D tex : register(t0);
 SamplerState sampler0 : register(s0);
 
@@ -53,5 +67,10 @@ float4 main(
 	float3 texColor = texSample.rgb;
 
 	float3 result = saturate((diffuse + ambient) * texColor * matColor + specular);
+
+	// distance fog: same formula and values as the floor, so objects and floor fade together (no seam at the base)
+	float fogAmount = smoothstep(fogStart, fogEnd, distance(camPos, worldPos));
+	result = lerp(result, fogColor, fogAmount);
+
 	return float4(result, 1);
 }

@@ -110,6 +110,6 @@ void TitleScene::DrawLogo(TextRenderer& text, UIRenderer& ui) const
 	}
 
 	const float titleTop = logoCenterY - text.GetCapCenterOffset(UIStyle::headingScale);
-	text.DrawScreen(UiMenu::SpaceLetters(fallbackTitle), { UIStyle::screenWidth * 0.5f, titleTop }, UIStyle::paper,
+	text.DrawScreen(UiMenu::SpaceLetters(fallbackTitle), { UIStyle::screenWidth * 0.5f, titleTop }, UIStyle::text,
 		UIStyle::headingScale, TextAlign::Center);
 }

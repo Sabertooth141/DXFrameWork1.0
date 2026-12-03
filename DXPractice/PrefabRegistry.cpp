@@ -46,16 +46,26 @@ void RegisterPrefabs()
 	{
 	});
 
+	// grid floor
+	PrefabRegistry::Instance().RegisterModel("gridFloor", "../../assets/models/FloorPlane.fbx", mat, [](GameObject& object)
+	{
+		object.AddComponent<GridFloorComponent>();
+	}, L"GridFloorPixelShader.cso");
+
+	// pillar: dark silhouette outside the arena (lit shader, scaled per instance in the layout)
+	MaterialData pillarMat{};
+	pillarMat.color = {0.06f, 0.065f, 0.08f};
+	pillarMat.specularIntensity = 0.1f;
+	pillarMat.specularPower = 8.f;
+	PrefabRegistry::Instance().RegisterModel("pillar", "../../assets/models/testCube.fbx", pillarMat, [](GameObject& object)
+	{
+	});
+
 	// test light
 	PrefabRegistry::Instance().RegisterEmtpy("testLight", [](GameObject& obj)
 	{
 		LightComponent& lightComp = obj.AddComponent<LightComponent>();
-		lightComp.color = {1.f, 1.f, 1.f};
-	});
-
-	// stage
-	PrefabRegistry::Instance().RegisterModel("stage", "../../assets/models/Stage.fbx", mat, [](GameObject& object)
-	{
+		lightComp.color = {0.7f, 0.7f, 0.75f};
 	});
 
 	// dragon
@@ -63,7 +73,6 @@ void RegisterPrefabs()
 	{
 		ApplyCharacterData(object, DragonData());
 		object.SetTag(ObjectTag::ENEMY);
-		object.GetComponent<MeshRendererComponent>()->doubleSided = true;
 		object.GetComponent<MeshRendererComponent>()->doubleSided = true;
 		object.SetMaterialTexture("M_SciFi_Dragon_4Wings_Armor",
 		                          L"../../assets/models/scifiDragon/Textures/T_SciFi_Dragon_4Wings_Armor_BaseColor_Skin1.tga");
@@ -95,7 +104,7 @@ void RegisterPrefabs()
 		locomotion.bodyCenterHeight = 0.9f; // origin is at her feet
 
 		object.AddComponent<CameraController>();
-		object.AddComponent<HealthComponent>(10.f);
+		object.AddComponent<HealthComponent>(200.f);
 		object.AddComponent<HitstopComponent>();
 		object.AddComponent<HitSparkComponent>();
 

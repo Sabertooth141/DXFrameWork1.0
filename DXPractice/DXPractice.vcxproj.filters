@@ -193,6 +193,12 @@
     <Filter Include="Source Files\SpringBone">
       <UniqueIdentifier>{be0b2b9a-983d-422e-bf1a-c2e5281f9283}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Scripts\GridFloor">
+      <UniqueIdentifier>{5268bf3f-182e-453a-b52d-83d3bacde4e9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Scripts\GridFloor">
+      <UniqueIdentifier>{df80ce49-530b-4167-b51f-6bafa020b0e5}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Image Include="small.ico">
@@ -535,6 +541,9 @@
     </ClCompile>
     <ClCompile Include="ResultScene.cpp">
       <Filter>Source Files\Scene\GameScenes</Filter>
+    </ClCompile>
+    <ClCompile Include="GridFloorComponent.cpp">
+      <Filter>Source Files\Scripts\GridFloor</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -937,6 +946,15 @@
     <ClInclude Include="ResultScene.h">
       <Filter>Header Files\Scene\GameScenes</Filter>
     </ClInclude>
+    <ClInclude Include="FrameData.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="GridFloorData.h">
+      <Filter>Header Files\Scripts\GridFloor</Filter>
+    </ClInclude>
+    <ClInclude Include="GridFloorComponent.h">
+      <Filter>Header Files\Scripts\GridFloor</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="PixelShader.hlsl">
@@ -964,6 +982,9 @@
       <Filter>Shaders</Filter>
     </FxCompile>
     <FxCompile Include="SkinnedVertexShader.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="GridFloorPixelShader.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
   </ItemGroup>

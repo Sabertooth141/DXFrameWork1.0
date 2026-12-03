@@ -126,7 +126,7 @@ void ResultScene::OnDrawUI(TextRenderer& text, UIRenderer& ui)
 	UiMenu::DrawBackdrop(ui);
 
 	const float titleTop = titleCenterY - text.GetCapCenterOffset(UIStyle::headingScale);
-	text.DrawScreen(titleText, { UIStyle::screenWidth * 0.5f, titleTop }, UIStyle::paper, UIStyle::headingScale,
+	text.DrawScreen(titleText, { UIStyle::screenWidth * 0.5f, titleTop }, UIStyle::text, UIStyle::headingScale,
 		TextAlign::Center);
 
 	DrawReport(text);
@@ -143,7 +143,7 @@ void ResultScene::DrawReport(TextRenderer& text) const
 	{
 		const float top = reportFirstCenterY + static_cast<float>(i) * reportRowSpacing - capCenterOffset;
 		text.DrawScreen(rows[i].label, { centerX - reportHalfWidth, top }, UIStyle::dimText, UIStyle::smallScale);
-		text.DrawScreen(rows[i].value, { centerX + reportHalfWidth, top }, UIStyle::paper, UIStyle::smallScale,
+		text.DrawScreen(rows[i].value, { centerX + reportHalfWidth, top }, UIStyle::text, UIStyle::smallScale,
 			TextAlign::Right);
 	}
 }

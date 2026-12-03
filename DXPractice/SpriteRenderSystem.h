@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <vector>
 
-#include "MaterialComponent.h"
+#include "AnimatorComponent.h"
 #include "SpriteRendererComponent.h"
 
 class SpriteRenderSystem
