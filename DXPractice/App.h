@@ -21,6 +21,7 @@
 #include "SceneManager.h"
 #include "SkeletalAnimationSystem.h"
 #include "SoundManager.h"
+#include "SpringBoneSystem.h"
 #include "UIRenderer.h"
 #include "VfxRenderer.h"
 
@@ -62,6 +63,7 @@ private:
 	RenderSystem renderSystem;
 	ParticleSystem particleSystem;
 	PhysicsSystem physicsSystem;
+	SpringBoneSystem springBoneSystem;
 	HitDetectionSystem hitDetectionSystem;
 	AudioSystem audioSystem;
 	HUDSystem hudSystem;

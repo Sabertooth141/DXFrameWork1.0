@@ -167,6 +167,7 @@ void Scene::UnregisterFromSys(GameObject* object)
 	context.scriptSys.Unregister(object);
 	context.animationSys.Unregister(object);
 	context.skeletalAnimationSys.Unregister(object);
+	context.springBoneSys.Unregister(object);
 	context.renderSys.Unregister(object);
 	context.audioSys.Unregister(object);
 }

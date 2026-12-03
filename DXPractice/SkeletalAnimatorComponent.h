@@ -138,6 +138,13 @@ public:
 	void SetClipRootMotion(const std::string& name, RootMotionMode mode);
 	void SetRootMotionAnchor(const std::string& clipName);
 
+	// spring bones
+	const DirectX::XMFLOAT4X4& GetLocalMatrix(int nodeIndex) const;
+	const DirectX::XMFLOAT4X4& GetGlobalMatrix(int nodeIndex) const;
+	void SetGlobalMatrix(int nodeIndex, const DirectX::XMFLOAT4X4& matrix);
+	DirectX::XMMATRIX GetSkeletonToWorld() const;
+	void RebuildPalette();
+
 	float GetRootYawDelta() const
 	{
 		return rootYawDelta;

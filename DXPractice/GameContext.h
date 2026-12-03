@@ -1,5 +1,6 @@
 #pragma once
 
+class SpringBoneSystem;
 class CameraShake;
 class ParticleSystem;
 class AudioSystem;
@@ -34,6 +35,7 @@ struct GameContext
 	SkeletalAnimationSystem& skeletalAnimationSys;
 	RenderSystem& renderSys;
 	ParticleSystem& particleSys;
+	SpringBoneSystem& springBoneSys;
 	AudioSystem& audioSys;
 	Camera2D& cam2D;
 	Camera3D& cam3D;

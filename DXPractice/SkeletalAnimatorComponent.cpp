@@ -378,6 +378,39 @@ void SkeletalAnimatorComponent::SetRootMotionAnchor(const std::string& clipName)
 	hasRootAnchor = true;
 }
 
+const DirectX::XMFLOAT4X4& SkeletalAnimatorComponent::GetLocalMatrix(int nodeIndex) const
+{
+	assert(nodeIndex >= 0 && nodeIndex < static_cast<int>(localMatrices.size()));
+
+	return localMatrices[nodeIndex];
+}
+
+const DirectX::XMFLOAT4X4& SkeletalAnimatorComponent::GetGlobalMatrix(int nodeIndex) const
+{
+	assert(nodeIndex >= 0 && nodeIndex < static_cast<int>(globalPose.size()));
+
+	return globalPose[nodeIndex];
+}
+
+void SkeletalAnimatorComponent::SetGlobalMatrix(int nodeIndex, const DirectX::XMFLOAT4X4& matrix)
+{
+	assert(nodeIndex >= 0 && nodeIndex < static_cast<int>(globalPose.size()));
+
+	globalPose[nodeIndex] = matrix;
+}
+
+DirectX::XMMATRIX SkeletalAnimatorComponent::GetSkeletonToWorld() const
+{
+	return DirectX::XMLoadFloat4x4(&skeleton->meshSpaceInverse) *
+		DirectX::XMLoadFloat4x4(&modelCorrection) *
+		owner->GetTransform()->GetMatrix();
+}
+
+void SkeletalAnimatorComponent::RebuildPalette()
+{
+	ComputePalette();
+}
+
 void SkeletalAnimatorComponent::ExtractRootMove(ClipPlayback& clipPlayback, std::vector<LocalTRS>& outPose)
 {
 	LocalTRS& rootTRS = outPose[rootMotionNodeIndex];
@@ -596,10 +629,7 @@ DirectX::XMMATRIX SkeletalAnimatorComponent::GetNodeWorldMatrix(int nodeIndex) c
 {
 	assert(nodeIndex >= 0 && nodeIndex < static_cast<int>(globalPose.size()));
 
-	return DirectX::XMLoadFloat4x4(&globalPose[nodeIndex]) *
-		DirectX::XMLoadFloat4x4(&skeleton->meshSpaceInverse) *
-		DirectX::XMLoadFloat4x4(&modelCorrection) *
-		owner->GetTransform()->GetMatrix();
+	return DirectX::XMLoadFloat4x4(&globalPose[nodeIndex]) * GetSkeletonToWorld();
 }
 
 DirectX::XMMATRIX SkeletalAnimatorComponent::GetBoneWorldMatrix(const std::string& name) const

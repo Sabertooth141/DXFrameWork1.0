@@ -20,7 +20,7 @@ App::App(std::string cmdLine) : cmdLine(std::move(cmdLine)),
                                 gameContext{
 	                                renderer, textRenderer, physicsSystem, hitDetectionSystem,
 	                                scriptSystem, animationSystem,
-	                                skeletalAnimationSystem, renderSystem, particleSystem, audioSystem,
+	                                skeletalAnimationSystem, renderSystem, particleSystem, springBoneSystem, audioSystem,
 	                                cam2D, cam3D,
 	                                wnd.keyboard, wnd.mouse, soundManager, cameraShake
                                 },
@@ -85,6 +85,7 @@ void App::Update(float deltaTime)
 			physicsSystem.Update(deltaTime);
 			animationSystem.Update(deltaTime);
 			skeletalAnimationSystem.Update(deltaTime);
+			springBoneSystem.Update(deltaTime);
 			audioSystem.Update();
 			scriptSystem.LateUpdate(deltaTime);
 			particleSystem.Update(deltaTime);
@@ -222,6 +223,16 @@ void App::DebugRender(Scene& scene)
 			volume->DrawDebug(debugRenderer);
 		}
 	}
+
+#ifndef NDEBUG
+	for (auto& object : scene.GetObjects())
+	{
+		if (const auto* springBones = object->GetComponent<SpringBoneComponent>())
+		{
+			springBones->DrawDebug(debugRenderer);
+		}
+	}
+#endif
 
 	// temp for testing
 	for (auto& object : scene.GetObjects())

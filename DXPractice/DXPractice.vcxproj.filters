@@ -491,14 +491,20 @@
     <ClCompile Include="UIRenderer.cpp">
       <Filter>Source Files\UI</Filter>
     </ClCompile>
-    <ClCompile Include="HUDSystem.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="CameraShake.cpp">
       <Filter>Source Files\Camera</Filter>
     </ClCompile>
     <ClCompile Include="CameraShakeEmitter.cpp">
       <Filter>Source Files\Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="SpringBoneComponent.cpp">
+      <Filter>Source Files\Components</Filter>
+    </ClCompile>
+    <ClCompile Include="HUDSystem.cpp">
+      <Filter>Source Files\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="SpringBoneSystem.cpp">
+      <Filter>Source Files\Components</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -853,9 +859,6 @@
     <ClInclude Include="UIRenderer.h">
       <Filter>Header Files\UI</Filter>
     </ClInclude>
-    <ClInclude Include="HUDSystem.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="CameraShakeLevel.h">
       <Filter>Header Files\Camera</Filter>
     </ClInclude>
@@ -867,6 +870,15 @@
     </ClInclude>
     <ClInclude Include="CameraShakeEmitter.h">
       <Filter>Header Files\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="HUDSystem.h">
+      <Filter>Header Files\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="SpringBoneSystem.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="SpringBoneComponent.h">
+      <Filter>Header Files\Components\Physics</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
