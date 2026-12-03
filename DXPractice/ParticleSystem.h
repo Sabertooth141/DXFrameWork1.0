@@ -63,6 +63,7 @@ public:
 
 	void Update(float deltaTime);
 	void Draw(VfxRenderer& vfxRenderer) const;
+	void Clear();
 
 	int GetLiveCount() const
 	{

@@ -216,7 +216,7 @@ void SpringBoneComponent::LoadFile(const std::string& path)
 	DebugLog(path + ": " + message);
 }
 
-void SpringBoneComponent::Build(const SpringBoneDesc springBoneDesc)
+void SpringBoneComponent::Build(const SpringBoneDesc& springBoneDesc)
 {
 	desc = springBoneDesc; // kept whole, skipped entries included, so Save never drops a hand-typed line
 	chains.clear();

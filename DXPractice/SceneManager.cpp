@@ -1,6 +1,7 @@
 #include "SceneManager.h"
 
 #include "Camera2D.h"
+#include "TextRenderer.h"
 
 SceneManager::SceneManager(GameContext& inContext) : context(inContext)
 {
@@ -118,6 +119,10 @@ std::vector<std::string> SceneManager::GetSceneNames() const
 
 void SceneManager::SwitchToScene(const std::string& inSceneName)
 {
+#ifndef NDEBUG
+	using Clock = std::chrono::steady_clock;
+	const Clock::time_point startedAt = Clock::now();
+#endif
 	// uninit current scene
 	if (currScene)
 	{
@@ -125,6 +130,15 @@ void SceneManager::SwitchToScene(const std::string& inSceneName)
 		currScene->Clear();
 		currScene.reset();
 	}
+
+	if (onSceneSwitched)
+	{
+		onSceneSwitched();
+	}
+
+#ifndef NDEBUG
+	const Clock::time_point clearedAt = Clock::now();
+#endif
 
 	context.cam2D.SetPosition({0.f, 0.f});
 
@@ -134,6 +148,20 @@ void SceneManager::SwitchToScene(const std::string& inSceneName)
 	context.currScene = currScene.get();
 	currScene->OnEnter();
 
-	// OnEnter の直後にシーン JSON のレイアウトオブジェクトを読み込む（ファイルがなければ何もしない）
+#ifndef NDEBUG
+	const Clock::time_point enteredAt = Clock::now();
+#endif
+
 	lastLayoutLoad = SceneLayout::Load(*currScene, currName);
+
+#ifndef NDEBUG
+	const auto toMs = [](Clock::duration duration)
+		{
+			return std::chrono::duration<float, std::milli>(duration).count();
+		};
+	const Clock::time_point loadedAt = Clock::now();
+	context.textRenderer.Log("[Scene] %s: clear %.0f ms, create+enter %.0f ms, layout %.0f ms, total %.0f ms",
+		currName.c_str(), toMs(clearedAt - startedAt), toMs(enteredAt - clearedAt),
+		toMs(loadedAt - enteredAt), toMs(loadedAt - startedAt));
+#endif
 }

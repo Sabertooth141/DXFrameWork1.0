@@ -869,7 +869,6 @@ void SkeletalAnimatorComponent::ComputeGlobals()
 
 void SkeletalAnimatorComponent::ComputePalette()
 {
-	DirectX::XMLoadFloat4x4(&skeleton->meshSpaceInverse);
 	const DirectX::XMMATRIX toModel =
 		DirectX::XMLoadFloat4x4(&skeleton->meshSpaceInverse) *
 		DirectX::XMLoadFloat4x4(&modelCorrection);

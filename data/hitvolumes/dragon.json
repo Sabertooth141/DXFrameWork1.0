@@ -3,6 +3,7 @@
  "groups": [
   {"name":"breath","rehitIntervalSec":0.4,"damageScale":20.0,"staggerScale":1.0,"vfxColor":[1.0,0.45,0.1,0.18]},
   {"name":"wingL","rehitIntervalSec":0.0,"damageScale":25.0,"staggerScale":1.0,"vfxColor":[0.8,0.3,1.0,0.12]},
+  {"name":"roar","rehitIntervalSec":0.0,"damageScale":0.0,"staggerScale":0.0,"vfxColor":[1.0,1.0,1.0,0.05]},
   {"name":"headBlade","rehitIntervalSec":0.0,"damageScale":30.0,"staggerScale":1.0,"vfxColor":[0.4,0.9,1.0,0.4]},
   {"name":"tail","rehitIntervalSec":0.0,"damageScale":25.0,"staggerScale":1.0,"vfxColor":[1.0,0.25,0.2,0.12]}
  ],
@@ -129,6 +130,8 @@
   {"role":"body","name":"legR","bone":"foot_r","a":[0.0,0.0,0.0],"b":[-0.6,0.0,0.0],"radius":0.2},
   {"role":"hitbox","name":"headBlade-Head","group":"headBlade","bone":"head","a":[0.0,0.0,0.0],"b":[0.35,0.0,-1.0],"radius":0.89,"sweeping":false},
   {"role":"hitbox","name":"headBlade-Neck","group":"headBlade","bone":"neck_01","a":[-0.72,0.0,0.0],"b":[1.04,0.0,0.0],"radius":1.17,"sweeping":false},
-  {"role":"hitbox","name":"headBlade-Torso","group":"headBlade","bone":"spine_01","a":[-0.7,0.0,0.0],"b":[2.0,0.0,0.0],"radius":1.095,"sweeping":false}
+  {"role":"hitbox","name":"headBlade-Torso","group":"headBlade","bone":"spine_01","a":[-0.7,0.0,0.0],"b":[2.0,0.0,0.0],"radius":1.095,"sweeping":false},
+  {"role":"hitbox","name":"headBlade-Torso","group":"headBlade","bone":"spine_01","a":[-0.7,0.0,0.0],"b":[2.0,0.0,0.0],"radius":1.095,"sweeping":false},
+  {"role":"hitbox","name":"roar","group":"roar","bone":"spine_03","a":[0.0,0.0,0.0],"b":[0.0,0.0,0.0],"radius":15.0,"sweeping":false}
  ]
 }

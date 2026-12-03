@@ -75,6 +75,9 @@ public:
 		return lastLayoutLoad;
 	}
 
+public:
+	std::function<void()> onSceneSwitched;
+
 private:
 	void SwitchToScene(const std::string& inSceneName);
 	void AdvancePhase();

@@ -91,7 +91,7 @@ public:
 	void Update(float deltaTime) override;
 
 	void LoadFile(const std::string& path);
-	void Build(const SpringBoneDesc springBoneDesc);
+	void Build(const SpringBoneDesc& springBoneDesc);
 
 	void ApplyGroupParams();
 

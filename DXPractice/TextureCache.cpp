@@ -30,7 +30,7 @@ ID3D11ShaderResourceView* TextureCache::Load(Renderer& renderer, const std::wstr
 {
 	const std::wstring key = generateMips ? path + L"|mips" : path;
 
-	auto it = cache.find(path);
+	auto it = cache.find(key);
 	if (it != cache.end())
 	{
 		return it->second.Get();

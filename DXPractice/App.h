@@ -38,6 +38,7 @@ private:
 	void Update(float deltaTime);
 	void HandleInput(float deltaTime);
 	void Draw(float deltaTime);
+	void DrawTransitionFade();
 	void DebugRender(Scene& scene);
 	void VFXRender(Scene& scene);
 	void DebugTextRender(Scene& scene, float deltaTime);
@@ -82,5 +83,8 @@ private:
 
 	float sensitivity = 0.004f;
 	bool isShowingColliders = false;
+
+	// longest step the game takes in one frame
+	static constexpr float maxFrameDt = 1.f / 15.f;
 };
 

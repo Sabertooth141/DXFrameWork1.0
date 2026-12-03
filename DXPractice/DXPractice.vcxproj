@@ -214,6 +214,7 @@
     <ClCompile Include="LocomotionComponent.cpp" />
     <ClCompile Include="MaterialCBuffer.cpp" />
     <ClCompile Include="MaterialComponent.cpp" />
+    <ClCompile Include="MenuInput.cpp" />
     <ClCompile Include="MeshComponent.cpp" />
     <ClCompile Include="MeshRendererComponent.cpp" />
     <ClCompile Include="MeshRenderSystem.cpp" />
@@ -324,6 +325,7 @@
     <ClInclude Include="Material.h" />
     <ClInclude Include="MaterialCBuffer.h" />
     <ClInclude Include="MaterialComponent.h" />
+    <ClInclude Include="MenuInput.h" />
     <ClInclude Include="MeshComponent.h" />
     <ClInclude Include="MeshData.h" />
     <ClInclude Include="MeshRendererComponent.h" />
@@ -378,6 +380,7 @@
     <ClInclude Include="TransformCBuffer.h" />
     <ClInclude Include="TransformComponent.h" />
     <ClInclude Include="UIRenderer.h" />
+    <ClInclude Include="UIStyle.h" />
     <ClInclude Include="UVTransformData.h" />
     <ClInclude Include="Vertex.h" />
     <ClInclude Include="VertexBuffer.h" />

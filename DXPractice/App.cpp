@@ -46,7 +46,7 @@ int App::Run()
 			return 0;
 		}
 
-		const float deltaTime = timer.Mark();
+		const float deltaTime = std::min(timer.Mark(), maxFrameDt);
 		HandleInput(deltaTime);
 		Update(deltaTime);
 		Draw(deltaTime);
@@ -57,6 +57,13 @@ int App::Run()
 
 void App::Init()
 {
+	sceneManager.onSceneSwitched = [this]()
+	{
+		hudSystem.Reset();
+		cameraShake.Reset();
+		particleSystem.Clear();
+	};
+
 	soundManager.Init(textRenderer);
 
 	RegisterPrefabs();
@@ -76,7 +83,8 @@ void App::Update(float deltaTime)
 	gameContext.wantsCursorlock = false;
 
 	Scene* scene = sceneManager.GetCurrScene();
-	if (scene && !sceneManager.IsTransitioning())
+	const bool isExiting = sceneManager.GetTransitionState() == SceneManager::TransitionState::EXITING;
+	if (scene && !isExiting)
 	{
 		if (editor.ShouldTick())
 		{
@@ -152,6 +160,8 @@ void App::Draw(float deltaTime)
 	}
 	uiRenderer.End();
 
+	DrawTransitionFade();
+
 	if (Scene* scene = sceneManager.GetCurrScene())
 	{
 		DrawTextLabels(*scene);
@@ -195,6 +205,32 @@ void App::Draw(float deltaTime)
 	renderer.EndFrame();
 }
 
+void App::DrawTransitionFade()
+{
+	float alpha = 0.f;
+	switch (sceneManager.GetTransitionState())
+	{
+	case SceneManager::TransitionState::EXITING:
+		alpha = sceneManager.GetTransitionProgress();
+		break;
+	case SceneManager::TransitionState::ENTERING:
+		alpha = 1.f - sceneManager.GetTransitionProgress();
+		break;
+	default:
+		break;
+	}
+
+	if (alpha <= 0.f)
+	{
+		return;
+	}
+
+	uiRenderer.Begin();
+	uiRenderer.DrawRect({0.f, 0.f}, {static_cast<float>(WIN_WIDTH), static_cast<float>(WIN_HEIGHT)},
+	                    {0.f, 0.f, 0.f, alpha});
+	uiRenderer.End();
+}
+
 void App::DebugRender(Scene& scene)
 {
 	// 当たり判定の枠を表示
@@ -204,7 +240,7 @@ void App::DebugRender(Scene& scene)
 		{
 			debugRenderer.DrawBox(
 				col->GetWorldOBB().GetCorners(),
-				{ 0, 1, 0, 1 });
+				{0, 1, 0, 1});
 		}
 	}
 
@@ -258,7 +294,7 @@ void App::DebugRender(Scene& scene)
 			DirectX::XMFLOAT3 from, to;
 			DirectX::XMStoreFloat3(&from, animator->GetNodeWorldMatrix(parent).r[3]);
 			DirectX::XMStoreFloat3(&to, animator->GetNodeWorldMatrix(i).r[3]);
-			debugRenderer.DrawLine3D(from, to, { 1.f, 0.f, 1.f, 1.f });
+			debugRenderer.DrawLine3D(from, to, {1.f, 0.f, 1.f, 1.f});
 		}
 	}
 }

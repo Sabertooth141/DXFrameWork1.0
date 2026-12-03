@@ -140,6 +140,16 @@ void ParticleSystem::Draw(VfxRenderer& vfxRenderer) const
 	}
 }
 
+void ParticleSystem::Clear()
+{
+	for (Particle& particle : particles)
+	{
+		particle.ageSec = particle.lifeSec;
+	}
+
+	liveCount = 0;
+}
+
 void ParticleSystem::Spawn(const Particle& particle)
 {
 	Particle& slot = particles[nextIndex];
