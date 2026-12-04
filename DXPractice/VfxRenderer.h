@@ -19,7 +19,7 @@ struct VFXVertex
 	DirectX::XMFLOAT4 params; // x seed 0..1, y age01, z erosion (0 = none), w floor fade height (0 = off)
 };
 
-static_assert(sizeof(VFXVertex) == 52 && "VfxVertex: must match the input layout in VfxRenderer.cpp");
+static_assert(sizeof(VFXVertex) == 52, "VfxVertex: must match the input layout in VfxRenderer.cpp");
 
 class VfxRenderer
 {
@@ -40,9 +40,13 @@ public:
 	void DrawGroundFan(DirectX::XMFLOAT3 apex, float yaw, float radius, float halfAngleRad, DirectX::XMFLOAT4 color, int segments = 24);
 	void DrawGroundDisc(DirectX::XMFLOAT3 center, float radius, DirectX::XMFLOAT4 color, int segments = 32);
 
-	// camera facing
-	void DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, float width, DirectX::XMFLOAT4 color);
-	void DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color);
+	// camera facing, soft. params = VFXVertex::params (seed, age01, erosion, floor fade height)
+	void DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, float width, DirectX::XMFLOAT4 color,
+		DirectX::XMFLOAT4 params = { 0.f, 0.f, 0.f, 0.f });
+
+	// soft round blob, rotated in the screen plane by rotationRad (turns its noise pattern with it)
+	void DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color, float rotationRad = 0.f,
+		DirectX::XMFLOAT4 params = { 0.f, 0.f, 0.f, 0.f });
 
 	void Flush(Renderer& renderer, DirectX::FXMMATRIX view);
 

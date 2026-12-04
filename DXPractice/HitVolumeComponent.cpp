@@ -70,6 +70,7 @@ void HitVolumeComponent::Build(const HitVolumeDesc& desc)
 {
 	hitShapes.clear();
 	hitGroups.clear();
+	runtimeShapes.clear();
 
 	// groups first so their rehit intervals are set before hitboxes reference them
 	for (const HitGroupDesc& groupDesc : desc.groups)
@@ -95,14 +96,18 @@ HitVolumeDesc HitVolumeComponent::ExportDesc() const
 		desc.shapes.push_back(shape.desc);
 	}
 
-	// only groups that still have a hitbox, so deleted groups do not pile up in the file
+	// only groups that still have a hitbox or are fed by runtime shapes, so deleted groups do not pile up in the file
 	for (size_t i = 0; i < hitGroups.size(); i++)
 	{
 		const bool isUsed = std::any_of(hitShapes.begin(), hitShapes.end(), [i](const HitShape& shape)
 		{
 			return shape.groupIndex == static_cast<int>(i);
 		});
-		if (isUsed)
+
+		const bool isRuntimeGroup = std::find(runtimeGroupNames.begin(), runtimeGroupNames.end(), hitGroups[i].name)
+			!= runtimeGroupNames.end();
+
+		if (isUsed || isRuntimeGroup)
 		{
 			desc.groups.push_back({
 				hitGroups[i].name,
@@ -311,6 +316,33 @@ void HitVolumeComponent::UpdateWorldShapes()
 		XMStoreFloat3(&shape.bonePos, position);
 		XMStoreFloat4(&shape.boneRot, rotation);
 	}
+}
+
+void HitVolumeComponent::DeclareRuntimeGroup(const std::string& groupName)
+{
+	if (std::find(runtimeGroupNames.begin(), runtimeGroupNames.end(), groupName) == runtimeGroupNames.end())
+	{
+		runtimeGroupNames.push_back(groupName);
+	}
+}
+
+int HitVolumeComponent::GetGroupIndex(const std::string& groupName) const
+{
+	return FindGroup(groupName);
+}
+
+void HitVolumeComponent::ClearRuntimeShapes(int groupIndex)
+{
+	std::erase_if(runtimeShapes, [groupIndex](const RuntimeHitShape& shape)
+	{
+		return shape.groupIndex == groupIndex;
+	});
+}
+
+void HitVolumeComponent::AddRuntimeShape(int groupIndex, const TaperedCapsule3D& world, const DirectX::XMFLOAT3& moveDir)
+{
+	assert(groupIndex >= 0 && groupIndex < static_cast<int>(hitGroups.size()) && "AddRuntimeShape: index from GetGroupIndex this frame");
+	runtimeShapes.push_back({ groupIndex, world, moveDir });
 }
 
 void HitVolumeComponent::DrawDebug(DebugRenderer& debugRenderer) const

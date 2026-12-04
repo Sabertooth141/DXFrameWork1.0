@@ -199,6 +199,12 @@
     <Filter Include="Source Files\Scripts\GridFloor">
       <UniqueIdentifier>{df80ce49-530b-4167-b51f-6bafa020b0e5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Particle\Presets">
+      <UniqueIdentifier>{e6704f90-9832-4e7c-afa6-8cc30c08bdeb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Particle\Presets">
+      <UniqueIdentifier>{b2c33ed5-d3ad-4f91-9f0c-869fc159746d}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Image Include="small.ico">
@@ -544,6 +550,15 @@
     </ClCompile>
     <ClCompile Include="GridFloorComponent.cpp">
       <Filter>Source Files\Scripts\GridFloor</Filter>
+    </ClCompile>
+    <ClCompile Include="FlamePresets.cpp">
+      <Filter>Source Files\Particle\Presets</Filter>
+    </ClCompile>
+    <ClCompile Include="FlameStream.cpp">
+      <Filter>Source Files\Scripts</Filter>
+    </ClCompile>
+    <ClCompile Include="VFXDebugComponent.cpp">
+      <Filter>Source Files\Graphics</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -954,6 +969,15 @@
     </ClInclude>
     <ClInclude Include="GridFloorComponent.h">
       <Filter>Header Files\Scripts\GridFloor</Filter>
+    </ClInclude>
+    <ClInclude Include="FlamePresets.h">
+      <Filter>Header Files\Particle\Presets</Filter>
+    </ClInclude>
+    <ClInclude Include="VFXDebugComponent.h">
+      <Filter>Header Files\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="FlameStream.h">
+      <Filter>Header Files\Scripts</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

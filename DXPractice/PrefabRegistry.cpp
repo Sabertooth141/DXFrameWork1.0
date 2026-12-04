@@ -5,14 +5,17 @@
 #include "CameraController.h"
 #include "CameraShakeEmitter.h"
 #include "CharacterData.h"
+#include "CycleAnimationTester.h"
 #include "GameObject.h"
 #include "HealthComponent.h"
 #include "PhysicsTest.h"
 #include "PlayerController.h"
 #include "LocomotionComponent.h"
 #include "DragonAI.h"
+#include "FlameStream.h"
 #include "HitSparkComponent.h"
 #include "HitstopComponent.h"
+#include "VFXDebugComponent.h"
 
 class DragonAI;
 
@@ -86,6 +89,7 @@ void RegisterPrefabs()
 
 		//object.AddComponent<CycleAnimationTester>();
 		object.AddComponent<DragonAI>();
+		object.AddComponent<FlameStream>();
 
 		auto& locomotion = object.AddComponent<LocomotionComponent>();
 		locomotion.isPushedOut = false;
@@ -124,4 +128,10 @@ void RegisterPrefabs()
 		// temporary: N/B/R to look through the clips
 		//object.AddComponent<CycleAnimationTester>();
 	});
+
+	// VFX debug panel: flame presets, test breath, hitbox glow toggle
+	PrefabRegistry::Instance().RegisterEmtpy("vfxDebug", [](GameObject& object)
+		{
+			object.AddComponent<VfxDebugComponent>();
+		});
 }

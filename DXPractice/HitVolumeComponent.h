@@ -37,7 +37,7 @@ struct HitGroup
 	float staggerScale = 1.f;
 
 	// TODO: temp vfx
-	DirectX::XMFLOAT4 vfxColor = { 0.f, 0.f, 0.f, 0.f };
+	DirectX::XMFLOAT4 vfxColor = {0.f, 0.f, 0.f, 0.f};
 };
 
 struct HitShapeDesc
@@ -63,7 +63,7 @@ struct HitGroupDesc
 	float staggerScale = 1.f;
 
 	// TODO: temp vfx
-	DirectX::XMFLOAT4 vfxColor = { 0.f, 0.f, 0.f, 0.f };
+	DirectX::XMFLOAT4 vfxColor = {0.f, 0.f, 0.f, 0.f};
 };
 
 // everything a HitVolumeComponent is built from (what the JSON file holds)
@@ -88,7 +88,14 @@ struct HitShape
 
 	// for debug
 	DirectX::XMFLOAT3 bonePos{};
-	DirectX::XMFLOAT4 boneRot{ 0.f, 0.f, 0.f, 1.f };
+	DirectX::XMFLOAT4 boneRot{0.f, 0.f, 0.f, 1.f};
+};
+
+struct RuntimeHitShape
+{
+	int groupIndex = -1;
+	TaperedCapsule3D world{};
+	DirectX::XMFLOAT3 moveDir{};
 };
 
 class HitVolumeComponent : public IComponent
@@ -137,6 +144,17 @@ public:
 
 	void UpdateWorldShapes();
 
+	// runtime hitboxes (flame stream)
+	void DeclareRuntimeGroup(const std::string& groupName);
+	int GetGroupIndex(const std::string& groupName) const; // -1 = no such group
+	void ClearRuntimeShapes(int groupIndex);
+	void AddRuntimeShape(int groupIndex, const TaperedCapsule3D& world, const DirectX::XMFLOAT3& moveDir);
+
+	const std::vector<RuntimeHitShape>& GetRuntimeShapes() const
+	{
+		return runtimeShapes;
+	}
+
 	bool CanHit(int groupIndex, const GameObject* victim, float currTime) const;
 	void RecordHit(int groupIndex, const GameObject* victim, float currTime);
 
@@ -168,6 +186,10 @@ private:
 private:
 	std::vector<HitShape> hitShapes;
 	std::vector<HitGroup> hitGroups;
+
+	std::vector<RuntimeHitShape> runtimeShapes;
+	std::vector<std::string> runtimeGroupNames;
+
 	const SkeletalAnimatorComponent* animator = nullptr;
 
 	std::string dataPath; // empty = defined in code only

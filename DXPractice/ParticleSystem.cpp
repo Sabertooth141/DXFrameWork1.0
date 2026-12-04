@@ -32,6 +32,58 @@ namespace
 
 		return fallback;
 	}
+
+	DirectX::XMFLOAT4 LerpColor(const DirectX::XMFLOAT4& from, const DirectX::XMFLOAT4& to, float t)
+	{
+		DirectX::XMFLOAT4 result;
+		DirectX::XMStoreFloat4(&result, DirectX::XMVectorLerp(DirectX::XMLoadFloat4(&from), DirectX::XMLoadFloat4(&to), t));
+		return result;
+	}
+
+	// three keys: start -> mid over [0, midT], mid -> end over [midT, 1]
+	DirectX::XMFLOAT4 EvaluateColor(const Particle& particle, float t)
+	{
+		const float midT = std::clamp(particle.colorMidT, 0.001f, 0.999f);
+		if (t < midT)
+		{
+			return LerpColor(particle.colorStart, particle.colorMid, t / midT);
+		}
+		return LerpColor(particle.colorMid, particle.colorEnd, (t - midT) / (1.f - midT));
+	}
+
+	// y = 0 plane: stop there; the first touch turns the fall speed sideways so fire spreads along the ground.
+	// only the first: gravity pushes a resting particle below 0 again every frame
+	void CollideWithFloor(Particle& particle)
+	{
+		particle.pos.y = 0.f;
+		const float fallSpeed = (std::max)(0.f, -particle.vel.y);
+		particle.vel.y = 0.f;
+
+		if (particle.isOnFloor)
+		{
+			return;
+		}
+		particle.isOnFloor = true;
+
+		// spread along its own horizontal direction; straight down = direction from the seed
+		float dirX = particle.vel.x;
+		float dirZ = particle.vel.z;
+		const float horizontalSpeed = sqrtf(dirX * dirX + dirZ * dirZ);
+		if (horizontalSpeed > 1e-4f)
+		{
+			dirX /= horizontalSpeed;
+			dirZ /= horizontalSpeed;
+		}
+		else
+		{
+			const float angle = DirectX::XM_2PI * particle.seed;
+			dirX = cosf(angle);
+			dirZ = sinf(angle);
+		}
+
+		particle.vel.x += dirX * fallSpeed * particle.floorSpread;
+		particle.vel.z += dirZ * fallSpeed * particle.floorSpread;
+	}
 }
 
 void ParticleSystem::SpawnBurst(const BurstDesc& burstDesc, const DirectX::XMFLOAT3& origin, const DirectX::XMFLOAT3& normal, const DirectX::XMFLOAT3& biasDir)
@@ -58,14 +110,19 @@ void ParticleSystem::SpawnBurst(const BurstDesc& burstDesc, const DirectX::XMFLO
 		const float phi = XM_2PI * Random0To1();
 		const XMVECTOR dir = axis * cosTheata + (uDir * cosf(phi) + vDir * sinf(phi)) * sinTheata;
 
+		// constant colour / size: all keys equal
 		Particle streak;
 		streak.pos = spawnPoint;
 		XMStoreFloat3(&streak.vel, dir * RandomRange(burstDesc.minSpeed, burstDesc.maxSpeed));
-		streak.color = burstDesc.color;
+		streak.colorStart = burstDesc.color;
+		streak.colorMid = burstDesc.color;
+		streak.colorEnd = burstDesc.color;
 		streak.lifeSec = RandomRange(burstDesc.minLifeSec, burstDesc.maxLifeSec);
-		streak.size = burstDesc.streakWidth;
+		streak.sizeStart = burstDesc.streakWidth;
+		streak.sizeEnd = burstDesc.streakWidth;
 		streak.streakLengthSec = burstDesc.streakLengthSec;
 		streak.gravity = burstDesc.gravity;
+		streak.seed = Random0To1();
 		streak.shape = ParticleShape::STREAK;
 		Spawn(streak);
 	}
@@ -75,10 +132,10 @@ void ParticleSystem::SpawnBurst(const BurstDesc& burstDesc, const DirectX::XMFLO
 	{
 		Particle flash;
 		flash.pos = spawnPoint;
-		flash.color = burstDesc.flashColor;
-		flash.lifeSec = burstDesc.flashLifeSec;
-		flash.size = burstDesc.flashRadius;
-		flash.shape = ParticleShape::DISC;
+		flash.colorStart = burstDesc.flashColor;
+		flash.colorMid = burstDesc.flashColor;
+		flash.colorEnd = burstDesc.flashColor;
+		
 		Spawn(flash);
 	}
 }
@@ -102,9 +159,23 @@ void ParticleSystem::Update(float deltaTime)
 		}
 
 		particle.vel.y -= particle.gravity * deltaTime;
+
+		// add drag to particles
+		const float dragFactor = expf(-particle.drag * deltaTime);
+		particle.vel.x *= dragFactor;
+		particle.vel.y *= dragFactor;
+		particle.vel.z *= dragFactor;
+
 		particle.pos.x += particle.vel.x * deltaTime;
 		particle.pos.y += particle.vel.y * deltaTime;
 		particle.pos.z += particle.vel.z * deltaTime;
+
+		particle.rotation += particle.rotationSpeed * deltaTime;
+
+		if (particle.isFloorColliding && particle.pos.y < 0.f)
+		{
+			CollideWithFloor(particle);
+		}
 
 		liveCount++;
 	}
@@ -121,12 +192,18 @@ void ParticleSystem::Draw(VfxRenderer& vfxRenderer) const
 
 		// brightness drop off at end
 		const float t = particle.ageSec / particle.lifeSec;
-		DirectX::XMFLOAT4 color = particle.color;
+		DirectX::XMFLOAT4 color = EvaluateColor(particle, t);
 		color.w *= 1.f - t * t;
+
+		// ease-out: grows fast while it is fast, then settles
+		const float sizeT = 1.f - (1.f - t) * (1.f - t);
+		const float size = particle.sizeStart + (particle.sizeEnd - particle.sizeStart) * sizeT;
+
+		const DirectX::XMFLOAT4 params{particle.seed, t, particle.erosion, particle.floorFadeHeight};
 
 		if (particle.shape == ParticleShape::DISC)
 		{
-			vfxRenderer.DrawBillboard(particle.pos, particle.size, color);
+			vfxRenderer.DrawBillboard(particle.pos, size, color, particle.rotation, params);
 			continue;
 		}
 
@@ -136,7 +213,7 @@ void ParticleSystem::Draw(VfxRenderer& vfxRenderer) const
 			particle.pos.y - particle.vel.y * particle.streakLengthSec,
 			particle.pos.z - particle.vel.z * particle.streakLengthSec
 		};
-		vfxRenderer.DrawStreak(tail, particle.pos, particle.size, color);
+		vfxRenderer.DrawStreak(tail, particle.pos, size, color, params);
 	}
 }
 
@@ -148,6 +225,97 @@ void ParticleSystem::Clear()
 	}
 
 	liveCount = 0;
+}
+
+void ParticleSystem::Emit(const Particle& particle, float preAgeSec)
+{
+	assert(particle.lifeSec > 0.f && "Particle lifetime must be positive");
+
+	Particle born = particle;
+	born.ageSec += preAgeSec;
+	born.pos.x += born.vel.x * preAgeSec;
+	born.pos.y += born.vel.y * preAgeSec;
+	born.pos.z += born.vel.z * preAgeSec;
+	Spawn(born);
+}
+
+int ParticleSystem::EmitLayerAlongPath(const ParticleLayerDesc& layer, float& spawnCarry, const DirectX::XMFLOAT3& fromPos,
+	const DirectX::XMFLOAT3& toPos, const DirectX::XMFLOAT3& dir, float baseSpeed,
+	float deltaTime)
+{
+	using namespace DirectX;
+
+	constexpr int maxPerCall = 256; // a long hitch must not flush the whole pool in one frame
+	constexpr float minLifeSec = 0.01f; // values come from panel sliders: clamp instead of asserting
+
+	if (layer.ratePerSec <= 0.f || deltaTime <= 0.f)
+	{
+		return 0;
+	}
+
+	// the phase grows by rate * dt over the frame; every whole number it passes is one particle
+	const float framePhase = layer.ratePerSec * deltaTime;
+	const float phaseEnd = spawnCarry + framePhase;
+	const int dueCount = static_cast<int>(phaseEnd);
+	const int count = (std::min)(dueCount, maxPerCall);
+
+	const XMVECTOR from = XMLoadFloat3(&fromPos);
+	const XMVECTOR to = XMLoadFloat3(&toPos);
+	const XMVECTOR axis = NormalizeOrFallback(XMLoadFloat3(&dir), XMVectorSet(0.f, 0.f, 1.f, 0.f));
+	XMVECTOR uDir, vDir;
+	MakeBasis(axis, uDir, vDir);
+
+	const float rotationSpeedMax = XMConvertToRadians(layer.rotationSpeedMaxDeg);
+
+	for (int i = 0; i < count; i++)
+	{
+		// when in this frame particle i was due: 0 = frame start (at fromPos), 1 = now (at toPos)
+		const float frameFraction = (static_cast<float>(i + 1) - spawnCarry) / framePhase;
+		const float preAgeSec = (1.f - frameFraction) * deltaTime;
+
+		// two independent random points in a disc across the direction: sqrt spreads them evenly
+		const float offsetAngle = XM_2PI * Random0To1();
+		const float offsetRadius = sqrtf(Random0To1()) * layer.spawnRadius;
+		const float jitterAngle = XM_2PI * Random0To1();
+		const float jitterSpeed = sqrtf(Random0To1()) * layer.sideJitter;
+		const XMVECTOR offset = (uDir * cosf(offsetAngle) + vDir * sinf(offsetAngle)) * offsetRadius;
+		const XMVECTOR jitter = (uDir * cosf(jitterAngle) + vDir * sinf(jitterAngle)) * jitterSpeed;
+
+		const float speed = baseSpeed * RandomRange(layer.speedScaleMin, layer.speedScaleMax);
+
+		Particle particle;
+		XMStoreFloat3(&particle.pos, XMVectorLerp(from, to, frameFraction) + offset);
+		XMStoreFloat3(&particle.vel, axis * speed + jitter);
+
+		particle.colorStart = layer.colorStart;
+		particle.colorMid = layer.colorMid;
+		particle.colorEnd = layer.colorEnd;
+		particle.colorMidT = layer.colorMidT;
+
+		particle.lifeSec = (std::max)(minLifeSec, RandomRange(layer.lifeMinSec, layer.lifeMaxSec));
+		particle.sizeStart = layer.sizeStart;
+		particle.sizeEnd = layer.sizeEnd;
+		particle.streakLengthSec = layer.streakLengthSec;
+
+		particle.gravity = layer.gravity;
+		particle.drag = layer.drag;
+
+		particle.rotation = XM_2PI * Random0To1();
+		particle.rotationSpeed = rotationSpeedMax * RandomRange(-1.f, 1.f);
+
+		particle.seed = Random0To1();
+		particle.erosion = layer.erosion;
+		particle.floorFadeHeight = layer.floorFadeHeight;
+		particle.floorSpread = layer.floorSpread;
+		particle.isFloorColliding = layer.isFloorColliding;
+		particle.shape = layer.shape;
+
+		Emit(particle, preAgeSec);
+	}
+
+	// keep only the leftover part (anything over the cap is dropped, not delayed)
+	spawnCarry = phaseEnd - static_cast<float>(dueCount);
+	return count;
 }
 
 void ParticleSystem::Spawn(const Particle& particle)

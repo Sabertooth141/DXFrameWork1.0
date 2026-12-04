@@ -103,7 +103,7 @@ void VfxRenderer::Begin(const Camera3D& cam)
 	DirectX::XMStoreFloat3(&camUp, DirectX::XMVector3Cross(forward, right));
 }
 
-void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, float width, DirectX::XMFLOAT4 color)
+void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, float width, DirectX::XMFLOAT4 color, DirectX::XMFLOAT4 params)
 {
 	using namespace DirectX;
 
@@ -123,12 +123,11 @@ void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, flo
 	}
 	side *= width * 0.5f;
 
-	// soft across width only = x: -1, 1. y: 0, 0
-	const XMFLOAT4 noParams{0.f, 0.f, 0.f, 0.f};
-	VFXVertex tailLeft{{}, color, {-1.f, 0.f}, noParams};
-	VFXVertex tailRight{{}, color, {1.f, 0.f}, noParams};
-	VFXVertex headRight{{}, color, {1.f, 0.f}, noParams};
-	VFXVertex headLeft{{}, color, {-1.f, 0.f}, noParams};
+	
+	VFXVertex tailLeft{{}, color, {-1.f, 0.f}, params};
+	VFXVertex tailRight{{}, color, {1.f, 0.f}, params };
+	VFXVertex headRight{{}, color, {1.f, 0.f}, params };
+	VFXVertex headLeft{{}, color, {-1.f, 0.f}, params };
 	XMStoreFloat3(&tailLeft.pos, tailPos - side);
 	XMStoreFloat3(&tailRight.pos, tailPos + side);
 	XMStoreFloat3(&headRight.pos, headPos + side);
@@ -136,20 +135,25 @@ void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, flo
 	AddVertexQuad(tailLeft, tailRight, headRight, headLeft);
 }
 
-void VfxRenderer::DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color)
+void VfxRenderer::DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color, float rotationRad, DirectX::XMFLOAT4 params)
 {
 	using namespace DirectX;
 
 	const XMVECTOR centerPos = XMLoadFloat3(&center);
-	const XMVECTOR right = XMLoadFloat3(&camRight) * halfSize;
-	const XMVECTOR up = XMLoadFloat3(&camUp) * halfSize;
+	const XMVECTOR camRightDir = XMLoadFloat3(&camRight);
+	const XMVECTOR camUpDir = XMLoadFloat3(&camUp);
+
+	// 2D rotation inside the camera plane (right = x, up = y)
+	const float cosAngle = cosf(rotationRad);
+	const float sinAngle = sinf(rotationRad);
+	const XMVECTOR right = (camRightDir * cosAngle + camUpDir * sinAngle) * halfSize;
+	const XMVECTOR up = (camUpDir * cosAngle - camRightDir * sinAngle) * halfSize;
 
 	// corner uv = its sign along right / up: the pixel shader turns that into a round blob
-	const XMFLOAT4 noParams{0.f, 0.f, 0.f, 0.f};
-	VFXVertex bottomLeft{{}, color, {-1.f, -1.f}, noParams};
-	VFXVertex bottomRight{{}, color, {1.f, -1.f}, noParams};
-	VFXVertex topRight{{}, color, {1.f, 1.f}, noParams};
-	VFXVertex topLeft{{}, color, {-1.f, 1.f}, noParams};
+	VFXVertex bottomLeft{{}, color, {-1.f, -1.f}, params};
+	VFXVertex bottomRight{{}, color, {1.f, -1.f}, params };
+	VFXVertex topRight{{}, color, {1.f, 1.f}, params };
+	VFXVertex topLeft{{}, color, {-1.f, 1.f}, params };
 	XMStoreFloat3(&bottomLeft.pos, centerPos - right - up);
 	XMStoreFloat3(&bottomRight.pos, centerPos + right - up);
 	XMStoreFloat3(&topRight.pos, centerPos + right + up);

@@ -121,6 +121,7 @@ void HitDetectionSystem::DetectPair(HitVolumeComponent& attacker, HitVolumeCompo
 {
 	const std::vector<HitGroup>& groups = attacker.GetGroups();
 	const std::vector<HitShape>& attackerShapes = attacker.GetShapes();
+	const std::vector<RuntimeHitShape>& runtimeShapes = attacker.GetRuntimeShapes();
 	const std::vector<HitShape>& victimShapes = victim.GetShapes();
 
 	for (int groupIndex = 0; groupIndex < static_cast<int>(groups.size()); groupIndex++)
@@ -132,7 +133,7 @@ void HitDetectionSystem::DetectPair(HitVolumeComponent& attacker, HitVolumeCompo
 
 		// one hit per group per victim
 		const HitShape* bestHurtbox = nullptr;
-		const HitShape* bestHitBox = nullptr;
+		DirectX::XMFLOAT3 bestSwingDir{};
 		CapsuleContact3D bestContact;
 
 		for (const HitShape& hitbox : attackerShapes)
@@ -152,9 +153,34 @@ void HitDetectionSystem::DetectPair(HitVolumeComponent& attacker, HitVolumeCompo
 				const CapsuleContact3D contact = TestHitbox(hitbox, hurtbox.world);
 				if (contact.isOverlap && (!bestHurtbox || contact.depth > bestContact.depth))
 				{
-					bestHitBox = &hitbox;
 					bestHurtbox = &hurtbox;
 					bestContact = contact;
+					bestSwingDir = ComputeSwingDir(hitbox, contact.contactPoint);
+				}
+			}
+		}
+
+		// runtime hitboxes (world space, tapered): swing dir = their own movement
+		for (const RuntimeHitShape& runtimeShape : runtimeShapes)
+		{
+			if (runtimeShape.groupIndex != groupIndex)
+			{
+				continue;
+			}
+
+			for (const HitShape& hurtbox : victimShapes)
+			{
+				if (hurtbox.desc.role != HitVolumeRole::HURTBOX || !hurtbox.isEnabled)
+				{
+					continue;
+				}
+
+				const CapsuleContact3D contact = TestTaperedCapsuleVsCapsule(runtimeShape.world, hurtbox.world);
+				if (contact.isOverlap && (!bestHurtbox || contact.depth > bestContact.depth))
+				{
+					bestHurtbox = &hurtbox;
+					bestContact = contact;
+					bestSwingDir = runtimeShape.moveDir;
 				}
 			}
 		}
@@ -168,7 +194,7 @@ void HitDetectionSystem::DetectPair(HitVolumeComponent& attacker, HitVolumeCompo
 		outHits.push_back({
 			attacker.owner, victim.owner, groups[groupIndex].name, bestHurtbox->desc.name,
 			bestContact.contactPoint, groups[groupIndex].activationCount,
-			bestContact.normal, ComputeSwingDir(*bestHitBox, bestContact.contactPoint)
+			bestContact.normal, bestSwingDir
 		});
 	}
 }

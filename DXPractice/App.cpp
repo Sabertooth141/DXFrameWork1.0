@@ -309,11 +309,14 @@ void App::DebugRender(Scene& scene)
 
 void App::VFXRender(Scene& scene)
 {
-	for (auto& object : scene.GetObjects())
+	if (gameContext.isDrawingHitboxGlow)
 	{
-		if (const auto* volume = object->GetComponent<HitVolumeComponent>())
+		for (auto& object : scene.GetObjects())
 		{
-			volume->DrawVFX(vfxRenderer);
+			if (const auto* volume = object->GetComponent<HitVolumeComponent>())
+			{
+				volume->DrawVFX(vfxRenderer);
+			}
 		}
 	}
 

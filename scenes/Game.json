@@ -4,7 +4,7 @@
  "objects": [
   {"prefab":"dragon","name":"dragon","position":[10.823,0.0,-0.872],"rotation":[0.0,180.0,0.0],"scale":[0.015,0.015,0.015]},
   {"prefab":"testLight","name":"testLight","position":[-1.52,15.674,-9.731],"rotation":[0.0,0.0,0.0],"scale":[1.0,1.0,1.0]},
-  {"prefab":"player","name":"player","position":[-7.104,0.0,0.125],"rotation":[0.0,0.0,0.0],"scale":[0.82,0.82,0.82]},
+  {"prefab":"player","name":"player","position":[-16.547,-0.0,-2.667],"rotation":[0.0,0.0,0.0],"scale":[0.82,0.82,0.82]},
   {"prefab":"gridFloor","name":"gridFloor","position":[0.0,0.0,0.0],"rotation":[0.0,0.0,0.0],"scale":[1.0,1.0,1.0]},
   {"prefab":"pillar","name":"pillar0","position":[38.8,9.0,16.07],"rotation":[0.0,10.0,0.0],"scale":[1.5,9.0,1.5]},
   {"prefab":"pillar","name":"pillar1","position":[19.13,12.0,46.19],"rotation":[0.0,35.0,0.0],"scale":[2.5,12.0,2.5]},
@@ -14,6 +14,7 @@
   {"prefab":"pillar","name":"pillar5","position":[-18.75,13.0,-45.27],"rotation":[0.0,-10.0,0.0],"scale":[2.25,13.0,2.25]},
   {"prefab":"pillar","name":"pillar6","position":[17.22,9.0,-41.57],"rotation":[0.0,25.0,0.0],"scale":[2.75,9.0,2.75]},
   {"prefab":"pillar","name":"pillar7","position":[47.12,12.0,-19.52],"rotation":[0.0,-30.0,0.0],"scale":[2.0,12.0,2.0]},
-  {"prefab":"plane","name":"plane","position":[0.0,15.423,0.0],"rotation":[0.0,0.0,180.0],"scale":[1.0,1.0,1.0]}
+  {"prefab":"plane","name":"plane","position":[0.0,15.423,0.0],"rotation":[0.0,0.0,180.0],"scale":[1.0,1.0,1.0]},
+  {"prefab":"vfxDebug","name":"vfxDebug","position":[-6.634,1.449,0.651],"rotation":[0.0,0.0,0.0],"scale":[1.0,1.0,1.0]}
   ]
 }

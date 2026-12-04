@@ -58,6 +58,7 @@ struct GameContext
 	CameraShake& cameraShake;
 
 	bool wantsCursorlock = false;
+	bool isDrawingHitboxGlow = false;
 
 	Scene* currScene = nullptr;
 	SceneManager* sceneManager = nullptr;

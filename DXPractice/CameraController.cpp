@@ -52,6 +52,7 @@ void CameraController::HandleOrbitInput()
 	const Mouse::RawDelta delta = mouse->ConsumeRawDelta();
 
 	const bool isOrbit = !keyboard->KeyIsPressed(VK_MENU);
+
 	owner->GetContext().wantsCursorlock = isOrbit;
 	if (!isOrbit || (delta.x == 0 && delta.y == 0))
 	{

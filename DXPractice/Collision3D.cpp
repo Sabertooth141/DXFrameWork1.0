@@ -197,6 +197,21 @@ CapsuleContact3D TestCapsuleVsCapsule(const Capsule3D& capA, const Capsule3D& ca
 	return result;
 }
 
+CapsuleContact3D TestTaperedCapsuleVsCapsule(const TaperedCapsule3D& tapered, const Capsule3D& capsule)
+{
+	using namespace DirectX;
+
+	const SegmentClosest3D closest = ClosestPointsPerSegment(
+		XMLoadFloat3(&tapered.centerA), XMLoadFloat3(&tapered.centerB),
+		XMLoadFloat3(&capsule.centerA), XMLoadFloat3(&capsule.centerB));
+
+	// estimate closest point radius
+	const float radiusAtClosest = tapered.radiusA + (tapered.radiusB - tapered.radiusA) * closest.alongAxisA;
+
+	const Capsule3D sphere{closest.pointAxisA, closest.pointAxisA, radiusAtClosest};
+	return TestCapsuleVsCapsule(sphere, capsule);
+}
+
 bool ComputeHorizontalPushOut(const Capsule3D& mover, const Capsule3D& blocker, DirectX::XMFLOAT3& outPush)
 {
 	using namespace DirectX;
@@ -240,6 +255,6 @@ bool ComputeHorizontalPushOut(const Capsule3D& mover, const Capsule3D& blocker, 
 		}
 	}
 
-	outPush = { dirX * push, 0.f, dirZ * push };
+	outPush = {dirX * push, 0.f, dirZ * push};
 	return true;
 }
