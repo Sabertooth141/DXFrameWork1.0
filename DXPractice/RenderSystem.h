@@ -67,6 +67,60 @@ public:
 		Render2DPass();
 	}
 
+	// vfx
+
+	// floor marks: aged in game time (freeze in editor pause like particles), uploaded with the frame data
+	void AddFloorMark(const FloorMarkData& mark)
+	{
+		// a free slot, else replace the one nearest its end
+		FloorMarkData* slot = &frameData.floorMarks[0];
+		float slotProgress = -1.f;
+		for (FloorMarkData& candidate : frameData.floorMarks)
+		{
+			if (candidate.elapsedSec < 0.f)
+			{
+				slot = &candidate;
+				break;
+			}
+
+			const float progress = candidate.elapsedSec / candidate.durationSec;
+			if (progress > slotProgress)
+			{
+				slotProgress = progress;
+				slot = &candidate;
+			}
+		}
+
+		*slot = mark;
+		slot->elapsedSec = 0.f;
+		slot->durationSec = (std::max)(mark.durationSec, 0.01f); // shader divides by it
+	}
+
+	void UpdateFloorMarks(float deltaTime)
+	{
+		for (FloorMarkData& mark : frameData.floorMarks)
+		{
+			if (mark.elapsedSec < 0.f)
+			{
+				continue;
+			}
+
+			mark.elapsedSec += deltaTime;
+			if (mark.elapsedSec >= mark.durationSec)
+			{
+				mark.elapsedSec = -1.f;
+			}
+		}
+	}
+
+	void ClearFloorMarks()
+	{
+		for (FloorMarkData& mark : frameData.floorMarks)
+		{
+			mark.elapsedSec = -1.f;
+		}
+	}
+
 	const DirectX::XMFLOAT3& GetFogColor() const
 	{
 		return frameData.fogColor;

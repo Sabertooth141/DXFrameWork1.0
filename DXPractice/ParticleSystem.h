@@ -133,6 +133,11 @@ public:
 	                       const DirectX::XMFLOAT3& toPos, const DirectX::XMFLOAT3& dir, float baseSpeed,
 	                       float deltaTime);
 
+	// burst outward around a vertical axis (ground shockwave dust): count particles spread evenly around the circle.
+	// layer.spawnRadius = how far from center they start, ratePerSec unused
+	void EmitRing(const ParticleLayerDesc& layer, const DirectX::XMFLOAT3& center, int count, float baseSpeed,
+	              float upTiltDeg);
+
 	int GetLiveCount() const
 	{
 		return liveCount;
@@ -150,6 +155,8 @@ private:
 	void Spawn(const Particle& particle);
 	float Random0To1();
 	float RandomRange(float minVal, float maxval);
+	// every layer value except position / velocity (random ranges rolled here)
+	Particle MakeLayerParticle(const ParticleLayerDesc& layer);
 
 private:
 	std::vector<Particle> particles = std::vector<Particle>(maxParticles);

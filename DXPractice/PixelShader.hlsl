@@ -22,19 +22,7 @@ cbuffer MatCBuf : register(b1)
 	float3 padding3;
 }
 
-// per frame, filled by RenderSystem (FrameData.h): same layout as in GridFloorPixelShader.hlsl
-cbuffer FrameCBuf : register(b4)
-{
-	float time;
-	float fogStart;
-	float fogEnd;
-	float framePadding0;
-	float3 fogColor;
-	float framePadding1;
-	float2 eventRingCenterXZ;
-	float eventRingStartTime;
-	float framePadding2;
-}
+#include "FrameData.hlsli"
 
 Texture2D tex : register(t0);
 SamplerState sampler0 : register(s0);

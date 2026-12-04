@@ -135,7 +135,7 @@ void ParticleSystem::SpawnBurst(const BurstDesc& burstDesc, const DirectX::XMFLO
 		flash.colorStart = burstDesc.flashColor;
 		flash.colorMid = burstDesc.flashColor;
 		flash.colorEnd = burstDesc.flashColor;
-		
+
 		Spawn(flash);
 	}
 }
@@ -240,13 +240,12 @@ void ParticleSystem::Emit(const Particle& particle, float preAgeSec)
 }
 
 int ParticleSystem::EmitLayerAlongPath(const ParticleLayerDesc& layer, float& spawnCarry, const DirectX::XMFLOAT3& fromPos,
-	const DirectX::XMFLOAT3& toPos, const DirectX::XMFLOAT3& dir, float baseSpeed,
-	float deltaTime)
+                                       const DirectX::XMFLOAT3& toPos, const DirectX::XMFLOAT3& dir, float baseSpeed,
+                                       float deltaTime)
 {
 	using namespace DirectX;
 
 	constexpr int maxPerCall = 256; // a long hitch must not flush the whole pool in one frame
-	constexpr float minLifeSec = 0.01f; // values come from panel sliders: clamp instead of asserting
 
 	if (layer.ratePerSec <= 0.f || deltaTime <= 0.f)
 	{
@@ -265,8 +264,6 @@ int ParticleSystem::EmitLayerAlongPath(const ParticleLayerDesc& layer, float& sp
 	XMVECTOR uDir, vDir;
 	MakeBasis(axis, uDir, vDir);
 
-	const float rotationSpeedMax = XMConvertToRadians(layer.rotationSpeedMaxDeg);
-
 	for (int i = 0; i < count; i++)
 	{
 		// when in this frame particle i was due: 0 = frame start (at fromPos), 1 = now (at toPos)
@@ -283,39 +280,77 @@ int ParticleSystem::EmitLayerAlongPath(const ParticleLayerDesc& layer, float& sp
 
 		const float speed = baseSpeed * RandomRange(layer.speedScaleMin, layer.speedScaleMax);
 
-		Particle particle;
+		Particle particle = MakeLayerParticle(layer);
 		XMStoreFloat3(&particle.pos, XMVectorLerp(from, to, frameFraction) + offset);
 		XMStoreFloat3(&particle.vel, axis * speed + jitter);
-
-		particle.colorStart = layer.colorStart;
-		particle.colorMid = layer.colorMid;
-		particle.colorEnd = layer.colorEnd;
-		particle.colorMidT = layer.colorMidT;
-
-		particle.lifeSec = (std::max)(minLifeSec, RandomRange(layer.lifeMinSec, layer.lifeMaxSec));
-		particle.sizeStart = layer.sizeStart;
-		particle.sizeEnd = layer.sizeEnd;
-		particle.streakLengthSec = layer.streakLengthSec;
-
-		particle.gravity = layer.gravity;
-		particle.drag = layer.drag;
-
-		particle.rotation = XM_2PI * Random0To1();
-		particle.rotationSpeed = rotationSpeedMax * RandomRange(-1.f, 1.f);
-
-		particle.seed = Random0To1();
-		particle.erosion = layer.erosion;
-		particle.floorFadeHeight = layer.floorFadeHeight;
-		particle.floorSpread = layer.floorSpread;
-		particle.isFloorColliding = layer.isFloorColliding;
-		particle.shape = layer.shape;
-
 		Emit(particle, preAgeSec);
 	}
 
 	// keep only the leftover part (anything over the cap is dropped, not delayed)
 	spawnCarry = phaseEnd - static_cast<float>(dueCount);
 	return count;
+}
+
+void ParticleSystem::EmitRing(const ParticleLayerDesc& layer, const DirectX::XMFLOAT3& center, int count, float baseSpeed,
+                              float upTiltDeg)
+{
+	using namespace DirectX;
+
+	const int clampedCount = std::clamp(count, 0, 256);
+	const float tilt = XMConvertToRadians(upTiltDeg);
+	const XMVECTOR centerPos = XMLoadFloat3(&center);
+	const XMVECTOR up = XMVectorSet(0.f, 1.f, 0.f, 0.f);
+
+	for (int i = 0; i < clampedCount; i++)
+	{
+		// one slice of the circle each, random inside it: even, but no visible pattern
+		const float angle = XM_2PI * (static_cast<float>(i) + Random0To1()) / static_cast<float>(clampedCount);
+		const XMVECTOR outward = XMVectorSet(cosf(angle), 0.f, sinf(angle), 0.f);
+		const XMVECTOR dir = outward * cosf(tilt) + up * sinf(tilt);
+
+		XMVECTOR uDir, vDir;
+		MakeBasis(dir, uDir, vDir);
+		const float jitterAngle = XM_2PI * Random0To1();
+		const float jitterSpeed = sqrtf(Random0To1()) * layer.sideJitter;
+		const XMVECTOR jitter = (uDir * cosf(jitterAngle) + vDir * sinf(jitterAngle)) * jitterSpeed;
+
+		const float speed = baseSpeed * RandomRange(layer.speedScaleMin, layer.speedScaleMax);
+
+		Particle particle = MakeLayerParticle(layer);
+		XMStoreFloat3(&particle.pos, centerPos + outward * (layer.spawnRadius * RandomRange(0.8f, 1.f)));
+		XMStoreFloat3(&particle.vel, dir * speed + jitter);
+		Spawn(particle);
+	}
+}
+
+Particle ParticleSystem::MakeLayerParticle(const ParticleLayerDesc& layer)
+{
+	constexpr float minLifeSec = 0.01f;
+
+	Particle particle;
+	particle.colorStart = layer.colorStart;
+	particle.colorMid = layer.colorMid;
+	particle.colorEnd = layer.colorEnd;
+	particle.colorMidT = layer.colorMidT;
+
+	particle.lifeSec = (std::max)(minLifeSec, RandomRange(layer.lifeMinSec, layer.lifeMaxSec));
+	particle.sizeStart = layer.sizeStart;
+	particle.sizeEnd = layer.sizeEnd;
+	particle.streakLengthSec = layer.streakLengthSec;
+
+	particle.gravity = layer.gravity;
+	particle.drag = layer.drag;
+
+	particle.rotation = DirectX::XM_2PI * Random0To1();
+	particle.rotationSpeed = DirectX::XMConvertToRadians(layer.rotationSpeedMaxDeg) * RandomRange(-1.f, 1.f);
+
+	particle.seed = Random0To1();
+	particle.erosion = layer.erosion;
+	particle.floorFadeHeight = layer.floorFadeHeight;
+	particle.floorSpread = layer.floorSpread;
+	particle.isFloorColliding = layer.isFloorColliding;
+	particle.shape = layer.shape;
+	return particle;
 }
 
 void ParticleSystem::Spawn(const Particle& particle)

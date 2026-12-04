@@ -67,6 +67,7 @@ void App::Init()
 		hudSystem.Reset();
 		cameraShake.Reset();
 		particleSystem.Clear();
+		renderSystem.ClearFloorMarks();
 	};
 
 	soundManager.Init(textRenderer);
@@ -104,6 +105,7 @@ void App::Update(float deltaTime)
 			audioSystem.Update();
 			scriptSystem.LateUpdate(deltaTime);
 			particleSystem.Update(deltaTime);
+			renderSystem.UpdateFloorMarks(deltaTime);
 			hitDetectionSystem.Update(deltaTime);
 			hudSystem.Update(*scene, deltaTime);
 			cameraShake.Update(deltaTime); // after handover from hitdetection

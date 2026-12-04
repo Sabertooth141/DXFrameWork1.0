@@ -13,6 +13,7 @@
 #include "LocomotionComponent.h"
 #include "DragonAI.h"
 #include "FlameStream.h"
+#include "FloorMarkEmitter.h"
 #include "HitSparkComponent.h"
 #include "HitstopComponent.h"
 #include "TrailComponent.h"
@@ -100,6 +101,44 @@ void RegisterPrefabs()
 		object.AddComponent<AudioSourceComponent>();
 
 		object.AddComponent<CameraShakeEmitter>();
+
+		// roar: cyan ring across the arena + grey dust at the feet (marker "FloorMark roar")
+		auto& floorMarks = object.AddComponent<FloorMarkEmitter>();
+		floorMarks.AddPreset({
+			.name = "roar",
+			.mark = {
+				.durationSec = 1.4f,
+				.color = {0.35f, 0.9f, 1.f}, // cyan
+				.radius = 18.f,
+				.type = FloorMarkType::RING,
+				.width = 1.2f,
+				.intensity = 3.f,
+			},
+			.dustCount = 48,
+			.dustSpeed = 9.f,
+			.dustUpTiltDeg = 8.f,
+			.dust = {
+				.shape = ParticleShape::DISC,
+				.speedScaleMin = 0.6f,
+				.speedScaleMax = 1.2f,
+				.sideJitter = 1.f,
+				.spawnRadius = 2.5f,
+				.lifeMinSec = 0.8f,
+				.lifeMaxSec = 1.4f,
+				.sizeStart = 0.4f,
+				.sizeEnd = 2.2f,
+				.drag = 2.2f,
+				.gravity = -0.4f,
+				.rotationSpeedMaxDeg = 60.f,
+				.colorStart = {0.55f, 0.55f, 0.52f, 0.35f}, // grey, low alpha: additive dust reads as haze
+				.colorMid = {0.45f, 0.45f, 0.43f, 0.25f},
+				.colorEnd = {0.3f, 0.3f, 0.3f, 0.f},
+				.colorMidT = 0.4f,
+				.erosion = 0.9f,
+				.floorFadeHeight = 0.4f,
+				.isFloorColliding = true,
+			},
+		});
 	});
 
 	// player
@@ -131,10 +170,10 @@ void RegisterPrefabs()
 			.name = "sword",
 			.bone = "Sword1",
 			.hitGroup = "sword",
-			.baseLocal = { -0.11f, 0.84f, 0.69f }, // 1/4 up the blade (the hitbox starts at the grip)
-			.tipLocal = { -0.14f, 0.87f, 0.72f }, // = sword hitbox end
-			.color = { 0.6f, 0.95f, 1.f, 0.9f }, // cyan-white
-			});
+			.baseLocal = {-0.11f, 0.84f, 0.69f}, // 1/4 up the blade (the hitbox starts at the grip)
+			.tipLocal = {-0.14f, 0.87f, 0.72f}, // = sword hitbox end
+			.color = {0.6f, 0.95f, 1.f, 0.9f}, // cyan-white
+		});
 
 		// temporary: N/B/R to look through the clips
 		//object.AddComponent<CycleAnimationTester>();
@@ -142,7 +181,7 @@ void RegisterPrefabs()
 
 	// VFX debug panel: flame presets, test breath, hitbox glow toggle
 	PrefabRegistry::Instance().RegisterEmtpy("vfxDebug", [](GameObject& object)
-		{
-			object.AddComponent<VfxDebugComponent>();
-		});
+	{
+		object.AddComponent<VfxDebugComponent>();
+	});
 }

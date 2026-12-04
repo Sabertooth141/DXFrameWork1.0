@@ -17,19 +17,7 @@ cbuffer LightCBuf : register(b0)
 	float padding4;
 }
 
-// per frame, filled by RenderSystem (FrameData.h)
-cbuffer FrameCBuf : register(b4)
-{
-	float time;
-	float fogStart;
-	float fogEnd;
-	float framePadding0;
-	float3 fogColor;
-	float framePadding1;
-	float2 eventRingCenterXZ;
-	float eventRingStartTime;
-	float framePadding2;
-}
+#include "FrameData.hlsli"
 
 // floor look, filled by RenderSystem from GridFloorComponent (GridFloorData.h): every field, same order
 cbuffer GridFloorCBuf : register(b5)
@@ -125,6 +113,13 @@ float Pulse(int lineIndex, uint family, float along)
 	return isActive * tail * tail * head;
 }
 
+// soft band around a ring, at least one pixel wide (dimmed to match)
+float RingBand(float distFromRing, float width, float pixelSize)
+{
+	float drawWidth = max(width, pixelSize);
+	return saturate(1.f - distFromRing / drawWidth) * (width / drawWidth);
+}
+
 // expanding ring from a centre, every period seconds; fades as it grows so the restart isn't visible
 float Ring(float2 posXZ, float2 centerXZ, float elapsed, float pixelSize)
 {
@@ -132,9 +127,17 @@ float Ring(float2 posXZ, float2 centerXZ, float elapsed, float pixelSize)
 	float radius = life * ringPeriod * ringSpeed;
 	float distFromRing = abs(length(posXZ - centerXZ) - radius);
 
-	float width = max(ringWidth, pixelSize);
-	float band = saturate(1.f - distFromRing / width) * (ringWidth / width);
-	return band * (1.f - life);
+	return RingBand(distFromRing, ringWidth, pixelSize) * (1.f - life);
+}
+
+// one-shot ring mark: grows fast then slows (ease-out, like a shockwave), fades as it goes
+float FloorMarkRing(float2 posXZ, FloorMark mark, float pixelSize)
+{
+	float life = saturate(mark.elapsedSec / mark.durationSec);
+	float grow = 1.f - (1.f - life) * (1.f - life);
+	float distFromRing = abs(length(posXZ - mark.centerXZ) - mark.radius * grow);
+	float fade = (1.f - life) * (1.f - life);
+	return RingBand(distFromRing, mark.width, pixelSize) * fade;
 }
 
 // anti-aliased band of a given width around distance 0 (same formula as the grid lines, any shape)
@@ -182,11 +185,28 @@ float4 main(
 	float pulse = max(pulseX, pulseZ) * pulseIntensity;
 
 	// ring wave from the arena centre: lights the lines it passes, plus a faint fill
-	float ring = Ring(posXZ, arenaCenterXZ, time, max(minor.pixelSize.x, minor.pixelSize.y));
+	float pixelSizeMinor = max(minor.pixelSize.x, minor.pixelSize.y);
+	float ring = Ring(posXZ, arenaCenterXZ, time, pixelSizeMinor);
 	float ringLight = ring * ringIntensity * (0.15f + max(minorLine, majorLine));
 
 	// boundary ring: where movement stops
 	float boundary = Boundary(posXZ) * boundaryIntensity;
+
+	// floor marks (roar ring, ...): own colour, light the lines they pass plus a fill
+	float3 markLight = 0.f;
+	for (int i = 0; i < maxFloorMarks; i++)
+	{
+		FloorMark mark = floorMarks[i];
+		if (mark.elapsedSec < 0.f)
+		{
+			continue;
+		}
+		if (mark.type == floorMarkRing)
+		{
+			markLight += mark.color * FloorMarkRing(posXZ, mark, pixelSizeMinor) * mark.intensity;
+		}
+	}
+	markLight *= 0.35f + max(minorLine, majorLine);
 
 	// emissive: everything adds on top of the dark floor
 	float3 color = floorColor + lineColor * (lineAmount + glow + pulse + ringLight + boundary);

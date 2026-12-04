@@ -563,6 +563,9 @@
     <ClCompile Include="TrailComponent.cpp">
       <Filter>Source Files\Particle</Filter>
     </ClCompile>
+    <ClCompile Include="FloorMarkEmitter.cpp">
+      <Filter>Source Files\Particle</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Win.h">
@@ -985,6 +988,9 @@
     <ClInclude Include="TrailComponent.h">
       <Filter>Header Files\Particle</Filter>
     </ClInclude>
+    <ClInclude Include="FloorMarkEmitter.h">
+      <Filter>Header Files\Particle</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="PixelShader.hlsl">
@@ -1026,5 +1032,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
+    <None Include="FrameData.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
   </ItemGroup>
 </Project>

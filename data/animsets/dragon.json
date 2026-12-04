@@ -96,6 +96,7 @@
   {"clip":"FlyAttk2","time":2.8,"event":"HitboxOff","param":"breath"},
   {"clip":"Roar","time":1.2,"event":"CameraShakeStart","param":"heavy"},
   {"clip":"Roar","time":1.2,"event":"HitboxOn","param":"roar"},
+  {"clip":"Roar","time":1.2,"event":"FloorMark","param":"roar"},
   {"clip":"Roar","time":1.5,"event":"HitboxOff","param":"roar"},
   {"clip":"Roar","time":3.0,"event":"CameraShakeEnd"}
  ]
