@@ -9,7 +9,7 @@ namespace
 				.name = "breathLine",
 				.speed = 43.2f,
 				.emitIntervalSec = 0.05f,
-				.sphereLifeSec = 0.85f,
+				.sphereLifeSec = 0.38f,
 				.sphereStartRadius = 1.f,
 				.sphereEndRadius = 2.22f,
 				.hitRadiusScale = 0.79f,
@@ -88,8 +88,6 @@ namespace
 					.isFloorColliding = true,
 				},
 			},
-
-
 		};
 	}
 }

@@ -4,6 +4,7 @@
 
 #include "MonoBehavior.h"
 
+class ParticleSystem;
 class HitVolumeComponent;
 class SkeletalAnimatorComponent;
 struct FlamePreset;
@@ -47,6 +48,7 @@ private:
 	void ReadMouth(DirectX::XMFLOAT3& outPos, DirectX::XMFLOAT3& outAimDir) const;
 	void AgeSpheres(float deltaTime);
 	void EmitSpheres(float deltaTime, const DirectX::XMFLOAT3& mouthPos, const DirectX::XMFLOAT3& aimDir);
+	void EmitParticles(float deltaTime, const DirectX::XMFLOAT3& mouthPos, const DirectX::XMFLOAT3& aimDir);
 	void UpdateSphereShapes();
 	void RebuildHitShapes(int groupIndex);
 	void UpdateGroupActive(int groupIndex);
@@ -54,6 +56,13 @@ private:
 private:
 	SkeletalAnimatorComponent* animator = nullptr;
 	HitVolumeComponent* hitVolume = nullptr;
+
+	ParticleSystem* particles = nullptr;
+	// leftover part of a particle per layer (EmitLayerAlongPath), reset per breath
+	float coreCarry = 0.f;
+	float bodyCarry = 0.f;
+	float emberCarry = 0.f;
+
 	int mouthNode = -1;
 	int aimNode = -1;
 

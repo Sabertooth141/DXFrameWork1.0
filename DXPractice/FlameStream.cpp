@@ -2,6 +2,7 @@
 
 #include "DebugRenderer.h"
 #include "FlamePresets.h"
+#include "GameContext.h"
 #include "GameObject.h"
 #include "HitVolumeComponent.h"
 #include "SkeletalAnimatorComponent.h"
@@ -42,6 +43,8 @@ namespace
 void FlameStream::OnAttach(GameContext& context)
 {
 	MonoBehavior::OnAttach(context);
+
+	particles = &context.particleSys;
 
 	// now, not in Start: an inspector Save before the first tick must already keep the group
 	hitVolume = owner->GetComponent<HitVolumeComponent>();
@@ -92,6 +95,7 @@ void FlameStream::LateUpdate(float deltaTime)
 	if (isEmitting)
 	{
 		EmitSpheres(deltaTime, mouthPos, aimDir);
+		EmitParticles(deltaTime, mouthPos, aimDir);
 	}
 	UpdateSphereShapes();
 
@@ -194,6 +198,11 @@ void FlameStream::StartEmitting(const FlamePreset* preset, const std::string& cl
 	emitTimer = preset->emitIntervalSec; // first sphere is due on the marker frame
 	currStreamId += 1; // never linked to an older tail
 
+	// a new breath starts its own particle counts
+	coreCarry = 0.f;
+	bodyCarry = 0.f;
+	emberCarry = 0.f;
+
 #ifndef NDEBUG
 	textRenderer->Log("[Flame] %s start %s (%s)", owner->GetName().c_str(), preset->name, clipName.c_str());
 #endif
@@ -274,6 +283,25 @@ void FlameStream::EmitSpheres(float deltaTime, const DirectX::XMFLOAT3& mouthPos
 
 	// over the cap (long hitch): drop the rest instead of catching up next frame
 	emitTimer = fmodf(emitTimer, interval);
+}
+
+void FlameStream::EmitParticles(float deltaTime, const DirectX::XMFLOAT3& mouthPos, const DirectX::XMFLOAT3& aimDir)
+{
+	using namespace DirectX;
+
+	if (!particles)
+	{
+		return;
+	}
+
+	// same aim as the spheres, incl. the preset's extra pitch
+	XMFLOAT3 dir;
+	XMStoreFloat3(&dir, PitchDown(XMLoadFloat3(&aimDir), XMConvertToRadians(activePreset->aimPitchDeg)));
+	const XMFLOAT3& fromPos = hasLastMouth ? lastMouthPos : mouthPos;
+
+	particles->EmitLayerAlongPath(activePreset->core, coreCarry, fromPos, mouthPos, dir, activePreset->speed, deltaTime);
+	particles->EmitLayerAlongPath(activePreset->body, bodyCarry, fromPos, mouthPos, dir, activePreset->speed, deltaTime);
+	particles->EmitLayerAlongPath(activePreset->embers, emberCarry, fromPos, mouthPos, dir, activePreset->speed, deltaTime);
 }
 
 void FlameStream::UpdateSphereShapes()

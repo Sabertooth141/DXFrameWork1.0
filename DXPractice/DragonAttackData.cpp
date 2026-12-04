@@ -26,15 +26,15 @@ const std::vector<AttackOption>& DragonAttackData()
 		// front && left whole sector
 		attkList.push_back({
 			.name = "headBlade", .action = "Attk3", .priority = 3, .cooldownSec = 6.f,
-			.minRange = 0.f, .maxRange = 7.f, .sectors = sectorFront | sectorLeft,
+			.minRange = 1.f, .maxRange = 7.f, .sectors = sectorFront | sectorLeft,
 			.trackSpeedDeg = 90.f, .recoverSec = 0.6f, .whiffRecoverSec = 1.f, .hitboxGroup = "headBlade", .followUps = {"wingSlamFollow"}
 		});
 
 		// close
 		// front sector
 		attkList.push_back({
-			.name = "breathFan", .action = "Attk4", .priority = 1, .cooldownSec = 12.f,
-			.minRange = 4.f, .maxRange = 7.f, .sectors = sectorFront,
+			.name = "breathFan", .action = "Attk4", .priority = 1, .cooldownSec = 6.f,
+			.minRange = 5.f, .maxRange = 9.f, .sectors = sectorFront,
 			.trackSpeedDeg = 30.f, .recoverSec = 1.5f, .whiffRecoverSec = 2.2f, .hitboxGroup = "breath"
 		});
 
@@ -42,7 +42,7 @@ const std::vector<AttackOption>& DragonAttackData()
 		// dead ahead
 		attkList.push_back({
 			.name = "breathLine", .action = "Attk1", .priority = 2, .cooldownSec = 12.f,
-			.minRange = 8.0f, .maxRange = 15.f, .sectors = sectorFront,
+			.minRange = 7.0f, .maxRange = 15.f, .sectors = sectorFront,
 			.trackSpeedDeg = 60.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.6f, .hitboxGroup = "breath"
 		});
 
