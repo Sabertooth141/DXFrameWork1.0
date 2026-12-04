@@ -9,8 +9,17 @@ class Camera3D;
 class InputLayout;
 class PixelShader;
 class VertexShader;
-struct DebugVertex;
 class Renderer;
+
+struct VFXVertex
+{
+	DirectX::XMFLOAT3 pos; // world pos
+	DirectX::XMFLOAT4 color;
+	DirectX::XMFLOAT2 uv; // -1 ... 1 accross soft shape, (0, 0) = solid
+	DirectX::XMFLOAT4 params; // x seed 0..1, y age01, z erosion (0 = none), w floor fade height (0 = off)
+};
+
+static_assert(sizeof(VFXVertex) == 52 && "VfxVertex: must match the input layout in VfxRenderer.cpp");
 
 class VfxRenderer
 {
@@ -33,18 +42,21 @@ public:
 
 	// camera facing
 	void DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, float width, DirectX::XMFLOAT4 color);
-	void DrawBillboardDisc(DirectX::XMFLOAT3 center, float radius, DirectX::XMFLOAT4 color, int segments = 12);
+	void DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color);
 
 	void Flush(Renderer& renderer, DirectX::FXMMATRIX view);
 
 private:
+	// solid uv = 0
 	void AddTriangle(const DirectX::XMFLOAT3& p0, const DirectX::XMFLOAT3& p1, const DirectX::XMFLOAT3& p2, const DirectX::XMFLOAT4& color);
-
 	void AddQuad(const DirectX::XMFLOAT3& p0, const DirectX::XMFLOAT3& p1, const DirectX::XMFLOAT3& p2, const DirectX::XMFLOAT3& p3, const DirectX::XMFLOAT4& color);
+	
+	// vfx drawn in quad
+	void AddVertexQuad(const VFXVertex& v0, const VFXVertex& v1, const VFXVertex& v2, const VFXVertex& v3);
 	void EnsureCapacity(Renderer& renderer, size_t vertexCount);
 
 private:
-	std::vector<DebugVertex> vertices;
+	std::vector<VFXVertex> vertices;
 
 	// camera
 	DirectX::XMFLOAT3 camPos{};
@@ -66,4 +78,5 @@ private:
 
 	static constexpr int capsuleSegments = 12;
 	static constexpr int capsuleCapRings = 4;
+	static constexpr size_t initialVertexReserve = 16384; // 2048 quads
 };

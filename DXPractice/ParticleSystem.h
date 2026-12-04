@@ -76,7 +76,7 @@ public:
 	}
 
 public:
-	static constexpr int maxParticles = 256;
+	static constexpr int maxParticles = 2048;
 
 private:
 	void Spawn(const Particle& particle);
@@ -84,7 +84,7 @@ private:
 	float RandomRange(float minVal, float maxval);
 
 private:
-	std::array<Particle, maxParticles> particles{};
+	std::vector<Particle> particles = std::vector<Particle>(maxParticles);
 	int nextIndex = 0;
 	int liveCount = 0;
 	int overwriteCount = 0;

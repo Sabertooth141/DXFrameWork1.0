@@ -4,7 +4,7 @@
 // grid floor parameters for PS b5: layout must match GridFloorCBuf in GridFloorPixelShader.hlsl
 struct GridFloorData
 {
-	DirectX::XMFLOAT3 floorColor = { 0.05f, 0.06f, 0.08f };
+	DirectX::XMFLOAT3 floorColor = { 0.041f, 0.079f, 0.156f };
 	float minorCellSize = 1.f;
 
 	DirectX::XMFLOAT3 lineColor = { 0.75f, 0.92f, 1.f }; // cool white, slight cyan

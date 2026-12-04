@@ -3,7 +3,6 @@
 #include <array>
 
 #include "Camera3D.h"
-#include "DebugRenderer.h"
 #include "InputLayout.h"
 #include "PixelShader.h"
 #include "VertexShader.h"
@@ -37,13 +36,16 @@ namespace
 
 VfxRenderer::VfxRenderer(Renderer& renderer)
 {
-	vertexShader = std::make_unique<VertexShader>(renderer, L"ColorVertexShader.cso");
-	pixelShader = std::make_unique<PixelShader>(renderer, L"ColorPixelShader.cso");
+	vertexShader = std::make_unique<VertexShader>(renderer, L"VFXVertexShader.cso");
+	pixelShader = std::make_unique<PixelShader>(renderer, L"VFXPixelShader.cso");
 
+	// offsets = VfxVertex: pos 0, color 12, uv 28, params 36 (52 bytes)
 	std::vector<D3D11_INPUT_ELEMENT_DESC> layout =
 	{
-		{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-		{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 }
+		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
+		{"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0},
+		{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 28, D3D11_INPUT_PER_VERTEX_DATA, 0},
+		{"TEXCOORD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 36, D3D11_INPUT_PER_VERTEX_DATA, 0}
 	};
 	inputLayout = std::make_unique<InputLayout>(renderer, layout, vertexShader->GetByteCode());
 
@@ -85,7 +87,7 @@ VfxRenderer::VfxRenderer(Renderer& renderer)
 	device->CreateRasterizerState(&rsd, &cullNone);
 
 	vertices.reserve(4096);
-} 
+}
 
 VfxRenderer::~VfxRenderer() = default;
 
@@ -121,32 +123,38 @@ void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, flo
 	}
 	side *= width * 0.5f;
 
-	XMFLOAT3 tailLeft, tailRight, headRight, headLeft;
-	XMStoreFloat3(&tailLeft, tailPos - side);
-	XMStoreFloat3(&tailRight, tailPos + side);
-	XMStoreFloat3(&headRight, headPos + side);
-	XMStoreFloat3(&headLeft, headPos - side);
-	AddQuad(tailLeft, tailRight, headRight, headLeft, color);
+	// soft across width only = x: -1, 1. y: 0, 0
+	const XMFLOAT4 noParams{0.f, 0.f, 0.f, 0.f};
+	VFXVertex tailLeft{{}, color, {-1.f, 0.f}, noParams};
+	VFXVertex tailRight{{}, color, {1.f, 0.f}, noParams};
+	VFXVertex headRight{{}, color, {1.f, 0.f}, noParams};
+	VFXVertex headLeft{{}, color, {-1.f, 0.f}, noParams};
+	XMStoreFloat3(&tailLeft.pos, tailPos - side);
+	XMStoreFloat3(&tailRight.pos, tailPos + side);
+	XMStoreFloat3(&headRight.pos, headPos + side);
+	XMStoreFloat3(&headLeft.pos, headPos - side);
+	AddVertexQuad(tailLeft, tailRight, headRight, headLeft);
 }
 
-void VfxRenderer::DrawBillboardDisc(DirectX::XMFLOAT3 center, float radius, DirectX::XMFLOAT4 color, int segments)
+void VfxRenderer::DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color)
 {
 	using namespace DirectX;
-	
-	const XMVECTOR centerPos = XMLoadFloat3(&center);
-	const XMVECTOR right = XMLoadFloat3(&camRight) * radius;
-	const XMVECTOR up = XMLoadFloat3(&camUp) * radius;
 
-	XMFLOAT3 prevPoint;
-	XMStoreFloat3(&prevPoint, centerPos + right);
-	for (int i = 1; i <= segments; i++)
-	{
-		const float angle = XM_2PI * static_cast<float>(i) / static_cast<float>(segments);
-		XMFLOAT3 currPoint;
-		XMStoreFloat3(&currPoint, centerPos + right * cosf(angle) + up * sinf(angle));
-		AddTriangle(center, prevPoint, currPoint, color);
-		prevPoint = currPoint;
-	}
+	const XMVECTOR centerPos = XMLoadFloat3(&center);
+	const XMVECTOR right = XMLoadFloat3(&camRight) * halfSize;
+	const XMVECTOR up = XMLoadFloat3(&camUp) * halfSize;
+
+	// corner uv = its sign along right / up: the pixel shader turns that into a round blob
+	const XMFLOAT4 noParams{0.f, 0.f, 0.f, 0.f};
+	VFXVertex bottomLeft{{}, color, {-1.f, -1.f}, noParams};
+	VFXVertex bottomRight{{}, color, {1.f, -1.f}, noParams};
+	VFXVertex topRight{{}, color, {1.f, 1.f}, noParams};
+	VFXVertex topLeft{{}, color, {-1.f, 1.f}, noParams};
+	XMStoreFloat3(&bottomLeft.pos, centerPos - right - up);
+	XMStoreFloat3(&bottomRight.pos, centerPos + right - up);
+	XMStoreFloat3(&topRight.pos, centerPos + right + up);
+	XMStoreFloat3(&topLeft.pos, centerPos - right + up);
+	AddVertexQuad(bottomLeft, bottomRight, topRight, topLeft);
 }
 
 void VfxRenderer::DrawCapsule(DirectX::XMFLOAT3 centerA, DirectX::XMFLOAT3 centerB, float radius, DirectX::XMFLOAT4 color)
@@ -167,7 +175,7 @@ void VfxRenderer::DrawCapsule(DirectX::XMFLOAT3 centerA, DirectX::XMFLOAT3 cente
 	// rings from A's pole to B's pole. The two equator rings form the cylinder between them.
 	constexpr int ringsPerCap = capsuleCapRings + 1;
 	constexpr int ringCount = ringsPerCap * 2;
-	std::array<XMFLOAT3, ringCount* capsuleSegments> points;
+	std::array<XMFLOAT3, ringCount * capsuleSegments> points;
 
 	for (int ring = 0; ring < ringCount; ring++)
 	{
@@ -184,7 +192,7 @@ void VfxRenderer::DrawCapsule(DirectX::XMFLOAT3 centerA, DirectX::XMFLOAT3 cente
 		{
 			const float angle = XM_2PI * static_cast<float>(seg) / static_cast<float>(capsuleSegments);
 			XMStoreFloat3(&points[ring * capsuleSegments + seg],
-				ringCenter + (uDir * cosf(angle) + vDir * sinf(angle)) * ringRadius);
+			              ringCenter + (uDir * cosf(angle) + vDir * sinf(angle)) * ringRadius);
 		}
 	}
 
@@ -195,10 +203,10 @@ void VfxRenderer::DrawCapsule(DirectX::XMFLOAT3 centerA, DirectX::XMFLOAT3 cente
 		{
 			const int nextSeg = (seg + 1) % capsuleSegments;
 			AddQuad(points[ring * capsuleSegments + seg],
-				points[ring * capsuleSegments + nextSeg],
-				points[(ring + 1) * capsuleSegments + nextSeg],
-				points[(ring + 1) * capsuleSegments + seg],
-				color);
+			        points[ring * capsuleSegments + nextSeg],
+			        points[(ring + 1) * capsuleSegments + nextSeg],
+			        points[(ring + 1) * capsuleSegments + seg],
+			        color);
 		}
 	}
 }
@@ -211,10 +219,10 @@ void VfxRenderer::DrawGroundQuad(DirectX::XMFLOAT3 center, float yaw, float half
 	const float rx = cosf(yaw) * halfWidth;
 	const float rz = -sinf(yaw) * halfWidth;
 
-	const DirectX::XMFLOAT3 backLeft{ center.x - fx - rx, center.y, center.z - fz - rz };
-	const DirectX::XMFLOAT3 frontLeft{ center.x + fx - rx, center.y, center.z + fz - rz };
-	const DirectX::XMFLOAT3 frontRight{ center.x + fx + rx, center.y, center.z + fz + rz };
-	const DirectX::XMFLOAT3 backRight{ center.x - fx + rx, center.y, center.z - fz + rz };
+	const DirectX::XMFLOAT3 backLeft{center.x - fx - rx, center.y, center.z - fz - rz};
+	const DirectX::XMFLOAT3 frontLeft{center.x + fx - rx, center.y, center.z + fz - rz};
+	const DirectX::XMFLOAT3 frontRight{center.x + fx + rx, center.y, center.z + fz + rz};
+	const DirectX::XMFLOAT3 backRight{center.x - fx + rx, center.y, center.z - fz + rz};
 	AddQuad(backLeft, frontLeft, frontRight, backRight, color);
 }
 
@@ -222,7 +230,7 @@ void VfxRenderer::DrawGroundQuad(DirectX::XMFLOAT3 center, float yaw, float half
 void VfxRenderer::DrawGroundLine(DirectX::XMFLOAT3 start, float yaw, float length, float width, DirectX::XMFLOAT4 color)
 {
 	const float halfLength = length * 0.5f;
-	const DirectX::XMFLOAT3 center{ start.x + sinf(yaw) * halfLength, start.y, start.z + cosf(yaw) * halfLength };
+	const DirectX::XMFLOAT3 center{start.x + sinf(yaw) * halfLength, start.y, start.z + cosf(yaw) * halfLength};
 	DrawGroundQuad(center, yaw, width * 0.5f, halfLength, color);
 }
 
@@ -231,11 +239,11 @@ void VfxRenderer::DrawGroundFan(DirectX::XMFLOAT3 apex, float yaw, float radius,
 	const float startAngle = yaw - halfAngleRad;
 	const float step = halfAngleRad * 2.f / static_cast<float>(segments);
 
-	DirectX::XMFLOAT3 prev{ apex.x + sinf(startAngle) * radius, apex.y, apex.z + cosf(startAngle) * radius };
+	DirectX::XMFLOAT3 prev{apex.x + sinf(startAngle) * radius, apex.y, apex.z + cosf(startAngle) * radius};
 	for (int i = 1; i <= segments; i++)
 	{
 		const float angle = startAngle + step * static_cast<float>(i);
-		const DirectX::XMFLOAT3 curr{ apex.x + sinf(angle) * radius, apex.y, apex.z + cosf(angle) * radius };
+		const DirectX::XMFLOAT3 curr{apex.x + sinf(angle) * radius, apex.y, apex.z + cosf(angle) * radius};
 		AddTriangle(apex, prev, curr, color);
 		prev = curr;
 	}
@@ -260,7 +268,7 @@ void VfxRenderer::Flush(Renderer& renderer, DirectX::FXMMATRIX view)
 	{
 		D3D11_MAPPED_SUBRESOURCE msr;
 		ctx->Map(vertexBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &msr);
-		memcpy(msr.pData, vertices.data(), sizeof(DebugVertex) * vertices.size());
+		memcpy(msr.pData, vertices.data(), sizeof(VFXVertex) * vertices.size());
 		ctx->Unmap(vertexBuffer.Get(), 0);
 	}
 
@@ -302,7 +310,7 @@ void VfxRenderer::Flush(Renderer& renderer, DirectX::FXMMATRIX view)
 	ctx->VSSetConstantBuffers(0, 1, transformCBuffer.GetAddressOf());
 	ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-	const UINT stride = sizeof(DebugVertex);
+	const UINT stride = sizeof(VFXVertex);
 	const UINT offset = 0;
 	ctx->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), &stride, &offset);
 	ctx->Draw(static_cast<UINT>(vertices.size()), 0);
@@ -315,15 +323,29 @@ void VfxRenderer::Flush(Renderer& renderer, DirectX::FXMMATRIX view)
 
 void VfxRenderer::AddTriangle(const DirectX::XMFLOAT3& p0, const DirectX::XMFLOAT3& p1, const DirectX::XMFLOAT3& p2, const DirectX::XMFLOAT4& color)
 {
-	vertices.push_back({ p0, color });
-	vertices.push_back({ p1, color });
-	vertices.push_back({ p2, color });
+	// solid: uv = 0
+	const DirectX::XMFLOAT2 solidUV{0.f, 0.f};
+	const DirectX::XMFLOAT4 noParams{0.f, 0.f, 0.f, 0.f};
+	vertices.push_back({p0, color, solidUV, noParams});
+	vertices.push_back({p1, color, solidUV, noParams});
+	vertices.push_back({p2, color, solidUV, noParams});
 }
 
 void VfxRenderer::AddQuad(const DirectX::XMFLOAT3& p0, const DirectX::XMFLOAT3& p1, const DirectX::XMFLOAT3& p2, const DirectX::XMFLOAT3& p3, const DirectX::XMFLOAT4& color)
 {
 	AddTriangle(p0, p1, p2, color);
 	AddTriangle(p0, p2, p3, color);
+}
+
+void VfxRenderer::AddVertexQuad(const VFXVertex& v0, const VFXVertex& v1, const VFXVertex& v2, const VFXVertex& v3)
+{
+	vertices.push_back(v0);
+	vertices.push_back(v1);
+	vertices.push_back(v2);
+
+	vertices.push_back(v0);
+	vertices.push_back(v2);
+	vertices.push_back(v3);
 }
 
 void VfxRenderer::EnsureCapacity(Renderer& renderer, size_t vertexCount)
@@ -339,8 +361,8 @@ void VfxRenderer::EnsureCapacity(Renderer& renderer, size_t vertexCount)
 	bd.Usage = D3D11_USAGE_DYNAMIC;
 	bd.BindFlags = D3D11_BIND_VERTEX_BUFFER;
 	bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-	bd.ByteWidth = static_cast<UINT>(sizeof(DebugVertex) * vertexBufferCapacity);
-	bd.StructureByteStride = sizeof(DebugVertex);
+	bd.ByteWidth = static_cast<UINT>(sizeof(VFXVertex) * vertexBufferCapacity);
+	bd.StructureByteStride = sizeof(VFXVertex);
 
 	vertexBuffer.Reset();
 	renderer.GetDevice()->CreateBuffer(&bd, nullptr, &vertexBuffer);

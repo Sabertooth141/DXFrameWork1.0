@@ -126,7 +126,7 @@ void ParticleSystem::Draw(VfxRenderer& vfxRenderer) const
 
 		if (particle.shape == ParticleShape::DISC)
 		{
-			vfxRenderer.DrawBillboardDisc(particle.pos, particle.size, color);
+			vfxRenderer.DrawBillboard(particle.pos, particle.size, color);
 			continue;
 		}
 
