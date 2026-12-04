@@ -4,11 +4,11 @@
 struct FrameData
 {
 	float time = 0.f;
-	float fogStart = 25.f;
+	float fogStart = 30.f;
 	float fogEnd = 70.f;
 	float padding0 = 0.f;
 
-	DirectX::XMFLOAT3 fogColor = {0.04f, 0.05f, 0.07f};
+	DirectX::XMFLOAT3 fogColor = {0.191f, 0.233f, 0.316f};
 	float padding1 = 0.f;
 
 	DirectX::XMFLOAT2 eventRingCenterXZ = {0.f, 0.f};

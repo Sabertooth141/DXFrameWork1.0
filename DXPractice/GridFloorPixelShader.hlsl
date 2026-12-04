@@ -169,7 +169,7 @@ float4 main(
 	GridSample major = SampleGrid(posXZ, majorCellSize, majorLineWidth);
 	float minorLine = max(minor.coverage.x, minor.coverage.y);
 	float majorLine = max(major.coverage.x, major.coverage.y);
-	float lineAmount = max(minorLine * minorIntensity, majorLine * majorIntensity);
+	float lineAmount = max(minorLine * 0, majorLine * majorIntensity);
 
 	// halo around major lines
 	float2 halo = float2(Halo(major.distToLine.x, major.pixelSize.x), Halo(major.distToLine.y, major.pixelSize.y));

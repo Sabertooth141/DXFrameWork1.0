@@ -13,7 +13,7 @@ struct GridFloorData
 	float minorLineWidth = 0.02f; // metres
 	float majorLineWidth = 0.05f;
 	float minorIntensity = 0.12f;
-	float majorIntensity = 0.5f;
+	float majorIntensity = 0.8f;
 
 	// running pulses on major lines
 	float pulseSpeed = 6.f;       // m/s
@@ -23,13 +23,13 @@ struct GridFloorData
 
 	// ring wave from the centre
 	float ringPeriod = 6.f;       // s between rings
-	float ringSpeed = 8.f;        // m/s
-	float ringWidth = 0.5f;       // m
-	float ringIntensity = 0.6f;
+	float ringSpeed = 10.f;        // m/s
+	float ringWidth = 2.4f;       // m
+	float ringIntensity = 0.8f;
 
 	// halo on major lines / boundary ring
-	float glowWidth = 0.15f;      // m, exp falloff distance
-	float glowIntensity = 0.3f;
+	float glowWidth = 0.2f;      // m, exp falloff distance
+	float glowIntensity = 0.5f;
 	float boundaryRadius = 35.f;  // must match LocomotionComponent::arenaRadius
 	float boundaryWidth = 0.08f;
 

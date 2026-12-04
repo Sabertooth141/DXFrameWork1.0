@@ -38,11 +38,16 @@ void RegisterPrefabs()
 		object.SetTag(ObjectTag::BLOCK);
 	});
 
-	// testCube
+
 	MaterialData mat{};
 	mat.specularIntensity = 0.5f;
 	mat.specularPower = 2.f;
-	PrefabRegistry::Instance().RegisterModel("testCube", "../../assets/models/testCube.fbx", mat, [](GameObject& object)
+	// plane
+	MaterialData planeMat{};
+	planeMat.specularIntensity = 0.5f;
+	planeMat.specularPower = 2.f;
+	planeMat.color = {0.2f, 0.2f, 0.2f};
+	PrefabRegistry::Instance().RegisterModel("plane", "../../assets/models/FloorPlane.fbx", planeMat, [](GameObject& object)
 	{
 	});
 

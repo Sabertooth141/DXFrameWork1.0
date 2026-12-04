@@ -14,7 +14,7 @@ public:
 public:
 	GridFloorData data{};
 
-	DirectX::XMFLOAT3 fogColor = {0.04f, 0.05f, 0.07f};
+	DirectX::XMFLOAT3 fogColor = { 0.191f, 0.233f, 0.316f };
 	float fogStart = 25.f;
 	float fogEnd = 70.f;
 };
