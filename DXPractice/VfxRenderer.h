@@ -42,11 +42,14 @@ public:
 
 	// camera facing, soft. params = VFXVertex::params (seed, age01, erosion, floor fade height)
 	void DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, float width, DirectX::XMFLOAT4 color,
-		DirectX::XMFLOAT4 params = { 0.f, 0.f, 0.f, 0.f });
+	                DirectX::XMFLOAT4 params = {0.f, 0.f, 0.f, 0.f});
 
 	// soft round blob, rotated in the screen plane by rotationRad (turns its noise pattern with it)
 	void DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color, float rotationRad = 0.f,
-		DirectX::XMFLOAT4 params = { 0.f, 0.f, 0.f, 0.f });
+	                   DirectX::XMFLOAT4 params = {0.f, 0.f, 0.f, 0.f});
+
+	// vfx drawn in quad
+	void AddVertexQuad(const VFXVertex& v0, const VFXVertex& v1, const VFXVertex& v2, const VFXVertex& v3);
 
 	void Flush(Renderer& renderer, DirectX::FXMMATRIX view);
 
@@ -54,9 +57,7 @@ private:
 	// solid uv = 0
 	void AddTriangle(const DirectX::XMFLOAT3& p0, const DirectX::XMFLOAT3& p1, const DirectX::XMFLOAT3& p2, const DirectX::XMFLOAT4& color);
 	void AddQuad(const DirectX::XMFLOAT3& p0, const DirectX::XMFLOAT3& p1, const DirectX::XMFLOAT3& p2, const DirectX::XMFLOAT3& p3, const DirectX::XMFLOAT4& color);
-	
-	// vfx drawn in quad
-	void AddVertexQuad(const VFXVertex& v0, const VFXVertex& v1, const VFXVertex& v2, const VFXVertex& v3);
+
 	void EnsureCapacity(Renderer& renderer, size_t vertexCount);
 
 private:

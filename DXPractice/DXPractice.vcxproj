@@ -259,6 +259,7 @@
     <ClCompile Include="TextureCache.cpp" />
     <ClCompile Include="TitleScene.cpp" />
     <ClCompile Include="Topology.cpp" />
+    <ClCompile Include="TrailComponent.cpp" />
     <ClCompile Include="TransformCBuffer.cpp" />
     <ClCompile Include="TransformComponent.cpp" />
     <ClCompile Include="UIMenu.cpp" />
@@ -395,6 +396,7 @@
     <ClInclude Include="Renderer.h" />
     <ClInclude Include="TitleScene.h" />
     <ClInclude Include="Topology.h" />
+    <ClInclude Include="TrailComponent.h" />
     <ClInclude Include="TransformCBuffer.h" />
     <ClInclude Include="TransformComponent.h" />
     <ClInclude Include="UIMenu.h" />

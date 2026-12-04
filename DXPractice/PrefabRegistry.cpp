@@ -15,6 +15,7 @@
 #include "FlameStream.h"
 #include "HitSparkComponent.h"
 #include "HitstopComponent.h"
+#include "TrailComponent.h"
 #include "VFXDebugComponent.h"
 
 class DragonAI;
@@ -124,6 +125,16 @@ void RegisterPrefabs()
 		auto& shakeEmitter = object.AddComponent<CameraShakeEmitter>();
 		shakeEmitter.isShakingOnHitDealt = true;
 		shakeEmitter.isShakingOnHitTaken = true;
+
+		auto& trails = object.AddComponent<TrailComponent>();
+		trails.AddTrail({
+			.name = "sword",
+			.bone = "Sword1",
+			.hitGroup = "sword",
+			.baseLocal = { -0.11f, 0.84f, 0.69f }, // 1/4 up the blade (the hitbox starts at the grip)
+			.tipLocal = { -0.14f, 0.87f, 0.72f }, // = sword hitbox end
+			.color = { 0.6f, 0.95f, 1.f, 0.9f }, // cyan-white
+			});
 
 		// temporary: N/B/R to look through the clips
 		//object.AddComponent<CycleAnimationTester>();

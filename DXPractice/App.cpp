@@ -14,6 +14,7 @@
 #include "WindowSettings.h"
 #include "SpringBoneComponent.h"
 #include "TitleScene.h"
+#include "TrailComponent.h"
 #include "UIStyle.h"
 
 App::App(std::string cmdLine) : cmdLine(std::move(cmdLine)),
@@ -309,14 +310,19 @@ void App::DebugRender(Scene& scene)
 
 void App::VFXRender(Scene& scene)
 {
-	if (gameContext.isDrawingHitboxGlow)
+	for (auto& object : scene.GetObjects())
 	{
-		for (auto& object : scene.GetObjects())
+		if (gameContext.isDrawingHitboxGlow)
 		{
 			if (const auto* volume = object->GetComponent<HitVolumeComponent>())
 			{
 				volume->DrawVFX(vfxRenderer);
 			}
+		}
+
+		if (const auto* trail = object->GetComponent<TrailComponent>())
+		{
+			trail->DrawVFX(vfxRenderer);
 		}
 	}
 
