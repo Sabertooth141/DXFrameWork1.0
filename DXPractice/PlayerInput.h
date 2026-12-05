@@ -52,8 +52,7 @@ public:
 	PlayerIntent ReadIntent(const GameContext& context);
 
 private:
-	static bool IsDown(const ButtonBinding& binding, const Keyboard& keyboard, const Mouse& mouse, const Gamepad& gamepad);
-	DirectX::XMFLOAT3 ReadMove(const Keyboard& keyboard, const Camera3D& cam) const;
+	DirectX::XMFLOAT3 ReadMove(const Keyboard& keyboard, const Gamepad& gamepad, const Camera3D& cam) const;
 
 	std::array<bool, inputButtonCount> wasDown{};
 };

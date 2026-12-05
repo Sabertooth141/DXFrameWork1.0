@@ -4,6 +4,8 @@
 
 #include "GameContext.h"
 #include "GameObject.h"
+#include "Gamepad.h"
+#include "InputSettings.h"
 #include "Keyboard.h"
 #include "Mouse.h"
 #include "Scene.h"
@@ -27,11 +29,12 @@ void CameraController::Start()
 
 void CameraController::LateUpdate(float deltaTime)
 {
-	HandleOrbitInput();
+	HandleOrbitInput(deltaTime);
 	HandleZoomInput();
 
 	// snap to target
-	if (keyboard->KeyIsPressed('Q'))
+	const GameContext& context = owner->GetContext();
+	if (IsBindingDown(context.inputSettings.cameraSnapBinding, *keyboard, *mouse, context.gamepad))
 	{
 		StartSnapToTarget();
 	}
@@ -47,24 +50,47 @@ void CameraController::LateUpdate(float deltaTime)
 	ApplyToCamera();
 }
 
-void CameraController::HandleOrbitInput()
+void CameraController::HandleOrbitInput(float deltaTime)
 {
+	GameContext& context = owner->GetContext();
+	const InputSettings& settings = context.inputSettings;
 	const Mouse::RawDelta delta = mouse->ConsumeRawDelta();
 
-	const bool isOrbit = !keyboard->KeyIsPressed(VK_MENU);
+	// alt frees the cursor (editor), only gates the mouse
+	const bool isMouseOrbit = !keyboard->KeyIsPressed(VK_MENU);
+	context.wantsCursorlock = isMouseOrbit;
 
-	owner->GetContext().wantsCursorlock = isOrbit;
-	if (!isOrbit || (delta.x == 0 && delta.y == 0))
+	float yawDelta = 0.f;
+	float pitchDelta = 0.f;
+
+	// mouse is a distance per frame
+	if (isMouseOrbit)
+	{
+		yawDelta += static_cast<float>(delta.x) * settings.mouseLookSens;
+		pitchDelta += static_cast<float>(delta.y) * settings.mouseLookSens;
+	}
+
+	// stick is a rate, positive pitch looks down so stick up subtracts
+	const auto& sticks = context.gamepad.GetState().thumbSticks;
+	yawDelta += sticks.rightX * DirectX::XMConvertToRadians(settings.padLookYawDeg) * deltaTime;
+	pitchDelta -= sticks.rightY * DirectX::XMConvertToRadians(settings.padLookPitchDeg) * deltaTime;
+
+	if (yawDelta == 0.f && pitchDelta == 0.f)
 	{
 		return;
 	}
 
+	if (settings.isInvertY)
+	{
+		pitchDelta = -pitchDelta;
+	}
+
 	isSnapping = false;
 
-	yaw = remainderf(yaw + static_cast<float>(delta.x) * lookSens, DirectX::XM_2PI);
+	yaw = remainderf(yaw + yawDelta, DirectX::XM_2PI);
 
-	orbitPitch = std::clamp(orbitPitch + static_cast<float>(delta.y) * lookSens,
-	                        DirectX::XMConvertToRadians(minPitchDeg), DirectX::XMConvertToRadians(maxPitchDeg));
+	orbitPitch = std::clamp(orbitPitch + pitchDelta,
+		DirectX::XMConvertToRadians(minPitchDeg), DirectX::XMConvertToRadians(maxPitchDeg));
 }
 
 void CameraController::HandleZoomInput()

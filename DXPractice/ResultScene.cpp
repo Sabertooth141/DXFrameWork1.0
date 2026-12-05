@@ -87,7 +87,7 @@ void ResultScene::OnUpdate(float deltaTime)
 
 	static_assert(itemLabels.size() == static_cast<size_t>(ResultItem::COUNT), "one label per ResultItem");
 
-	const MenuIntent intent = menuInput.ReadIntent(context.keyboard);
+	const MenuIntent intent = menuInput.ReadIntent(context);
 	selectedIndex = UiMenu::StepSelection(selectedIndex, intent.move, static_cast<int>(itemLabels.size()));
 
 	if (intent.isBack)

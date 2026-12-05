@@ -11,7 +11,7 @@ public:
 	void LateUpdate(float deltaTime) override;
 
 private:
-	void HandleOrbitInput();
+	void HandleOrbitInput(float deltaTime);
 	void HandleZoomInput();
 	DirectX::XMFLOAT3 GetTargetPoint() const;
 	void ApplyToCamera() const;
@@ -31,7 +31,6 @@ public:
 	float shoulderOffset = 0.5f;
 
 	// orbit
-	float lookSens = 0.002f;
 	float minPitchDeg = -10.f;
 	float maxPitchDeg = 60.f;
 

@@ -11,13 +11,13 @@
 PlayerIntent PlayerInputReader::ReadIntent(const GameContext& context)
 {
 	PlayerIntent intent;
-	intent.moveDir = ReadMove(context.keyboard, context.cam3D);
+	intent.moveDir = ReadMove(context.keyboard, context.gamepad, context.cam3D);
 
 	const auto& bindings = context.inputSettings.playerBindings;
 	std::array<bool, inputButtonCount> isDown{};
 	for (size_t i = 0; i < inputButtonCount; i++)
 	{
-		isDown[i] = IsDown(bindings[i], context.keyboard, context.mouse, context.gamepad);
+		isDown[i] = IsBindingDown(bindings[i], context.keyboard, context.mouse, context.gamepad);
 	}
 
 	const auto isTriggered = [&](InputButton button)
@@ -45,54 +45,36 @@ PlayerIntent PlayerInputReader::ReadIntent(const GameContext& context)
 	return intent;
 }
 
-bool PlayerInputReader::IsDown(const ButtonBinding& binding, const Keyboard& keyboard, const Mouse& mouse, const Gamepad& gamepad)
-{
-	if (binding.key != 0 && keyboard.KeyIsPressed(binding.key))
-	{
-		return true;
-	}
-
-	switch (binding.mouse)
-	{
-	case MouseButton::LEFT:
-		if (mouse.LeftPressed())
-		{
-			return true;
-		}
-		break;
-	case MouseButton::RIGHT:
-		if (mouse.RightPressed())
-		{
-			return true;
-		}
-		break;
-	case MouseButton::NONE:
-		break;
-	}
-
-	return gamepad.IsDown(binding.pad);
-}
-
-DirectX::XMFLOAT3 PlayerInputReader::ReadMove(const Keyboard& keyboard, const Camera3D& cam) const
+DirectX::XMFLOAT3 PlayerInputReader::ReadMove(const Keyboard& keyboard, const Gamepad& gamepad, const Camera3D& cam) const
 {
 	float inputX = 0.f;
 	float inputZ = 0.f;
 
-	if (keyboard.KeyIsPressed('W'))
+	// stick wins, deadzone already applied so rest is exactly 0
+	const auto& sticks = gamepad.GetState().thumbSticks;
+	if (sticks.leftX != 0.f || sticks.leftY != 0.f)
 	{
-		inputZ += 1.f;
+		inputX = sticks.leftX;
+		inputZ = sticks.leftY;
 	}
-	if (keyboard.KeyIsPressed('S'))
+	else
 	{
-		inputZ -= 1.f;
-	}
-	if (keyboard.KeyIsPressed('D'))
-	{
-		inputX += 1.f;
-	}
-	if (keyboard.KeyIsPressed('A'))
-	{
-		inputX -= 1.f;
+		if (keyboard.KeyIsPressed('W'))
+		{
+			inputZ += 1.f;
+		}
+		if (keyboard.KeyIsPressed('S'))
+		{
+			inputZ -= 1.f;
+		}
+		if (keyboard.KeyIsPressed('D'))
+		{
+			inputX += 1.f;
+		}
+		if (keyboard.KeyIsPressed('A'))
+		{
+			inputX -= 1.f;
+		}
 	}
 
 	if (inputX == 0.f && inputZ == 0.f)

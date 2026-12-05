@@ -1,49 +1,47 @@
 #include "MenuInput.h"
 
+#include "Gamepad.h"
+#include "GameContext.h"
+#include "InputSettings.h"
 #include "Keyboard.h"
-#include "Win.h"
 
-MenuInputReader::MenuInputReader()
+MenuIntent MenuInputReader::ReadIntent(const GameContext& context) const
 {
-	Bind(MenuButton::UP, 'W');
-	Bind(MenuButton::DOWN, 'S');
-	Bind(MenuButton::CONFIRM, VK_RETURN);
-	Bind(MenuButton::BACK, VK_ESCAPE);
-}
-
-MenuIntent MenuInputReader::ReadIntent(const Keyboard& keyboard) const
-{
+	const auto& bindings = context.inputSettings.menuBindings;
 	MenuIntent intent;
 
-	if (WasTriggered(MenuButton::UP, keyboard))
+	if (WasTriggered(bindings[Index(MenuButton::UP)], context))
 	{
 		intent.move -= 1;
 	}
-	if (WasTriggered(MenuButton::DOWN, keyboard))
+	if (WasTriggered(bindings[Index(MenuButton::DOWN)], context))
 	{
 		intent.move += 1;
 	}
 
-	intent.isConfirm = WasTriggered(MenuButton::CONFIRM, keyboard);
-	intent.isBack = WasTriggered(MenuButton::BACK, keyboard);
+	intent.isConfirm = WasTriggered(bindings[Index(MenuButton::CONFIRM)], context);
+	intent.isBack = WasTriggered(bindings[Index(MenuButton::BACK)], context);
 	return intent;
 }
 
-void MenuInputReader::Bind(MenuButton button, unsigned char primaryKey, unsigned char secondaryKey)
+bool MenuInputReader::WasTriggered(const MenuBinding& binding, const GameContext& context)
 {
-	menuBindings[Index(button)].keys = {primaryKey, secondaryKey};
-}
-
-bool MenuInputReader::WasTriggered(MenuButton button, const Keyboard& keyboard) const
-{
-	for (const unsigned char key : menuBindings[Index(button)].keys)
+	// device edges only, a button held into the scene must not fire
+	for (const unsigned char key : binding.keys)
 	{
-		if (key != 0 && keyboard.KeyIsTriggered(key))
+		if (key != 0 && context.keyboard.KeyIsTriggered(key))
 		{
 			return true;
 		}
 	}
 
-	// TODO: controller support here
+	for (const GamepadButton pad : binding.pads)
+	{
+		if (context.gamepad.IsTriggered(pad))
+		{
+			return true;
+		}
+	}
+
 	return false;
 }

@@ -144,8 +144,96 @@ bool Gamepad::IsDown(GamepadButton button) const
 		return state.IsDPadLeftPressed();
 	case GamepadButton::DPAD_RIGHT:
 		return state.IsDPadRightPressed();
+	case GamepadButton::LSTICK_UP:
+		return state.IsLeftThumbStickUp();
+	case GamepadButton::LSTICK_DOWN:
+		return state.IsLeftThumbStickDown();
+	case GamepadButton::LSTICK_LEFT:
+		return state.IsLeftThumbStickLeft();
+	case GamepadButton::LSTICK_RIGHT:
+		return state.IsLeftThumbStickRight();
 	case GamepadButton::NONE:
 	default:
 		return false;
 	}
+}
+
+bool Gamepad::IsTriggered(GamepadButton button) const
+{
+	if (!state.IsConnected())
+	{
+		return false;
+	}
+
+	using Tracker = DirectX::GamePad::ButtonStateTracker;
+	Tracker::ButtonState buttonState = Tracker::UP;
+
+	switch (button)
+	{
+	case GamepadButton::A:
+		buttonState = tracker.a;
+		break;
+	case GamepadButton::B:
+		buttonState = tracker.b;
+		break;
+	case GamepadButton::X:
+		buttonState = tracker.x;
+		break;
+	case GamepadButton::Y:
+		buttonState = tracker.y;
+		break;
+	case GamepadButton::LB:
+		buttonState = tracker.leftShoulder;
+		break;
+	case GamepadButton::RB:
+		buttonState = tracker.rightShoulder;
+		break;
+	case GamepadButton::LT:
+		buttonState = tracker.leftTrigger;
+		break;
+	case GamepadButton::RT:
+		buttonState = tracker.rightTrigger;
+		break;
+	case GamepadButton::LSTICK:
+		buttonState = tracker.leftStick;
+		break;
+	case GamepadButton::RSTICK:
+		buttonState = tracker.rightStick;
+		break;
+	case GamepadButton::START:
+		buttonState = tracker.start;
+		break;
+	case GamepadButton::BACK:
+		buttonState = tracker.back;
+		break;
+	case GamepadButton::DPAD_UP:
+		buttonState = tracker.dpadUp;
+		break;
+	case GamepadButton::DPAD_DOWN:
+		buttonState = tracker.dpadDown;
+		break;
+	case GamepadButton::DPAD_LEFT:
+		buttonState = tracker.dpadLeft;
+		break;
+	case GamepadButton::DPAD_RIGHT:
+		buttonState = tracker.dpadRight;
+		break;
+	case GamepadButton::LSTICK_UP:
+		buttonState = tracker.leftStickUp;
+		break;
+	case GamepadButton::LSTICK_DOWN:
+		buttonState = tracker.leftStickDown;
+		break;
+	case GamepadButton::LSTICK_LEFT:
+		buttonState = tracker.leftStickLeft;
+		break;
+	case GamepadButton::LSTICK_RIGHT:
+		buttonState = tracker.leftStickRight;
+		break;
+	case GamepadButton::NONE:
+	default:
+		break;
+	}
+
+	return buttonState == Tracker::PRESSED;
 }

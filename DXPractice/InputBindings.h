@@ -1,5 +1,10 @@
 #pragma once
+#include <array>
 #include <cstdint>
+
+class Gamepad;
+class Mouse;
+class Keyboard;
 
 enum class InputButton : uint8_t
 {
@@ -43,7 +48,11 @@ enum class GamepadButton : uint8_t
 	DPAD_UP,
 	DPAD_DOWN,
 	DPAD_LEFT,
-	DPAD_RIGHT
+	DPAD_RIGHT,
+	LSTICK_UP,
+	LSTICK_DOWN,
+	LSTICK_LEFT,
+	LSTICK_RIGHT
 };
 
 // any one of these held = button held
@@ -53,3 +62,28 @@ struct ButtonBinding
 	MouseButton mouse = MouseButton::NONE;
 	GamepadButton pad = GamepadButton::NONE;
 };
+
+enum class MenuButton : uint8_t
+{
+	UP,
+	DOWN,
+	CONFIRM,
+	BACK,
+	COUNT
+};
+
+inline constexpr size_t menuButtonCount = static_cast<size_t>(MenuButton::COUNT);
+
+constexpr size_t Index(MenuButton button)
+{
+	return static_cast<size_t>(button);
+}
+
+// menus act on presses only, two slots so d-pad + stick can share an action
+struct MenuBinding
+{
+	std::array<unsigned char, 2> keys{};
+	std::array<GamepadButton, 2> pads{};
+};
+
+bool IsBindingDown(const ButtonBinding& binding, const Keyboard& keyboard, const Mouse& mouse, const Gamepad& gamepad);

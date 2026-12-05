@@ -212,6 +212,7 @@
     <ClCompile Include="HUDSystem.cpp" />
     <ClCompile Include="ImGuiLayer.cpp" />
     <ClCompile Include="IndexBuffer.cpp" />
+    <ClCompile Include="InputBindings.cpp" />
     <ClCompile Include="InputDevice.cpp" />
     <ClCompile Include="InputLayout.cpp" />
     <ClCompile Include="InputSettings.cpp" />

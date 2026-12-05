@@ -4,10 +4,10 @@
  "groups": [
   {"name":"hair","stiffness":[2.0,1.0],"drag":[0.3,0.3],"gravity":[1.0,1.0],"radius":[0.01,0.012],"inertia":[0.3,0.3],"maxAngle":[20.0,80.0]},
   {"name":"bangs","stiffness":[4.0,3.0],"drag":[0.15,0.15],"gravity":[1.0,1.0],"radius":[0.01,0.01],"inertia":[0.2,0.2],"maxAngle":[15.0,45.0]},
-  {"name":"hairRibbon","stiffness":[7.0,7.0],"drag":[0.2,0.2],"gravity":[4.0,4.0],"radius":[0.03,0.03],"inertia":[0.1,0.1],"maxAngle":[180.0,180.0]},
-  {"name":"skirt","stiffness":[5.0,8.0],"drag":[0.3,0.3],"gravity":[1.0,5.0],"radius":[0.03,0.1],"inertia":[0.5,0.5],"maxAngle":[30.0,70.0]},
+  {"name":"hairRibbon","stiffness":[7.0,7.0],"drag":[0.2,0.2],"gravity":[1.0,1.0],"radius":[0.03,0.03],"inertia":[0.1,0.1],"maxAngle":[180.0,180.0]},
+  {"name":"skirt","stiffness":[5.0,8.0],"drag":[0.3,0.3],"gravity":[1.0,5.0],"radius":[0.01,0.01],"inertia":[0.5,0.5],"maxAngle":[30.0,70.0]},
   {"name":"waistRibbon","stiffness":[0.4,0.2],"drag":[0.06,0.06],"gravity":[2.0,2.0],"radius":[0.03,0.03],"inertia":[0.7,0.7],"maxAngle":[180.0,180.0]},
-  {"name":"breast","stiffness":[6.0,6.0],"drag":[0.3,0.3],"gravity":[0.2,0.2],"radius":[0.03,0.03],"inertia":[0.5,0.5],"maxAngle":[180.0,180.0]}
+  {"name":"breast","stiffness":[6.0,6.0],"drag":[0.4,0.4],"gravity":[0.2,0.2],"radius":[0.03,0.03],"inertia":[1.0,1.0],"maxAngle":[30.0,60.0]}
  ],
  "chains": [
   {"root":"hair_L","group":"hair"},
@@ -53,8 +53,8 @@
   {"root":"breast_R","group":"breast","tail":0.08}
  ],
  "colliders": [
-  {"name":"thigh_L","bone":"thigh_L","a":[0.0,0.0,0.0],"b":[0.0,0.438,0.0],"radius":0.085,"groups":["skirt","waistRibbon"]},
-  {"name":"thigh_R","bone":"thigh_R","a":[0.0,0.0,0.0],"b":[0.0,0.438,0.0],"radius":0.085,"groups":["skirt","waistRibbon"]},
+  {"name":"thigh_L","bone":"thigh_L","a":[0.0,0.0,0.0],"b":[0.0,0.438,0.0],"radius":0.06,"groups":["skirt","waistRibbon"]},
+  {"name":"thigh_R","bone":"thigh_R","a":[0.0,0.0,0.0],"b":[0.0,0.438,0.0],"radius":0.06,"groups":["skirt","waistRibbon"]},
   {"name":"shin_L","bone":"shin_L","a":[0.0,0.0,0.0],"b":[0.0,0.349,0.0],"radius":0.06,"groups":["skirt","waistRibbon"]},
   {"name":"shin_R","bone":"shin_R","a":[0.0,0.0,0.0],"b":[0.0,0.348,0.0],"radius":0.06,"groups":["skirt","waistRibbon"]},
   {"name":"hip","bone":"spine","a":[0.0,0.035,0.01],"b":[0.0,0.0,0.0],"radius":0.12,"groups":["skirt","waistRibbon"]},

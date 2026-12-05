@@ -60,7 +60,7 @@ void TitleScene::OnUpdate(float deltaTime)
 
 	static_assert(itemLabels.size() == static_cast<size_t>(TitleItem::COUNT), "one label per TitleItem");
 
-	const MenuIntent intent = menuInput.ReadIntent(context.keyboard);
+	const MenuIntent intent = menuInput.ReadIntent(context);
 	selectedIndex = UiMenu::StepSelection(selectedIndex, intent.move, static_cast<int>(itemLabels.size()));
 
 	if (intent.isBack)

@@ -35,6 +35,7 @@ public:
 
 	bool HadActivity(const InputSettings& settings) const;
 	bool IsDown(GamepadButton button) const;
+	bool IsTriggered(GamepadButton button) const;
 
 private:
 	std::unique_ptr<DirectX::GamePad> pad;
