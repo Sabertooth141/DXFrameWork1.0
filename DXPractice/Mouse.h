@@ -95,6 +95,9 @@ public:
 	void DisableRaw();
 	bool RawEnabled() const;
 	RawDelta ConsumeRawDelta();
+	RawDelta GetFrameRawDelta() const;
+	bool AnyButtonTriggered() const;
+	void EndFrame();
 
 private:
 	void OnMouseMove(int inX, int inY);
@@ -121,4 +124,6 @@ private:
 	bool rawEnabled = false;
 	std::queue<Event> buffer;
 	RawDelta rawAccum = {0, 0};
+	RawDelta frameRawDelta = {0, 0};
+	bool isButtonTriggered = false;
 };

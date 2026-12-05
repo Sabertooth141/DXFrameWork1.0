@@ -209,7 +209,7 @@ float4 main(
 	markLight *= 0.35f + max(minorLine, majorLine);
 
 	// emissive: everything adds on top of the dark floor
-	float3 color = floorColor + lineColor * (lineAmount + glow + pulse + ringLight + boundary);
+	float3 color = floorColor + lineColor * (lineAmount + glow + pulse + ringLight + boundary) + markLight;
 
 	// distance fog: 0 before fogStart, 1 at fogEnd, S-curve in between
 	float dist = distance(camPos, worldPos);

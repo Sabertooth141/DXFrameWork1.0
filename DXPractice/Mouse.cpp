@@ -75,6 +75,22 @@ Mouse::RawDelta Mouse::ConsumeRawDelta()
 	return delta;
 }
 
+Mouse::RawDelta Mouse::GetFrameRawDelta() const
+{
+	return frameRawDelta;
+}
+
+bool Mouse::AnyButtonTriggered() const
+{
+	return isButtonTriggered;
+}
+
+void Mouse::EndFrame()
+{
+	frameRawDelta = {0, 0};
+	isButtonTriggered = false;
+}
+
 void Mouse::OnMouseMove(int inX, int inY)
 {
 	x = inX;
@@ -102,11 +118,15 @@ void Mouse::OnRawDelta(int dx, int dy)
 {
 	rawAccum.x += dx;
 	rawAccum.y += dy;
+
+	frameRawDelta.x += dx;
+	frameRawDelta.y += dy;
 }
 
 auto Mouse::OnLeftPressed(int inX, int inY) -> void
 {
 	leftPressed = true;
+	isButtonTriggered = true;
 
 	buffer.emplace(Mouse::Event::Type::LPressed, *this);
 	TrimBuffer();
@@ -123,6 +143,7 @@ void Mouse::OnLeftReleased(int inX, int inY)
 void Mouse::OnRightPressed(int inX, int inY)
 {
 	rightPressed = true;
+	isButtonTriggered = true;
 
 	buffer.emplace(Mouse::Event::Type::RPressed, *this);
 	TrimBuffer();

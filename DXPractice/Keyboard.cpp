@@ -15,6 +15,11 @@ bool Keyboard::KeyIsReleased(unsigned char keycode) const
 	return keyReleasedFlags[keycode];
 }
 
+bool Keyboard::AnyKeyTriggered() const
+{
+	return keyTriggered.any();
+}
+
 void Keyboard::EndFrame()
 {
 	keyTriggered.reset();

@@ -49,6 +49,8 @@ public:
 	bool KeyIsPressed(unsigned char keycode) const;    // held
 	bool KeyIsTriggered(unsigned char keycode) const;  // went down this frame
 	bool KeyIsReleased(unsigned char keycode) const;   // came up this frame
+	bool AnyKeyTriggered() const;
+
 	void EndFrame();                                   // once per frame, after all Update()s
 
 	std::optional<Event> ReadKey();

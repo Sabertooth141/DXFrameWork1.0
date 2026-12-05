@@ -24,13 +24,14 @@
 
 namespace
 {
-	constexpr const char* defaultTargetScene = "Game";
+	const std::wstring logoImagePath = L"../../assets/ui/projectLogo.png";
+	constexpr auto defaultTargetScene = "Game";
 
 	// per-frame work: keep loading until this much time has passed, then draw a frame
-	constexpr std::chrono::milliseconds jobBudget{ 25 };
+	constexpr std::chrono::milliseconds jobBudget{25};
 
 	constexpr float exitSec = 0.3f;
-	constexpr float enterSec = 0.8f;    // fade into the target scene
+	constexpr float enterSec = 0.8f; // fade into the target scene
 	constexpr float readyHoldSec = 0.6f; // last line stays readable before the fade
 
 	// log text (ascii only: the typewriter cuts by byte)
@@ -69,7 +70,7 @@ namespace
 	constexpr float statusGap = 20.f;
 
 	// placeholder spinner (until an image): a ring of squares with a rotating highlight
-	constexpr DirectX::XMFLOAT2 spinnerCenter{ 1840.f, 70.f };
+	constexpr DirectX::XMFLOAT2 spinnerCenter{1840.f, 70.f};
 	constexpr int spinnerDotCount = 8;
 	constexpr float spinnerRadius = 16.f;
 	constexpr float spinnerDotSize = 6.f;
@@ -86,10 +87,12 @@ void LoadingScene::OnEnter()
 	{
 #ifndef NDEBUG
 		context.textRenderer.Log("[Loading] target '%s' not registered, loading '%s'", targetScene.c_str(),
-			defaultTargetScene);
+		                         defaultTargetScene);
 #endif
 		targetScene = defaultTargetScene;
 	}
+
+	logoImg = TextureCache::Load(context.renderer, logoImagePath);
 
 	for (const std::string_view line : introLines)
 	{
@@ -172,13 +175,13 @@ void LoadingScene::QueueEntry(const PreloadEntry& entry)
 	AddJob({
 		.kind = LoadJobKind::MODEL, .path = prefab->modelPath, .groupIndex = modelGroup,
 		.textureGroupIndex = textureGroup
-		});
+	});
 
 	for (const std::wstring& texturePath : entry.extraTextures)
 	{
 		if (AcceptTexture(texturePath))
 		{
-			AddJob({ .kind = LoadJobKind::TEXTURE, .texturePath = texturePath, .groupIndex = textureGroup });
+			AddJob({.kind = LoadJobKind::TEXTURE, .texturePath = texturePath, .groupIndex = textureGroup});
 		}
 	}
 
@@ -200,7 +203,7 @@ void LoadingScene::QueueClips(const PreloadEntry& entry, const std::string& mode
 		desc.animDir = character.animDir;
 		for (const ClipDef& clip : character.clips)
 		{
-			desc.clips.push_back({ clip.name, clip.loop });
+			desc.clips.push_back({clip.name, clip.loop});
 		}
 	}
 
@@ -216,13 +219,13 @@ void LoadingScene::QueueClips(const PreloadEntry& entry, const std::string& mode
 			continue;
 		}
 
-		AddJob({ .kind = LoadJobKind::CLIP, .path = std::move(path), .modelPath = modelPath, .groupIndex = groupIndex });
+		AddJob({.kind = LoadJobKind::CLIP, .path = std::move(path), .modelPath = modelPath, .groupIndex = groupIndex});
 	}
 }
 
 int LoadingScene::AddGroup(std::string label)
 {
-	groups.push_back({ .label = std::move(label) });
+	groups.push_back({.label = std::move(label)});
 	return static_cast<int>(groups.size()) - 1;
 }
 
@@ -282,56 +285,56 @@ void LoadingScene::RunJob(const LoadJob& job)
 	switch (job.kind)
 	{
 	case LoadJobKind::MODEL:
-	{
-		const ModelReader& model = ModelCache::LoadModel(context.renderer, job.path);
+		{
+			const ModelReader& model = ModelCache::LoadModel(context.renderer, job.path);
 
-		// mesh textures are only known once the model is read: same path + mips as GameObject's LoadAlbedo
-		std::vector<LoadJob> textureJobs;
-		const auto queueTexture = [&](const std::wstring& path)
+			// mesh textures are only known once the model is read: same path + mips as GameObject's LoadAlbedo
+			std::vector<LoadJob> textureJobs;
+			const auto queueTexture = [&](const std::wstring& path)
 			{
 				if (AcceptTexture(path))
 				{
 					textureJobs.push_back({
 						.kind = LoadJobKind::TEXTURE, .texturePath = path, .groupIndex = job.textureGroupIndex
-						});
+					});
 				}
 			};
 
-		if (model.HasSkeleton())
-		{
-			for (const auto& mesh : model.GetSkinnedMeshes())
+			if (model.HasSkeleton())
 			{
-				queueTexture(mesh.material.albedoPath);
+				for (const auto& mesh : model.GetSkinnedMeshes())
+				{
+					queueTexture(mesh.material.albedoPath);
+				}
 			}
-		}
-		else
-		{
-			for (const auto& mesh : model.GetMeshes())
+			else
 			{
-				queueTexture(mesh.material.albedoPath);
+				for (const auto& mesh : model.GetMeshes())
+				{
+					queueTexture(mesh.material.albedoPath);
+				}
 			}
-		}
 
-		// right after this model job (still at nextJobIndex), so its texture line finishes before the next line
-		groups[job.textureGroupIndex].totalCount += static_cast<int>(textureJobs.size());
-		jobs.insert(jobs.begin() + static_cast<std::ptrdiff_t>(nextJobIndex + 1), textureJobs.begin(),
-			textureJobs.end());
-		break;
-	}
+			// right after this model job (still at nextJobIndex), so its texture line finishes before the next line
+			groups[job.textureGroupIndex].totalCount += static_cast<int>(textureJobs.size());
+			jobs.insert(jobs.begin() + static_cast<std::ptrdiff_t>(nextJobIndex + 1), textureJobs.begin(),
+			            textureJobs.end());
+			break;
+		}
 	case LoadJobKind::TEXTURE:
 		TextureCache::Load(context.renderer, job.texturePath, true);
 		break;
 	case LoadJobKind::CLIP:
-	{
-		// cache hit: the model job for this entry ran before any of its clips
-		const ModelReader& model = ModelCache::LoadModel(context.renderer, job.modelPath);
-		assert(model.HasSkeleton() && "PreloadData: character data on a model without a skeleton");
-		if (model.HasSkeleton())
 		{
-			AnimationClipCache::LoadClip(job.path, *model.GetSkeleton());
+			// cache hit: the model job for this entry ran before any of its clips
+			const ModelReader& model = ModelCache::LoadModel(context.renderer, job.modelPath);
+			assert(model.HasSkeleton() && "PreloadData: character data on a model without a skeleton");
+			if (model.HasSkeleton())
+			{
+				AnimationClipCache::LoadClip(job.path, *model.GetSkeleton());
+			}
+			break;
 		}
-		break;
-	}
 	default:
 		assert(false && "LoadingScene::RunJob: unhandled job kind");
 		break;
@@ -342,7 +345,7 @@ void LoadingScene::RunJob(const LoadJob& job)
 
 void LoadingScene::AddLine(std::string text, DirectX::XMFLOAT4 color, int groupIndex)
 {
-	lines.push_back({ .text = std::move(text), .color = color, .groupIndex = groupIndex });
+	lines.push_back({.text = std::move(text), .color = color, .groupIndex = groupIndex});
 }
 
 void LoadingScene::OpenGroup(int groupIndex)
@@ -398,8 +401,9 @@ void LoadingScene::OnDrawUI(TextRenderer& text, UIRenderer& ui)
 {
 	Scene::OnDrawUI(text, ui);
 
-	ui.DrawRect({ 0.f, 0.f }, { UIStyle::screenWidth, UIStyle::screenHeight }, UIStyle::backGround);
+	ui.DrawRect({0.f, 0.f}, {UIStyle::screenWidth, UIStyle::screenHeight}, UIStyle::backGround);
 
+	DrawLogo(ui);
 	DrawHeader(text);
 	DrawLog(text, ui);
 	DrawSpinner(ui);
@@ -421,11 +425,11 @@ void LoadingScene::DrawHeader(TextRenderer& text) const
 
 	// two sizes on one baseline
 	const float titleTop = headerBaselineY - text.GetBaselineOffset(UIStyle::headingScale);
-	text.DrawScreen(title, { headerX, titleTop }, UIStyle::text, UIStyle::headingScale);
+	text.DrawScreen(title, {headerX, titleTop}, UIStyle::text, UIStyle::headingScale);
 
 	const float subtitleX = headerX + text.Measure(title, UIStyle::headingScale).x + subtitleGap;
 	const float subtitleTop = headerBaselineY - text.GetBaselineOffset(UIStyle::smallScale);
-	text.DrawScreen("- " + std::string(phase), { subtitleX, subtitleTop }, UIStyle::text, UIStyle::smallScale);
+	text.DrawScreen("- " + std::string(phase), {subtitleX, subtitleTop}, UIStyle::text, UIStyle::smallScale);
 }
 
 void LoadingScene::DrawLog(TextRenderer& text, UIRenderer& ui) const
@@ -434,7 +438,7 @@ void LoadingScene::DrawLog(TextRenderer& text, UIRenderer& ui) const
 	const float capCenterOffset = text.GetCapCenterOffset(UIStyle::smallScale);
 
 	// cursor: end of the line being typed, or an empty prompt line below the log when waiting
-	DirectX::XMFLOAT2 cursorPos{ logX, logTopY + static_cast<float>(lines.size() - firstVisible) * logLineStep };
+	DirectX::XMFLOAT2 cursorPos{logX, logTopY + static_cast<float>(lines.size() - firstVisible) * logLineStep};
 
 	for (size_t i = firstVisible; i < lines.size(); i++)
 	{
@@ -443,13 +447,13 @@ void LoadingScene::DrawLog(TextRenderer& text, UIRenderer& ui) const
 
 		const size_t typedCount = (std::min)(static_cast<size_t>(line.typedChars), line.text.size());
 		const std::string_view shown = std::string_view(line.text).substr(0, typedCount);
-		text.DrawScreen(shown, { logX, top }, line.color, UIStyle::smallScale);
+		text.DrawScreen(shown, {logX, top}, line.color, UIStyle::smallScale);
 
 		if (!line.IsTyped())
 		{
 			if (i == typingLineIndex)
 			{
-				cursorPos = { logX + text.Measure(shown, UIStyle::smallScale).x + cursorGap, top };
+				cursorPos = {logX + text.Measure(shown, UIStyle::smallScale).x + cursorGap, top};
 			}
 			continue;
 		}
@@ -457,8 +461,8 @@ void LoadingScene::DrawLog(TextRenderer& text, UIRenderer& ui) const
 		if (line.groupIndex >= 0)
 		{
 			const float statusX = logX + text.Measure(line.text, UIStyle::smallScale).x + statusGap;
-			text.DrawScreen(GetGroupStatus(groups[line.groupIndex]), { statusX, top }, UIStyle::HUD,
-				UIStyle::smallScale);
+			text.DrawScreen(GetGroupStatus(groups[line.groupIndex]), {statusX, top}, UIStyle::HUD,
+			                UIStyle::smallScale);
 		}
 	}
 
@@ -466,7 +470,7 @@ void LoadingScene::DrawLog(TextRenderer& text, UIRenderer& ui) const
 	if (isCursorOn)
 	{
 		const float cursorTop = cursorPos.y + capCenterOffset - cursorHeight * 0.5f;
-		ui.DrawRect({ cursorPos.x, cursorTop }, { cursorWidth, cursorHeight }, UIStyle::text);
+		ui.DrawRect({cursorPos.x, cursorTop}, {cursorWidth, cursorHeight}, UIStyle::text);
 	}
 }
 
@@ -489,6 +493,20 @@ void LoadingScene::DrawSpinner(UIRenderer& ui) const
 
 		DirectX::XMFLOAT4 color = UIStyle::text;
 		color.w = (std::max)(spinnerMinAlpha, 1.f - behind / static_cast<float>(spinnerDotCount));
-		ui.DrawRect({ x, y }, { spinnerDotSize, spinnerDotSize }, color);
+		ui.DrawRect({x, y}, {spinnerDotSize, spinnerDotSize}, color);
 	}
+}
+
+void LoadingScene::DrawLogo(UIRenderer& ui) const
+{
+	if (!logoImg)
+	{
+		return;
+	}
+
+	const float imgScale = 0.5f;
+	DirectX::XMFLOAT2 imgSize = {ui.GetImageSize(logoImg).x * imgScale, ui.GetImageSize(logoImg).y * imgScale};
+	DirectX::XMFLOAT2 imgPosition = {(WIN_WIDTH - imgSize.x) * 0.5f, (WIN_HEIGHT - imgSize.y) * 0.5f};
+
+	ui.DrawImage(logoImg, imgPosition, imgSize, {1.f, 1.f, 1.f, 0.5f});
 }

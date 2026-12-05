@@ -14,9 +14,11 @@
 #include "GameContext.h"
 #include "TextRenderer.h"
 #include "EditorUI.h"
+#include "Gamepad.h"
 #include "HitDetectionSystem.h"
 #include "HUDSystem.h"
 #include "ImGuiLayer.h"
+#include "InputSettings.h"
 #include "ParticleSystem.h"
 #include "SceneManager.h"
 #include "SkeletalAnimationSystem.h"
@@ -74,6 +76,9 @@ private:
 	Camera3D cam3D;
 	SoundManager soundManager;
 	CameraShake cameraShake{ cam3D };
+
+	Gamepad gamepad;
+	InputSettings inputSettings;
 
 	GameContext gameContext;
 	SceneManager sceneManager;

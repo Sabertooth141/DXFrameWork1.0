@@ -5,6 +5,7 @@
 #include "ActionController.h"
 #include "GameContext.h"
 #include "GameObject.h"
+#include "Gamepad.h"
 #include "HealthComponent.h"
 #include "HitstopComponent.h"
 #include "HitVolumeComponent.h"
@@ -105,7 +106,7 @@ void PlayerController::Start()
 
 void PlayerController::Update(float deltaTime)
 {
-	const PlayerIntent intent = inputReader.ReadIntent(*keyboard, *mouse, *cam);
+	const PlayerIntent intent = inputReader.ReadIntent(owner->GetContext());
 
 #ifndef NDEBUG
 	debugIntent = intent;
@@ -173,6 +174,23 @@ void PlayerController::DrawDebugUI()
 	}
 
 	ImGui::SeparatorText("Input");
+	{
+		const GameContext& context = owner->GetContext();
+		const Gamepad& pad = context.gamepad;
+		ImGui::Text("device   %s", ToString(context.activeDevice));
+		ImGui::Text("pad      %s", pad.IsConnected() ? "connected" : "-");
+		if (pad.IsConnected())
+		{
+			const DirectX::GamePad::State& padState = pad.GetState();
+			ImGui::Text("LS       %+.2f %+.2f", padState.thumbSticks.leftX, padState.thumbSticks.leftY);
+			ImGui::Text("RS       %+.2f %+.2f", padState.thumbSticks.rightX, padState.thumbSticks.rightY);
+			ImGui::Text("LT RT    %.2f %.2f", padState.triggers.left, padState.triggers.right);
+			ImGui::Text("btn      %s%s%s%s%s%s",
+				padState.IsAPressed() ? "A " : "", padState.IsBPressed() ? "B " : "",
+				padState.IsXPressed() ? "X " : "", padState.IsYPressed() ? "Y " : "",
+				padState.IsLeftShoulderPressed() ? "LB " : "", padState.IsRightShoulderPressed() ? "RB " : "");
+		}
+	}
 	ImGui::Text("move     %+.2f %+.2f%s", debugIntent.moveDir.x, debugIntent.moveDir.z, debugIntent.isSprinting ? " (sprint)" : "");
 
 	ImGui::SeparatorText("Health");

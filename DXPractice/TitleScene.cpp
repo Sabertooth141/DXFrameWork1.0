@@ -16,6 +16,7 @@
 namespace
 {
 	const std::wstring logoPath = L"../../assets/ui/title.png";
+	const float imgScale = 0.5f;
 	constexpr std::string_view fallbackTitle = "PROJECT ICARUS";
 
 	// START: through the loading screen into the game
@@ -24,11 +25,11 @@ namespace
 	constexpr float startExitSec = 0.5f;
 	constexpr float loadingEnterSec = 0.25f;
 
-	constexpr std::array<std::string_view, 2> itemLabels = { "Start Simulation", "Quit" };
+	constexpr std::array<std::string_view, 2> itemLabels = {"Start Simulation", "Quit"};
 
 	// layout (1920x1080)
 	constexpr float logoCenterY = 380.f;
-	constexpr UiMenu::Layout menuLayout{ .firstCenterY = 700.f };
+	constexpr UiMenu::Layout menuLayout{.firstCenterY = 700.f};
 }
 
 void TitleScene::OnEnter()
@@ -105,11 +106,12 @@ void TitleScene::DrawLogo(TextRenderer& text, UIRenderer& ui) const
 	if (logoImage)
 	{
 		const DirectX::XMFLOAT2 size = UIRenderer::GetImageSize(logoImage);
-		ui.DrawImage(logoImage, { (UIStyle::screenWidth - size.x) * 0.5f, logoCenterY - size.y * 0.5f });
+		ui.DrawImage(logoImage, {(UIStyle::screenWidth - size.x * imgScale) * 0.5f, logoCenterY - size.y * imgScale * 0.5f},
+		             {size.x * imgScale, size.y * imgScale}, {1.f, 1.f, 1.f, 1.f});
 		return;
 	}
 
 	const float titleTop = logoCenterY - text.GetCapCenterOffset(UIStyle::headingScale);
-	text.DrawScreen(UiMenu::SpaceLetters(fallbackTitle), { UIStyle::screenWidth * 0.5f, titleTop }, UIStyle::text,
-		UIStyle::headingScale, TextAlign::Center);
+	text.DrawScreen(UiMenu::SpaceLetters(fallbackTitle), {UIStyle::screenWidth * 0.5f, titleTop}, UIStyle::text,
+	                UIStyle::headingScale, TextAlign::Center);
 }

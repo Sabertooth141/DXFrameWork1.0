@@ -1,5 +1,10 @@
 #pragma once
+#include <string>
 
+#include "InputDevice.h"
+
+struct InputSettings;
+class Gamepad;
 class SpringBoneSystem;
 class CameraShake;
 class ParticleSystem;
@@ -54,11 +59,15 @@ struct GameContext
 
 	Keyboard& keyboard;
 	Mouse& mouse;
+	Gamepad& gamepad;
+	InputSettings& inputSettings;
+
 	SoundManager& soundManager;
 	CameraShake& cameraShake;
 
 	bool wantsCursorlock = false;
 	bool isDrawingHitboxGlow = false;
+	InputDevice activeDevice = InputDevice::KEYBOARD_MOUSE;
 
 	Scene* currScene = nullptr;
 	SceneManager* sceneManager = nullptr;

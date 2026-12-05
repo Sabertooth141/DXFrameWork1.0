@@ -28,7 +28,7 @@ App::App(std::string cmdLine) : cmdLine(std::move(cmdLine)),
 	                                scriptSystem, animationSystem,
 	                                skeletalAnimationSystem, renderSystem, particleSystem, springBoneSystem, audioSystem,
 	                                cam2D, cam3D,
-	                                wnd.keyboard, wnd.mouse, soundManager, cameraShake
+	                                wnd.keyboard, wnd.mouse, gamepad, inputSettings, soundManager, cameraShake
                                 },
                                 sceneManager(gameContext)
 {
@@ -52,11 +52,16 @@ int App::Run()
 		}
 
 		const float deltaTime = std::min(timer.Mark(), maxFrameDt);
+
+		gamepad.Update();
+		gameContext.activeDevice = DetectActiveDevice(gameContext.activeDevice, wnd.keyboard, wnd.mouse, gamepad, inputSettings);
+
 		HandleInput(deltaTime);
 		Update(deltaTime);
 		Draw(deltaTime);
 
 		wnd.keyboard.EndFrame();
+		wnd.mouse.EndFrame();
 	}
 }
 
@@ -70,6 +75,7 @@ void App::Init()
 		renderSystem.ClearFloorMarks();
 	};
 
+	gamepad.Init(textRenderer);
 	soundManager.Init(textRenderer);
 
 	RegisterPrefabs();

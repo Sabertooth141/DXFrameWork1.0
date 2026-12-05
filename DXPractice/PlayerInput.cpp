@@ -2,38 +2,29 @@
 
 #include "Win.h"
 #include "Camera3D.h"
+#include "GameContext.h"
+#include "Gamepad.h"
+#include "InputSettings.h"
 #include "Keyboard.h"
 #include "Mouse.h"
 
-PlayerInputReader::PlayerInputReader()
-{
-	Bind(InputButton::ATTACK1, { .mouse = MouseButton::LEFT });
-	Bind(InputButton::ATTACK2, { .mouse = MouseButton::RIGHT });
-	Bind(InputButton::ROLL, { .key = VK_SPACE });
-	Bind(InputButton::SPRINT, { .key = VK_SHIFT });
-}
-
-void PlayerInputReader::Bind(InputButton button, const ButtonBinding& binding)
-{
-	bindings[Index(button)] = binding;
-}
-
-PlayerIntent PlayerInputReader::ReadIntent(const Keyboard& keyboard, const Mouse& mouse, const Camera3D& cam)
+PlayerIntent PlayerInputReader::ReadIntent(const GameContext& context)
 {
 	PlayerIntent intent;
-	intent.moveDir = ReadMove(keyboard, cam);
+	intent.moveDir = ReadMove(context.keyboard, context.cam3D);
 
-	std::array<bool, buttonCount> isDown{};
-	for (size_t i = 0; i < buttonCount; i++)
+	const auto& bindings = context.inputSettings.playerBindings;
+	std::array<bool, inputButtonCount> isDown{};
+	for (size_t i = 0; i < inputButtonCount; i++)
 	{
-		isDown[i] = IsDown(static_cast<InputButton>(i), keyboard, mouse);
+		isDown[i] = IsDown(bindings[i], context.keyboard, context.mouse, context.gamepad);
 	}
 
 	const auto isTriggered = [&](InputButton button)
-	{
-		const size_t i = Index(button);
-		return isDown[i] && !wasDown[i];
-	};
+		{
+			const size_t i = Index(button);
+			return isDown[i] && !wasDown[i];
+		};
 
 	intent.isSprinting = isDown[Index(InputButton::SPRINT)];
 	// same-frame tie: first match wins (roll > attack2 > attack1)
@@ -54,10 +45,8 @@ PlayerIntent PlayerInputReader::ReadIntent(const Keyboard& keyboard, const Mouse
 	return intent;
 }
 
-bool PlayerInputReader::IsDown(InputButton button, const Keyboard& keyboard, const Mouse& mouse) const
+bool PlayerInputReader::IsDown(const ButtonBinding& binding, const Keyboard& keyboard, const Mouse& mouse, const Gamepad& gamepad)
 {
-	const ButtonBinding& binding = bindings[Index(button)];
-
 	if (binding.key != 0 && keyboard.KeyIsPressed(binding.key))
 	{
 		return true;
@@ -66,15 +55,22 @@ bool PlayerInputReader::IsDown(InputButton button, const Keyboard& keyboard, con
 	switch (binding.mouse)
 	{
 	case MouseButton::LEFT:
-		return mouse.LeftPressed();
+		if (mouse.LeftPressed())
+		{
+			return true;
+		}
+		break;
 	case MouseButton::RIGHT:
-		return mouse.RightPressed();
+		if (mouse.RightPressed())
+		{
+			return true;
+		}
+		break;
 	case MouseButton::NONE:
 		break;
 	}
 
-	// TODO: controller inputs
-	return false;
+	return gamepad.IsDown(binding.pad);
 }
 
 DirectX::XMFLOAT3 PlayerInputReader::ReadMove(const Keyboard& keyboard, const Camera3D& cam) const

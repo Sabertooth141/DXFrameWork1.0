@@ -3,6 +3,10 @@
 #include <cstdint>
 #include <DirectXMath.h>
 
+#include "InputBindings.h"
+
+class Gamepad;
+struct GameContext;
 class Camera3D;
 class Mouse;
 class Keyboard;
@@ -30,28 +34,6 @@ inline const char* ToString(ActionButton button)
 	}
 }
 
-enum class InputButton : uint8_t
-{
-	ATTACK1,
-	ATTACK2,
-	ROLL,
-	SPRINT,
-	COUNT
-};
-
-enum class MouseButton : uint8_t
-{
-	NONE,
-	LEFT,
-	RIGHT
-};
-
-struct ButtonBinding
-{
-	unsigned char key = 0;
-	MouseButton mouse = MouseButton::NONE;
-};
-
 struct PlayerIntent
 {
 	DirectX::XMFLOAT3 moveDir{};
@@ -67,24 +49,13 @@ struct PlayerIntent
 class PlayerInputReader
 {
 public:
-	PlayerInputReader();
-
-	PlayerIntent ReadIntent(const Keyboard& keyboard, const Mouse& mouse, const Camera3D& cam);
-	void Bind(InputButton button, const ButtonBinding& binding);
+	PlayerIntent ReadIntent(const GameContext& context);
 
 private:
-	static constexpr size_t buttonCount = static_cast<size_t>(InputButton::COUNT);
-
-	static constexpr size_t Index(InputButton button)
-	{
-		return static_cast<size_t>(button);
-	}
-
-	bool IsDown(InputButton button, const Keyboard& keyboard, const Mouse& mouse) const;
+	static bool IsDown(const ButtonBinding& binding, const Keyboard& keyboard, const Mouse& mouse, const Gamepad& gamepad);
 	DirectX::XMFLOAT3 ReadMove(const Keyboard& keyboard, const Camera3D& cam) const;
 
-	std::array<ButtonBinding, buttonCount> bindings{};
-	std::array<bool, buttonCount> wasDown{};
+	std::array<bool, inputButtonCount> wasDown{};
 };
 
 class InputBuffer

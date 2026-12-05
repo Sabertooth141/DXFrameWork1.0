@@ -197,6 +197,7 @@
     <ClCompile Include="FlamePresets.cpp" />
     <ClCompile Include="FlameStream.cpp" />
     <ClCompile Include="FloorMarkEmitter.cpp" />
+    <ClCompile Include="Gamepad.cpp" />
     <ClCompile Include="GridFloorComponent.cpp" />
     <ClCompile Include="HitSparkComponent.cpp" />
     <ClCompile Include="HitstopComponent.cpp" />
@@ -211,7 +212,9 @@
     <ClCompile Include="HUDSystem.cpp" />
     <ClCompile Include="ImGuiLayer.cpp" />
     <ClCompile Include="IndexBuffer.cpp" />
+    <ClCompile Include="InputDevice.cpp" />
     <ClCompile Include="InputLayout.cpp" />
+    <ClCompile Include="InputSettings.cpp" />
     <ClCompile Include="Keyboard.cpp" />
     <ClCompile Include="LightCBuffer.cpp" />
     <ClCompile Include="LightComponent.cpp" />
@@ -314,6 +317,7 @@
     <ClInclude Include="FlameStream.h" />
     <ClInclude Include="FloorMarkEmitter.h" />
     <ClInclude Include="FrameData.h" />
+    <ClInclude Include="Gamepad.h" />
     <ClInclude Include="GridFloorComponent.h" />
     <ClInclude Include="GridFloorData.h" />
     <ClInclude Include="HitSparkComponent.h" />
@@ -334,6 +338,9 @@
     <ClInclude Include="DrawableBase.h" />
     <ClInclude Include="GameObject.h" />
     <ClInclude Include="ImGuiLayer.h" />
+    <ClInclude Include="InputBindings.h" />
+    <ClInclude Include="InputDevice.h" />
+    <ClInclude Include="InputSettings.h" />
     <ClInclude Include="Keyboard.h" />
     <ClInclude Include="Light.h" />
     <ClInclude Include="LightCBuffer.h" />

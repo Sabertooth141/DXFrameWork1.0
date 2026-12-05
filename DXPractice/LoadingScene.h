@@ -80,6 +80,7 @@ private:
 	void DrawHeader(TextRenderer& text) const;
 	void DrawLog(TextRenderer& text, UIRenderer& ui) const;
 	void DrawSpinner(UIRenderer& ui) const;
+	void DrawLogo(UIRenderer& ui) const;
 
 private:
 	std::vector<LoadJob> jobs;
@@ -95,6 +96,9 @@ private:
 
 	std::string targetScene;
 	float timeSec = 0.f;
+
+	ID3D11ShaderResourceView* logoImg = nullptr;
+
 
 #ifndef NDEBUG
 	float loadSec = 0.f;
