@@ -56,9 +56,14 @@ void DragonAI::Update(float deltaTime)
 	{
 		perception.ClearTarget();
 	}
+	selectorSpace.selfPos = transform->GetPosition();
+	selectorSpace.selfYaw = transform->GetRotation().y;
+	selectorSpace.arenaCenterXZ = locomotion->arenaCenterXZ;
+	selectorSpace.arenaRadius = locomotion->arenaRadius;
+	selectorSpace.bodyRadius = locomotion->bodyRadius;
 
 	attackSelector.TickCooldowns(deltaTime);
-	attackSelector.Evaluate(perception, currPhase);
+	attackSelector.Evaluate(perception, currPhase, selectorSpace, deltaTime);
 
 	CheckAnyStateTransition();
 
@@ -223,6 +228,21 @@ void DragonAI::DrawDebugUI()
 		ImGui::TextDisabled("no target");
 	}
 
+	ImGui::SeparatorText("Back-off");
+	const float smallestMinRange = attackSelector.GetSmallestMinRange();
+	if (smallestMinRange > 0.f)
+	{
+		ImGui::Text("min range %.1f m (dist %.1f)", smallestMinRange, perception.distance);
+	}
+	else
+	{
+		ImGui::TextDisabled("min range - (a usable move reaches 0 m, or none usable)");
+	}
+	ImGui::Text("too close %s (%.2f / %.2f s)", attackSelector.IsTooClose() ? "YES" : "no",
+	            attackSelector.GetTooCloseSec(), attackSelector.tooCloseHoldSec);
+	ImGui::Text("cornered  %s (back end %.1f / %.1f m)", attackSelector.IsCornered() ? "YES" : "no",
+	            attackSelector.GetBackOffEndDist(), attackSelector.GetSpaceLimit(selectorSpace));
+
 	ImGui::SeparatorText("Attacks");
 	if (ImGui::BeginTable("attacks", 3, ImGuiTableFlags_SizingFixedFit))
 	{
@@ -266,6 +286,12 @@ void DragonAI::DrawDebugUI()
 				break;
 			case AttackReject::SECTOR:
 				ImGui::TextColored(color, "sector %s", ToString(perception.sector));
+				break;
+			case AttackReject::NOT_TOO_CLOSE:
+				ImGui::TextColored(color, "not too close");
+				break;
+			case AttackReject::SPACE:
+				ImGui::TextColored(color, "space (endpoint out of arena)");
 				break;
 			}
 		}

@@ -56,6 +56,7 @@ struct AttackOption
 	float maxRange = 0.f;
 	uint8_t sectors = sectorFront;
 	uint8_t phases = phaseAll;
+	bool isBackOff = false;
 
 	float trackSpeedDeg = 0.f;
 	float recoverSec = 1.f;

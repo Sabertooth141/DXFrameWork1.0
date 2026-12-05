@@ -156,6 +156,11 @@ public:
 		return isPhaseChangePending;
 	}
 
+	const SelectorSpace& GetSelectorSpace() const
+	{
+		return selectorSpace;
+	}
+
 private:
 	void RegisterStates();
 	void BindHealthCallbacks();
@@ -217,6 +222,8 @@ private:
 	DirSector staggerDir = DirSector::FRONT;
 	DirectX::XMFLOAT3 staggerContactPoint{};
 	bool hasStaggerContact = false;
+
+	SelectorSpace selectorSpace;
 
 #ifndef NDEBUG
 	const char* staggerDropReason = nullptr;

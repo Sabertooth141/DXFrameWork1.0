@@ -193,7 +193,7 @@ bool DragonAttackState::TryChain(DragonAI& ai)
 	}
 	else
 	{
-		nextIndex = ai.GetAttackSelector().PickFollowUp(ai.GetCurrAttkIndex(), ai.GetPerception(), ai.GetCurrPhase());
+		nextIndex = ai.GetAttackSelector().PickFollowUp(ai.GetCurrAttkIndex(), ai.GetPerception(), ai.GetCurrPhase(), ai.GetSelectorSpace());
 		if (nextIndex >= 0)
 		{
 			lastDecision = ComboDecision::PICKED;

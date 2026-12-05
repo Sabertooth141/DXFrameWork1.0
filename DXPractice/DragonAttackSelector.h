@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <DirectXMath.h>
 #include <vector>
 
 struct Perception;
@@ -14,7 +15,9 @@ enum class AttackReject : uint8_t
 	PHASE, // if not in phase
 	COOLDOWN, // if under cooldown
 	RANGE, // if not in range 
-	SECTOR // in not in dir sector
+	SECTOR, // in not in dir sector
+	NOT_TOO_CLOSE, // back-off option while not too close
+	SPACE // motion endpoint outside the arena
 };
 
 inline const char* ToString(AttackReject reject)
@@ -35,6 +38,10 @@ inline const char* ToString(AttackReject reject)
 		return "range";
 	case AttackReject::SECTOR:
 		return "sector";
+	case AttackReject::NOT_TOO_CLOSE:
+		return "not too close";
+	case AttackReject::SPACE:
+		return "space";
 	}
 
 	return "?";
@@ -46,6 +53,15 @@ struct FollowUpCandidate
 	AttackReject reject = AttackReject::NONE;
 };
 
+struct SelectorSpace
+{
+	DirectX::XMFLOAT3 selfPos{};
+	float selfYaw = 0.f;
+	DirectX::XMFLOAT2 arenaCenterXZ{};
+	float arenaRadius = 0.f;
+	float bodyRadius = 0.f;
+};
+
 // evaluate once per frame per option
 class DragonAttackSelector
 {
@@ -53,10 +69,10 @@ public:
 	explicit DragonAttackSelector(const std::vector<AttackOption>& inAttackOptions);
 
 	void TickCooldowns(float deltaTime);
-	void Evaluate(const Perception& perception, int phase);
+	void Evaluate(const Perception& perception, int phase, const SelectorSpace& space, float deltaTime);
 	void StartCooldown(int index);
 
-	int PickFollowUp(int fromIndex, const Perception& perception, int phase);
+	int PickFollowUp(int fromIndex, const Perception& perception, int phase, const SelectorSpace& space);
 
 	const std::vector<FollowUpCandidate>& GetFollowUpCandidates() const
 	{
@@ -94,8 +110,49 @@ public:
 		return rejects[index];
 	}
 
+	bool IsTooClose() const
+	{
+		return isTooClose;
+	}
+
+	bool IsCornered() const
+	{
+		return isCornered;
+	}
+
+	float GetTooCloseSec() const
+	{
+		return tooCloseSec;
+	}
+
+	// < 0 = no opener counts this frame (never too close)
+	float GetSmallestMinRange() const
+	{
+		return smallestMinRange;
+	}
+
+	float GetBackOffEndDist() const
+	{
+		return backOffEndDist;
+	}
+
+	// how far from the arena center an endpoint may land
+	float GetSpaceLimit(const SelectorSpace& space) const
+	{
+		return space.arenaRadius - space.bodyRadius - spaceMargin;
+	}
+
+public:
+	float tooCloseHoldSec = 0.5f;
+	float backOffCheckDist = 5.f;
+	float spaceMargin = 1.f;
+
 private:
-	AttackReject Check(int index, const Perception& perception, int phase) const;
+	AttackReject Check(int index, const Perception& perception, int phase, const SelectorSpace& space) const;
+	void UpdateTooClose(const Perception& perception, int phase, float deltaTime);
+
+	// XZ distance from the arena center of selfPos + dirToTarget * forward * dist
+	float GetEndPointDistFromCenter(const Perception& perception, const SelectorSpace& space, float forward, float dist) const;
 
 private:
 	const std::vector<AttackOption>& attackOptions;
@@ -107,4 +164,11 @@ private:
 	std::vector<std::vector<int>> followUpIndices;
 	std::vector<FollowUpCandidate> followUpCandidates;
 	int followUpPickIndex = -1;
+
+	// back off
+	float smallestMinRange = -1.f;
+	float tooCloseSec = 0.f;
+	bool isTooClose = false;
+	bool isCornered = false;
+	float backOffEndDist = 0.f;
 };
