@@ -155,6 +155,8 @@ private:
 	// on combowindow frame
 	bool TryChain(DragonAI& ai);
 
+	void UpdateMotion(DragonAI& ai, float deltaTime);
+
 public:
 	int maxChainLength = 3;
 
@@ -268,6 +270,8 @@ public:
 	const char* clipName = "FlyAttk1";
 	float trackSpeedDeg = 60.f;
 	float strafeSpeed = 20.f;
+	float strafeAccelSec = 0.15f;
+	float strafeSlowdownSec = 0.6f;
 
 private:
 	bool isPlaying = false;

@@ -10,8 +10,6 @@ void DragonDeadState::Enter(DragonAI& ai)
 	{
 		hitVolume->SetAllHurtboxEnabled(false);
 	}
-
-	ai.GetStrafeMotion().Reset();
 }
 
 void DragonDeadState::Update(DragonAI& ai, float deltaTime)

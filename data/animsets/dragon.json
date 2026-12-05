@@ -98,6 +98,7 @@
   {"clip":"Roar","time":1.2,"event":"HitboxOn","param":"roar"},
   {"clip":"Roar","time":1.2,"event":"FloorMark","param":"roar"},
   {"clip":"Roar","time":1.5,"event":"HitboxOff","param":"roar"},
-  {"clip":"Roar","time":3.0,"event":"CameraShakeEnd"}
+  {"clip":"Roar","time":3.0,"event":"CameraShakeEnd"},
+  {"clip":"TakeOff","time":1.4,"event":"FloorMark","param":"roar"}
  ]
 }

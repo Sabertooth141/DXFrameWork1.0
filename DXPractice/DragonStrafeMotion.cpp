@@ -2,10 +2,13 @@
 
 #include <algorithm>
 
-void StrafeMotion::Begin(float inSpeed)
+void StrafeMotion::Begin(float inSpeed, float inForward, float inAccelSec, float inSlowdownSec)
 {
 	phase = Phase::ACCEL;
 	cruiseSpeed = inSpeed;
+	forward = inForward;
+	accelSec = inAccelSec;
+	slowdownSec = inSlowdownSec;
 	accelElapsed = 0.f;
 }
 
@@ -25,6 +28,7 @@ void StrafeMotion::Reset()
 {
 	phase = Phase::NONE;
 	currSpeed = 0.f;
+	forward = 1.f;
 }
 
 float StrafeMotion::Update(float deltaTime)

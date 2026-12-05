@@ -23,6 +23,25 @@ constexpr uint8_t ToPhaseBit(int phase)
 
 constexpr uint8_t phaseAll = ToPhaseBit(1) | ToPhaseBit(2);
 
+
+struct AttackMotion
+{
+	std::string startEvent;
+	std::string endEvent;
+
+	float speed = 0.f;
+	float forward = 1.f; // 1 = forward; -1 = backward
+	float accelSec = 0.15f;
+	float slowdownSec = 0.6f;
+
+	float checkDist = 0.f;
+
+	bool IsActive() const
+	{
+		return speed > 0.f && !startEvent.empty();
+	}
+};
+
 struct AttackOption
 {
 	std::string name;
@@ -42,6 +61,8 @@ struct AttackOption
 	float recoverSec = 1.f;
 	float whiffRecoverSec = 1.5f;
 	std::string hitboxGroup;
+
+	AttackMotion attackMotion;
 
 	// for combo
 	std::vector<std::string> followUps;

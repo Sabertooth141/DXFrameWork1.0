@@ -40,6 +40,8 @@ void DragonAttackState::Update(DragonAI& ai, float deltaTime)
 		isTracking = false; // lock attk dir
 	}
 
+	UpdateMotion(ai, deltaTime);
+
 	const Perception& perception = ai.GetPerception();
 	if (isTracking && perception.hasTarget)
 	{
@@ -100,7 +102,7 @@ void DragonAttackState::DrawDebugUI(const DragonAI& ai) const
 		break;
 	case ComboDecision::PICKED:
 		ImGui::Text("decision picked %s at %d/%d", selector.GetOption(selector.GetFollowUpPickIndex()).name.c_str(),
-			decisionChainCount, maxChainLength);
+		            decisionChainCount, maxChainLength);
 		break;
 	default:
 		ImGui::Text("decision ended: %s at %d/%d", ToString(lastDecision), decisionChainCount, maxChainLength);
@@ -115,14 +117,14 @@ void DragonAttackState::DrawDebugUI(const DragonAI& ai) const
 
 	if (ImGui::BeginTable("followUps", 3, ImGuiTableFlags_SizingFixedFit))
 	{
-		const ImVec4 pickColor{ 0.3f, 1.f, 0.4f, 1.f };
-		const ImVec4 rejectColor{ 0.55f, 0.55f, 0.55f, 1.f };
+		const ImVec4 pickColor{0.3f, 1.f, 0.4f, 1.f};
+		const ImVec4 rejectColor{0.55f, 0.55f, 0.55f, 1.f};
 
 		for (const FollowUpCandidate& candidate : selector.GetFollowUpCandidates())
 		{
 			const AttackOption& candidateOption = selector.GetOption(candidate.index);
 			const bool isPick = candidate.index == selector.GetFollowUpPickIndex();
-			const ImVec4 color = isPick ? pickColor : candidate.reject == AttackReject::NONE ? ImVec4{ 1.f, 1.f, 1.f, 1.f } : rejectColor;
+			const ImVec4 color = isPick ? pickColor : candidate.reject == AttackReject::NONE ? ImVec4{1.f, 1.f, 1.f, 1.f} : rejectColor;
 
 			ImGui::TableNextRow();
 			ImGui::TableNextColumn();
@@ -159,6 +161,9 @@ void DragonAttackState::StartAttack(DragonAI& ai, int attkIndex)
 	ai.SetCurrAttkIndex(attkIndex);
 
 	selector.StartCooldown(attkIndex);
+
+	// ease old motion in case chained after motion
+	ai.GetStrafeMotion().BeginSlowdown();
 
 	chainCount += 1;
 
@@ -203,7 +208,7 @@ bool DragonAttackState::TryChain(DragonAI& ai)
 	{
 #ifndef NDEBUG
 		ai.textRenderer->Log("[DragonAI] combo %s ended: %s (%d/%d)", option->name.c_str(), ToString(lastDecision),
-			chainCount, maxChainLength);
+		                     chainCount, maxChainLength);
 #endif
 		return false; // clip plays out, then RECOVER as before
 	}
@@ -219,4 +224,30 @@ bool DragonAttackState::TryChain(DragonAI& ai)
 #endif
 
 	return true;
+}
+
+void DragonAttackState::UpdateMotion(DragonAI& ai, float deltaTime)
+{
+	StrafeMotion& strafeMotion = ai.GetStrafeMotion();
+	const AttackMotion& motion = option->attackMotion;
+
+	if (motion.IsActive())
+	{
+		SkeletalAnimatorComponent& animator = ai.GetAnimator();
+		if (animator.WasMarkerFired(motion.startEvent))
+		{
+			strafeMotion.Begin(motion.speed, motion.forward, motion.accelSec, motion.slowdownSec);
+		}
+		if (!motion.endEvent.empty() && animator.WasMarkerFired(motion.endEvent))
+		{
+			strafeMotion.BeginSlowdown();
+		}
+	}
+
+	const float speed = strafeMotion.Update(deltaTime);
+	if (speed > 0.f)
+	{
+		const float yaw = ai.GetTransform().GetRotation().y;
+		ai.GetLocomotion().SetMove(strafeMotion.GetDir(yaw), speed);
+	}
 }

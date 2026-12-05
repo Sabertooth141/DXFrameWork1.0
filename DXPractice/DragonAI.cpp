@@ -202,7 +202,7 @@ void DragonAI::DrawDebugUI()
 
 		if (staggerDropReason)
 		{
-			ImGui::TextColored({ 1.f, 0.6f, 0.2f, 1.f }, "dropped  %s in %s", staggerDropReason, ToString(staggerDroppedIn));
+			ImGui::TextColored({1.f, 0.6f, 0.2f, 1.f}, "dropped  %s in %s", staggerDropReason, ToString(staggerDroppedIn));
 		}
 	}
 	else
@@ -551,9 +551,28 @@ void DragonAI::ApplyPendingTransition()
 		prevState->Exit(*this);
 	}
 
+	if (!CarriesMotion(nextStateID))
+	{
+		strafeMotion.Reset();
+	}
+
 	currStateID = nextStateID;
 	timeInState = 0.f;
 	GetState(currStateID)->Enter(*this);
+}
+
+bool DragonAI::CarriesMotion(StateID id)
+{
+	switch (id)
+	{
+	case StateID::ATTACK:
+	case StateID::RECOVER:
+	case StateID::AIR_ATTACK:
+	case StateID::AIR_RECOVER:
+		return true;
+	default:
+		return false;
+	}
 }
 
 void DragonAI::BeginPhaseChange()

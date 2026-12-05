@@ -163,6 +163,8 @@ private:
 	bool ForceStateTransition(StateID nextStateID);
 	bool CanCurrentBeInterrupted(InterruptStateKind kind) const;
 	void ApplyPendingTransition();
+	static bool CarriesMotion(StateID id);
+
 	void BeginPhaseChange();
 	DragonState* GetState(StateID id) const;
 	const GameObject* FindPlayer() const;
