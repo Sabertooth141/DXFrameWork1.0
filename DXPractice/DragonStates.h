@@ -9,6 +9,7 @@ enum class ComboDecision : uint8_t
 {
 	NONE, // no window yet in this combo
 	PICKED,
+	LINKED,
 	MAX_CHAIN,
 	PHASE_PENDING,
 	NOTHING_VALID
@@ -22,6 +23,8 @@ inline const char* ToString(ComboDecision decision)
 		return "-";
 	case ComboDecision::PICKED:
 		return "picked";
+	case ComboDecision::LINKED:
+		return "linked";
 	case ComboDecision::MAX_CHAIN:
 		return "max chain";
 	case ComboDecision::PHASE_PENDING:

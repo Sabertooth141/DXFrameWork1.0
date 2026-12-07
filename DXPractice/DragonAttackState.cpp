@@ -104,6 +104,10 @@ void DragonAttackState::DrawDebugUI(const DragonAI& ai) const
 		ImGui::Text("decision picked %s at %d/%d", selector.GetOption(selector.GetFollowUpPickIndex()).name.c_str(),
 		            decisionChainCount, maxChainLength);
 		break;
+	case ComboDecision::LINKED:
+		ImGui::Text("decision linked -> %s at %d/%d", option ? option->name.c_str() : "?", decisionChainCount,
+		            maxChainLength);
+		break;
 	default:
 		ImGui::Text("decision ended: %s at %d/%d", ToString(lastDecision), decisionChainCount, maxChainLength);
 		break;
@@ -180,6 +184,18 @@ bool DragonAttackState::TryChain(DragonAI& ai)
 	}
 
 	decisionChainCount = chainCount;
+
+	if (option->isLinkedFollowUp)
+	{
+		const int linkedIndex = ai.GetAttackSelector().GetLinkedFollowUp(ai.GetCurrAttkIndex());
+		if (linkedIndex >= 0)
+		{
+			lastDecision = ComboDecision::LINKED;
+			StartAttack(ai, linkedIndex);
+			return true;
+		}
+	}
+
 	int nextIndex = -1;
 
 	if (chainCount >= maxChainLength)

@@ -38,6 +38,21 @@ const std::vector<AttackOption>& DragonAttackData()
 			.trackSpeedDeg = 30.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.6f, .hitboxGroup = "breath"
 		});
 
+		// close, all around: Rathalos style hop + slam, the answer to a player under her
+		attkList.push_back({
+			.name = "stompRise", .action = "StompRise", .priority = 6, .cooldownSec = 10.f, .startTimeSec = 0.25f,
+			.minRange = 0.f, .maxRange = 5.f, .sectors = sectorFront | sectorLeft | sectorRight | sectorBack,
+			.trackSpeedDeg = 45.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.2f,
+			.followUps = {"stompSlam"}, .isLinkedFollowUp = true
+		});
+		// second half of stompRise (linked: always chained at the peak)
+		attkList.push_back({
+			.name = "stompSlam", .action = "StompSlam", .priority = 1, .cooldownSec = 0.f, .startTimeSec = 0.7f,
+			.minRange = 0.f, .maxRange = 99.f, .sectors = sectorFront | sectorLeft | sectorRight | sectorBack,
+			.trackSpeedDeg = 0.f, .recoverSec = 0.4f, .whiffRecoverSec = 1.0f, .hitboxGroup = "stomp",
+			.isOpener = false
+		});
+
 		// mid range
 		// dead ahead
 		attkList.push_back({

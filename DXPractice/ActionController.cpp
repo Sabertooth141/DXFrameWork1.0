@@ -94,7 +94,7 @@ bool ActionController::Play(const ActionDef& action, float minFadeSec, float sta
 		fadeSec = action.fadeInSec;
 	}
 
-	if (!animator->PlayClip(action.clip, std::max(fadeSec, minFadeSec), startSec))
+	if (!animator->PlayClip(action.clip, std::max(fadeSec, minFadeSec), startSec, action.playbackSpeed))
 	{
 		return false;
 	}

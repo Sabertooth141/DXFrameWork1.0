@@ -158,6 +158,16 @@ public:
 		return tooCloseRange;
 	}
 
+	int GetLinkedFollowUp(int fromIndex) const
+	{
+		if (fromIndex < 0 || fromIndex >= GetAttkCount() || followUpIndices[fromIndex].empty())
+		{
+			return -1;
+		}
+
+		return followUpIndices[fromIndex].front();
+	}
+
 	// selfPos + facing * forward * dist, XZ: the back-off goes along her facing, not away from the player
 	DirectX::XMFLOAT2 GetEndPointXZ(const SelectorSpace& space, float forward, float dist) const;
 

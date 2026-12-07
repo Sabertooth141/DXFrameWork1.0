@@ -139,6 +139,43 @@ void RegisterPrefabs()
 				.isFloorColliding = true,
 			},
 		});
+
+		// stomp: impact ring the size of the hit sphere + a dust puff (marker "FloorMark stomp")
+		floorMarks.AddPreset({
+			.name = "stomp",
+			.mark = {
+				.durationSec = 0.6f,
+				.color = {1.f, 0.6f, 0.2f}, // warm, not the roar's cyan
+				.radius = 6.f,
+				.type = FloorMarkType::RING,
+				.width = 0.8f,
+				.intensity = 3.f,
+			},
+			.dustCount = 32,
+			.dustSpeed = 30.f,
+			.dustUpTiltDeg = 10.f,
+			.dust = {
+				.shape = ParticleShape::DISC,
+				.speedScaleMin = 0.6f,
+				.speedScaleMax = 0.9f,
+				.sideJitter = 1.f,
+				.spawnRadius = 1.5f,
+				.lifeMinSec = 0.5f,
+				.lifeMaxSec = 1.2f,
+				.sizeStart = 0.4f,
+				.sizeEnd = 2.f,
+				.drag = 5.f,
+				.gravity = -0.2f,
+				.rotationSpeedMaxDeg = 60.f,
+				.colorStart = {0.55f, 0.55f, 0.52f, 0.35f},
+				.colorMid = {0.45f, 0.45f, 0.43f, 0.25f},
+				.colorEnd = {0.3f, 0.3f, 0.3f, 0.f},
+				.colorMidT = 0.7f,
+				.erosion = 0.9f,
+				.floorFadeHeight = 0.4f,
+				.isFloorColliding = true,
+			},
+		});
 	});
 
 	// player

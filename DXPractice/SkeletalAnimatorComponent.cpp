@@ -502,7 +502,7 @@ void SkeletalAnimatorComponent::Tick(float clipDeltaSec)
 	rootMoveLocal = {};
 	rootMoveDelta = {};
 
-	const float prevTimeSec = playback.timeInSec;
+	const float prevTimeSec = playback.timeInSec * playback.playbackSpeed;
 	AdvanceTime(playback, clipDeltaSec);
 	CollectEvents(prevTimeSec, clipDeltaSec);
 

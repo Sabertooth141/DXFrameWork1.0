@@ -68,6 +68,7 @@ struct AttackOption
 	// for combo
 	std::vector<std::string> followUps;
 	bool isOpener = true; // false = followup
+	bool isLinkedFollowUp = false;
 };
 
 const std::vector<AttackOption>& DragonAttackData();
