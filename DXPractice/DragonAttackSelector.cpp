@@ -1,7 +1,9 @@
 #include "DragonAttackSelector.h"
 
+#include <complex>
 #include <valarray>
 
+#include "DebugRenderer.h"
 #include "DragonAttackData.h"
 
 DragonAttackSelector::DragonAttackSelector(const std::vector<AttackOption>& inAttackOptions) :
@@ -30,7 +32,7 @@ void DragonAttackSelector::TickCooldowns(float deltaTime)
 {
 	for (float& cdLeft : cooldownLeft)
 	{
-		cdLeft = (std::max(cdLeft - deltaTime, 0.f));
+		cdLeft = (std::max)(cdLeft - deltaTime, 0.f);
 	}
 }
 
@@ -40,7 +42,8 @@ void DragonAttackSelector::Evaluate(const Perception& perception, int phase, con
 
 	if (perception.hasTarget)
 	{
-		backOffEndDist = GetEndPointDistFromCenter(perception, space, -1.f, backOffCheckDist);
+		backOffEndPointXZ = GetEndPointXZ(space, -1.f, backOffCheckDist);
+		backOffEndDist = GetEndPointDistFromCenter(space, -1.f, backOffCheckDist);
 	}
 	else
 	{
@@ -106,6 +109,41 @@ int DragonAttackSelector::PickFollowUp(int fromIndex, const Perception& percepti
 	return followUpPickIndex;
 }
 
+#ifndef NDEBUG
+void DragonAttackSelector::DrawDebug(DebugRenderer& debugRenderer, const Perception& perception, const SelectorSpace& space) const
+{
+	const float y = space.selfPos.y + 0.05f;
+
+	const DirectX::XMFLOAT4 gray{0.6f, 0.6f, 0.6f, 1.f};
+	const DirectX::XMFLOAT4 orange{1.f, 0.6f, 0.2f, 1.f};
+	const DirectX::XMFLOAT4 magenta{1.f, 0.2f, 0.8f, 1.f};
+	const DirectX::XMFLOAT4 green{0.2f, 1.f, 0.3f, 1.f};
+	const DirectX::XMFLOAT4 red{1.f, 0.25f, 0.2f, 1.f};
+	const DirectX::XMFLOAT4 cyan{0.3f, 0.9f, 1.f, 1.f};
+
+	// where a motion endpoint may land (arena - body radius - margin), not the visible arena edge
+	debugRenderer.DrawCircleXZ({space.arenaCenterXZ.x, y, space.arenaCenterXZ.y}, GetSpaceLimit(space), cyan, 96);
+
+	// too close ring: gray = far enough | orange = hold timer counting | magenta = too close
+	if (smallestMinRange > 0.f)
+	{
+		const DirectX::XMFLOAT4 ringColor = isTooClose ? magenta : tooCloseSec > 0.f ? orange : gray;
+		debugRenderer.DrawCircleXZ({space.selfPos.x, y, space.selfPos.z}, smallestMinRange, ringColor);
+	}
+
+	// back-off endpoint: body footprint after the slide | green = room | red = no room (cornered when also too close)
+	if (perception.hasTarget)
+	{
+		const DirectX::XMFLOAT3 from{space.selfPos.x, y, space.selfPos.z};
+		const DirectX::XMFLOAT3 endPoint{backOffEndPointXZ.x, y, backOffEndPointXZ.y};
+		const DirectX::XMFLOAT4 endColor = backOffEndDist > GetSpaceLimit(space) ? red : green;
+
+		debugRenderer.DrawLine3D(from, endPoint, endColor);
+		debugRenderer.DrawCircleXZ(endPoint, space.bodyRadius, endColor);
+	}
+}
+#endif
+
 AttackReject DragonAttackSelector::Check(int index, const Perception& perception, int phase, const SelectorSpace& space) const
 {
 	const AttackOption& option = attackOptions[index];
@@ -147,7 +185,7 @@ AttackReject DragonAttackSelector::Check(int index, const Perception& perception
 
 	const AttackMotion& motion = option.attackMotion;
 	if (motion.IsActive() && motion.checkDist > 0.f
-		&& GetEndPointDistFromCenter(perception, space, motion.forward, motion.checkDist) > GetSpaceLimit(space))
+		&& GetEndPointDistFromCenter(space, motion.forward, motion.checkDist) > GetSpaceLimit(space))
 	{
 		return AttackReject::SPACE;
 	}
@@ -190,24 +228,17 @@ void DragonAttackSelector::UpdateTooClose(const Perception& perception, int phas
 	isTooClose = tooCloseSec >= tooCloseHoldSec;
 }
 
-float DragonAttackSelector::GetEndPointDistFromCenter(const Perception& perception, const SelectorSpace& space, float forward, float dist) const
+DirectX::XMFLOAT2 DragonAttackSelector::GetEndPointXZ(const SelectorSpace& space, float forward, float dist) const
 {
-	float dirX = perception.targetPos.x - space.selfPos.x;
-	float dirZ = perception.targetPos.z - space.selfPos.z;
-	const float length = std::sqrt(dirX * dirX + dirZ * dirZ);
+	const float dirX = std::sin(space.selfYaw);
+	const float dirZ = std::cos(space.selfYaw);
+	return {space.selfPos.x + dirX * forward * dist, space.selfPos.z + dirZ * forward * dist};
+}
 
-	if (length > 1e-4f)
-	{
-		dirX /= length;
-		dirZ /= length;
-	}
-	else
-	{
-		dirX = std::sin(space.selfYaw);
-		dirZ = std::cos(space.selfYaw);
-	}
-
-	const float endX = space.selfPos.x + dirX * forward * dist - space.arenaCenterXZ.x;
-	const float endZ = space.selfPos.z + dirZ * forward * dist - space.arenaCenterXZ.y;
-	return std::sqrt(endX * endX + endZ * endZ);
+float DragonAttackSelector::GetEndPointDistFromCenter(const SelectorSpace& space, float forward, float dist) const
+{
+	const DirectX::XMFLOAT2 endPoint = GetEndPointXZ(space, forward, dist);
+	const float deltaX = endPoint.x - space.arenaCenterXZ.x;
+	const float deltaZ = endPoint.y - space.arenaCenterXZ.y;
+	return std::sqrt(deltaX * deltaX + deltaZ * deltaZ);
 }

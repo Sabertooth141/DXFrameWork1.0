@@ -32,6 +32,7 @@ void DragonAI::Start()
 	}
 
 	hitVolume = owner->GetComponent<HitVolumeComponent>();
+	animator->SetTimeScale(1.f);
 
 #ifndef NDEBUG
 	ValidateActionData();
@@ -321,6 +322,8 @@ void DragonAI::DrawDebugUI()
 void DragonAI::DrawDebugGizmos(DebugRenderer& debugRenderer) const
 {
 	perception.DrawDebug(debugRenderer, transform->GetPosition(), transform->GetRotation().y);
+
+	attackSelector.DrawDebug(debugRenderer, perception, selectorSpace);
 
 	if (const DragonState* state = GetState(currStateID))
 	{

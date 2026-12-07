@@ -47,9 +47,8 @@ const std::vector<AttackOption>& DragonAttackData()
 		});
 
 		// back-off: player hugging the front, nothing else usable at this distance
-		// slides ~4.6 m back during the Attk1 windup, then breathes
 		attkList.push_back({
-			.name = "backStepBreath", .action = "Attk1", .priority = 10, .cooldownSec = 10.f,
+			.name = "backStepBreath", .action = "Attk1", .priority = 10, .cooldownSec = 3.f,
 			.minRange = 0.f, .maxRange = 8.f, .sectors = sectorFront | sectorLeft | sectorRight, .isBackOff = true,
 			.trackSpeedDeg = 60.f, .recoverSec = 0.3f, .whiffRecoverSec = 0.6f, .hitboxGroup = "breath",
 			.attackMotion = {

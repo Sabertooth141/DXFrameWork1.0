@@ -190,7 +190,7 @@ private:
 	StrafeMotion strafeMotion;
 	DragonAttackSelector attackSelector{DragonAttackData()};
 	int currPhase = 1;
-	float phase2TimeScale = 1.1f;
+	float phase2TimeScale = 1.5f;
 	float phase2RecoverScale = 0.75f;
 	float normalRecoverScale = 1.f;
 	float currRecoverScale = 1.f;

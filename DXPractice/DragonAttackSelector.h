@@ -3,6 +3,7 @@
 #include <DirectXMath.h>
 #include <vector>
 
+class DebugRenderer;
 struct Perception;
 struct AttackOption;
 
@@ -74,6 +75,10 @@ public:
 
 	int PickFollowUp(int fromIndex, const Perception& perception, int phase, const SelectorSpace& space);
 
+#ifndef NDEBUG
+	void DrawDebug(DebugRenderer& debugRenderer, const Perception& perception, const SelectorSpace& space) const;
+#endif
+
 	const std::vector<FollowUpCandidate>& GetFollowUpCandidates() const
 	{
 		return followUpCandidates;
@@ -142,6 +147,9 @@ public:
 		return space.arenaRadius - space.bodyRadius - spaceMargin;
 	}
 
+	// selfPos + facing * forward * dist, XZ: the back-off goes along her facing, not away from the player
+	DirectX::XMFLOAT2 GetEndPointXZ(const SelectorSpace& space, float forward, float dist) const;
+
 public:
 	float tooCloseHoldSec = 0.5f;
 	float backOffCheckDist = 5.f;
@@ -151,8 +159,8 @@ private:
 	AttackReject Check(int index, const Perception& perception, int phase, const SelectorSpace& space) const;
 	void UpdateTooClose(const Perception& perception, int phase, float deltaTime);
 
-	// XZ distance from the arena center of selfPos + dirToTarget * forward * dist
-	float GetEndPointDistFromCenter(const Perception& perception, const SelectorSpace& space, float forward, float dist) const;
+	// XZ distance from the arena center of that endpoint
+	float GetEndPointDistFromCenter(const SelectorSpace& space, float forward, float dist) const;
 
 private:
 	const std::vector<AttackOption>& attackOptions;
@@ -171,4 +179,5 @@ private:
 	bool isTooClose = false;
 	bool isCornered = false;
 	float backOffEndDist = 0.f;
+	DirectX::XMFLOAT2 backOffEndPointXZ{};
 };
