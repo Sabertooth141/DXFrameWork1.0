@@ -48,10 +48,24 @@ public:
 	float aggroRadius = 15.f;
 };
 
+struct TurnClipSet
+{
+	const char* left90 = "Turn90L";
+	const char* right90 = "Turn90R";
+	const char* turn180 = "Turn180";
+};
+
+enum class TurnTarget : uint8_t
+{
+	PLAYER,
+	POINT
+};
 
 class DragonTurnState : public DragonState
 {
 public:
+	explicit DragonTurnState(TurnClipSet inClips = {}, TurnTarget inTarget = TurnTarget::PLAYER,
+	                         StateID inNextStateID = StateID::COUNT);
 	void Enter(DragonAI& ai) override;
 	void Update(DragonAI& ai, float deltaTime) override;
 
@@ -61,6 +75,12 @@ public:
 
 private:
 	StateID GetNextState(const DragonAI& ai) const;
+
+	// angle to the target now: picks the clip
+	float GetCurrAngleDeg(const DragonAI& ai) const;
+	// angle the turn should end at: the warp target
+	float GetDesiredAngleDeg(const DragonAI& ai, float leadSec) const;
+
 	float PredictAngleDeg(const DragonAI& ai, float leadSec) const;
 
 public:
@@ -71,6 +91,10 @@ public:
 	float maxWarpScale = 1.5f;
 
 private:
+	TurnClipSet clips;
+	TurnTarget target;
+	StateID nextStateID;
+
 	bool isTurning = false;
 	float finalWarpScale = 1.f;
 	float targetYaw = 0.f;
@@ -328,7 +352,7 @@ public:
 	float flyBackSpeed = 2.5f; // FlyB playback, on top of the phase time scale
 
 	float riseSec = 0.18f; // real seconds of the fade into FlyB
-	float hangSec = 0.8f;  // FlyB at full weight before the handover
+	float hangSec = 0.8f; // FlyB at full weight before the handover
 
 	float accelSec = 0.6f;
 	float slowdownSec = 0.8f; // starts at the handover, carried into the breath

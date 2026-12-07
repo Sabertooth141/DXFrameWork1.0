@@ -161,6 +161,16 @@ public:
 		return selectorSpace;
 	}
 
+	DirectX::XMFLOAT2 GetTurnTargetPointXZ() const
+	{
+		return turnTargetPointXZ;
+	}
+
+	void SetTargetPointXZ(DirectX::XMFLOAT2 point)
+	{
+		turnTargetPointXZ = point;
+	}
+
 private:
 	void RegisterStates();
 	void BindHealthCallbacks();
@@ -176,6 +186,13 @@ private:
 
 private:
 	static constexpr auto noState = StateID::COUNT;
+
+	SkeletalAnimatorComponent* animator = nullptr;
+	TransformComponent* transform = nullptr;
+	HealthComponent* health = nullptr;
+	LocomotionComponent* locomotion = nullptr;
+	HitVolumeComponent* hitVolume = nullptr;
+	ActionController* actionController = nullptr;
 
 	std::array<std::unique_ptr<DragonState>, ToIndex(StateID::COUNT)> states;
 
@@ -195,16 +212,12 @@ private:
 	float normalRecoverScale = 1.f;
 	float currRecoverScale = 1.f;
 
+	// turn
+	DirectX::XMFLOAT2 turnTargetPointXZ{};
+
 	// attack
 	int currAttkIndex = -1;
 	bool hasAttackHit = false;
-
-	SkeletalAnimatorComponent* animator = nullptr;
-	TransformComponent* transform = nullptr;
-	HealthComponent* health = nullptr;
-	LocomotionComponent* locomotion = nullptr;
-	HitVolumeComponent* hitVolume = nullptr;
-	ActionController* actionController = nullptr;
 
 	// flags by health callbacks
 	bool isDeathPending = false;

@@ -14,9 +14,14 @@ namespace
 	constexpr float turn90RDeg = 90.f;
 	constexpr float turn180Deg = 180.f; // turn right to 180
 
-	auto clipName90L = "Turn90L";
-	auto clipName90R = "Turn90R";
-	auto clipName180 = "Turn180";
+	float AngleToPointDeg(const DragonAI& ai, float pointX, float pointZ)
+	{
+		const DirectX::XMFLOAT3 pos = ai.GetTransform().GetPosition();
+		const float yaw = ai.GetTransform().GetRotation().y;
+		const float toPointYaw = atan2f(pointX - pos.x, pointZ - pos.z);
+
+		return DirectX::XMConvertToDegrees(remainderf(toPointYaw - yaw, DirectX::XM_2PI));
+	}
 
 	float ToClipDirection(float predictedDeg, float currDeg, float clipDeg)
 	{
@@ -41,15 +46,25 @@ namespace
 	}
 }
 
+DragonTurnState::DragonTurnState(TurnClipSet inClips, TurnTarget inTarget, StateID inNextStateID) :
+	clips(inClips), target(inTarget), nextStateID(inNextStateID)
+{
+}
+
 void DragonTurnState::Enter(DragonAI& ai)
 {
 	isTurning = false;
-
 	const Perception& perception = ai.GetPerception();
+
+	if (target == TurnTarget::PLAYER && !perception.hasTarget)
+	{
+		return;
+	}
+
 	const float angleDeg = perception.angleDeg;
 	const float absAngleDeg = fabsf(angleDeg);
 
-	if (!perception.hasTarget || absAngleDeg < minTurnDeg)
+	if (absAngleDeg < minTurnDeg)
 	{
 		return;
 	}
@@ -61,18 +76,18 @@ void DragonTurnState::Enter(DragonAI& ai)
 		const bool isLeft = angleDeg < 0.f;
 		if (isLeft)
 		{
-			clipName = clipName90L;
+			clipName = clips.left90;
 			clipDeg = turn90LDeg;
 		}
 		else
 		{
-			clipName = clipName90R;
+			clipName = clips.right90;
 			clipDeg = turn90RDeg;
 		}
 	}
 	else
 	{
-		clipName = clipName180;
+		clipName = clips.turn180;
 		clipDeg = turn180Deg;
 	}
 
@@ -118,6 +133,11 @@ void DragonTurnState::DrawDebug(const DragonAI& ai, DebugRenderer& debugRenderer
 
 StateID DragonTurnState::GetNextState(const DragonAI& ai) const
 {
+	if (nextStateID != StateID::COUNT)
+	{
+		return nextStateID;
+	}
+
 	if (ai.IsInCombat())
 	{
 		if (ai.IsEnraging())
@@ -131,15 +151,32 @@ StateID DragonTurnState::GetNextState(const DragonAI& ai) const
 	return StateID::ROAR;
 }
 
+float DragonTurnState::GetCurrAngleDeg(const DragonAI& ai) const
+{
+	if (target == TurnTarget::POINT)
+	{
+		const DirectX::XMFLOAT2 point = ai.GetTurnTargetPointXZ();
+		return AngleToPointDeg(ai, point.x, point.y);
+	}
+
+	return ai.GetPerception().angleDeg;
+}
+
+float DragonTurnState::GetDesiredAngleDeg(const DragonAI& ai, float leadSec) const
+{
+	if (target == TurnTarget::POINT)
+	{
+		return GetCurrAngleDeg(ai);
+	}
+
+	return PredictAngleDeg(ai, leadSec);
+}
+
 float DragonTurnState::PredictAngleDeg(const DragonAI& ai, float leadSec) const
 {
 	const Perception& perception = ai.GetPerception();
-	const DirectX::XMFLOAT3 pos = ai.GetTransform().GetPosition();
-	const float yaw = ai.GetTransform().GetRotation().y;
-
 	const float predictedX = perception.targetPos.x + perception.targetVel.x * leadSec;
 	const float predictedZ = perception.targetPos.z + perception.targetVel.z * leadSec;
-	const float toPredictedYaw = atan2f(predictedX - pos.x, predictedZ - pos.z);
 
-	return DirectX::XMConvertToDegrees(remainderf(toPredictedYaw - yaw, DirectX::XM_2PI));
+	return AngleToPointDeg(ai, predictedX, predictedZ);
 }
