@@ -502,9 +502,13 @@ void SkeletalAnimatorComponent::Tick(float clipDeltaSec)
 	rootMoveLocal = {};
 	rootMoveDelta = {};
 
-	const float prevTimeSec = playback.timeInSec * playback.playbackSpeed;
-	AdvanceTime(playback, clipDeltaSec);
-	CollectEvents(prevTimeSec, clipDeltaSec);
+	// per-clip speed scales the step, not the time: timeInSec is already clip time (where events live)
+	// the fade keeps the unscaled step
+	const float playDeltaSec = clipDeltaSec * playback.playbackSpeed;
+
+	const float prevTimeSec = playback.timeInSec;
+	AdvanceTime(playback, playDeltaSec);
+	CollectEvents(prevTimeSec, playDeltaSec);
 
 	if (fade.isActive)
 	{

@@ -71,13 +71,14 @@
   {"from":"TakeOff","to":"FlyB","sec":0.3},
   {"from":"FlyB","to":"FlyAttk1","sec":0.3},
   {"from":"FlyB","to":"Attk1","sec":0.17},
-  {"from":"StompRise","to":"StompLand","sec":0.05}
+  {"from":"StompRise","to":"StompLand","sec":0.2},
+  {"from":"*","to":"StompRise","sec":0.5}
  ],
  "events": [
   {"clip":"Attk1","time":1.05,"event":"TrackEnd"},
+  {"clip":"Attk1","time":1.05,"event":"TrackEnd"},
   {"clip":"Attk1","time":1.17,"event":"BreathStart","param":"breathLine"},
   {"clip":"Attk1","time":1.8,"event":"BreathStop"},
-  {"clip":"Attk1","time":1.05,"event":"TrackEnd"},
   {"clip":"Attk2","time":1.13,"event":"HitboxOn","param":"tail"},
   {"clip":"Attk2","time":1.53,"event":"HitboxOff","param":"tail"},
   {"clip":"Attk2","time":3.0,"event":"ComboWindow"},
@@ -104,12 +105,12 @@
   {"clip":"Roar","time":1.2,"event":"FloorMark","param":"roar"},
   {"clip":"Roar","time":1.5,"event":"HitboxOff","param":"roar"},
   {"clip":"Roar","time":3.0,"event":"CameraShakeEnd"},
-  {"clip":"TakeOff","time":1.4,"event":"FloorMark","param":"roar"},
-  {"clip":"StompRise","time":1.55,"event":"TrackEnd"},
-  {"clip":"StompRise","time":1.97,"event":"ComboWindow"},
   {"clip":"StompLand","time":1.15,"event":"HitboxOn","param":"stomp"},
   {"clip":"StompLand","time":1.17,"event":"CameraShake","param":"heavy"},
   {"clip":"StompLand","time":1.17,"event":"FloorMark","param":"stomp"},
-  {"clip":"StompLand","time":1.30,"event":"HitboxOff","param":"stomp"}
+  {"clip":"StompLand","time":1.3,"event":"HitboxOff","param":"stomp"},
+  {"clip":"StompRise","time":0.5,"event":"TrackEnd"},
+  {"clip":"StompRise","time":0.7,"event":"ComboWindow"},
+  {"clip":"TakeOff","time":1.4,"event":"FloorMark","param":"roar"}
  ]
 }
