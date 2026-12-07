@@ -51,6 +51,8 @@ struct ClipPlayback
 	const std::vector<AnimationEvent>* events = nullptr;
 	std::vector<KeyCursor> cursors;
 	float timeInSec = 0.f;
+	float playbackSpeed = 1.f;
+
 	bool isLoop = true;
 	bool isFinished = false;
 	bool isFreshStart = false;
@@ -113,7 +115,7 @@ public:
 	}
 
 	// resolve fadesec if fadesec = -1
-	bool PlayClip(const std::string& name, float fadeSec = -1.f, float startTimeSec = 0.f);
+	bool PlayClip(const std::string& name, float fadeSec = -1.f, float startTimeSec = 0.f, float playbackSpeed = 1.f);
 	// fade table lookup
 	float ResolveFadeSec(const std::string& toClipName) const;
 

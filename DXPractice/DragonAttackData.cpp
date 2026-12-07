@@ -10,7 +10,7 @@ const std::vector<AttackOption>& DragonAttackData()
 		// back whole sector
 		attkList.push_back({
 			.name = "tailSwipe", .action = "Attk2", .priority = 5, .cooldownSec = 8.f,
-			.minRange = 3.f, .maxRange = 8.f, .sectors = sectorBack,
+			.minRange = 0.f, .maxRange = 8.f, .sectors = sectorBack,
 			.trackSpeedDeg = 0.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.5f, .hitboxGroup = "tail", .followUps = {"headBladeTailFollow"}
 		});
 
@@ -26,7 +26,7 @@ const std::vector<AttackOption>& DragonAttackData()
 		// front && left whole sector
 		attkList.push_back({
 			.name = "headBlade", .action = "Attk3", .priority = 3, .cooldownSec = 6.f,
-			.minRange = 3.f, .maxRange = 7.f, .sectors = sectorFront | sectorLeft,
+			.minRange = 0.f, .maxRange = 7.f, .sectors = sectorFront | sectorLeft,
 			.trackSpeedDeg = 90.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.5f, .hitboxGroup = "headBlade", .followUps = {"wingSlamFollow"}
 		});
 

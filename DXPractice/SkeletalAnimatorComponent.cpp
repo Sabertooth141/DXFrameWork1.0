@@ -209,7 +209,7 @@ void SkeletalAnimatorComponent::AddClip(std::shared_ptr<const AnimationClip> inC
 	clipEntries[name] = {std::move(inClip), inLoop};
 }
 
-bool SkeletalAnimatorComponent::PlayClip(const std::string& name, float fadeSec, float startTimeSec)
+bool SkeletalAnimatorComponent::PlayClip(const std::string& name, float fadeSec, float startTimeSec, float playbackSpeed)
 {
 	auto it = clipEntries.find(name);
 	if (it == clipEntries.end())
@@ -246,6 +246,7 @@ bool SkeletalAnimatorComponent::PlayClip(const std::string& name, float fadeSec,
 
 	StartFade(fadeSec);
 	StartPlayback(it->second, startTimeSec);
+	playback.playbackSpeed = playbackSpeed;
 	return true;
 }
 
