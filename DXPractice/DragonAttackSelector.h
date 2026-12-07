@@ -147,13 +147,26 @@ public:
 		return space.arenaRadius - space.bodyRadius - spaceMargin;
 	}
 
+	bool IsBackOffPending() const
+	{
+		return isBackOffPending;
+	}
+
+	// distance the too close check used this frame (smallest minRange, or the empty sector fallback)
+	float GetTooCloseRange() const
+	{
+		return tooCloseRange;
+	}
+
 	// selfPos + facing * forward * dist, XZ: the back-off goes along her facing, not away from the player
 	DirectX::XMFLOAT2 GetEndPointXZ(const SelectorSpace& space, float forward, float dist) const;
 
 public:
 	float tooCloseHoldSec = 0.5f;
-	float backOffCheckDist = 5.f;
+	float backOffCheckDist = 14.f;
 	float spaceMargin = 1.f;
+
+	float emptySectorTooCloseRange = 5.f; // no usable move in this sector: too close inside this
 
 private:
 	AttackReject Check(int index, const Perception& perception, int phase, const SelectorSpace& space) const;
@@ -174,6 +187,8 @@ private:
 	int followUpPickIndex = -1;
 
 	// back off
+	float tooCloseRange = 0.f;
+	bool isBackOffPending = false;
 	float smallestMinRange = -1.f;
 	float tooCloseSec = 0.f;
 	bool isTooClose = false;

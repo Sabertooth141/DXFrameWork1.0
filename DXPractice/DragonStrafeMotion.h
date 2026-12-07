@@ -12,7 +12,7 @@ struct StrafeMotion
 		SLOWDOWN
 	};
 
-	void Begin(float inSpeed, float inForward, float inAccelSec, float inSlowdownSec); 
+	void Begin(float inSpeed, float inForward, float inYaw, float inAccelSec, float inSlowdownSec); 
 	void BeginSlowdown();
 	void Reset();
 	float Update(float deltaTime); 
@@ -30,14 +30,15 @@ struct StrafeMotion
 	float GetSlowdownLeft() const;
 
 	// sign is captured at Begin so a carried slowdown never reads another attk's option
-	DirectX::XMFLOAT3 GetDir(float yaw) const
+	DirectX::XMFLOAT3 GetDir() const
 	{
-		return { sinf(yaw) * forward, 0.f, cosf(yaw) * forward };
+		return { dirX, 0.f, dirZ };
 	}
 
 private:
 	Phase phase = Phase::NONE;
-	float forward = 1.f;
+	float dirX = 0.f;
+	float dirZ = 1.f;
 	float accelSec = 0.15f;
 	float slowdownSec = 0.6f;
 	float cruiseSpeed = 0.f;

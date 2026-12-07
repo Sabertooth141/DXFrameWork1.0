@@ -18,8 +18,7 @@ void DragonAirRecoverState::Update(DragonAI& ai, float deltaTime)
 	const float currStrafeSpeed = ai.GetStrafeMotion().Update(deltaTime);
 	if (currStrafeSpeed > 0.f)
 	{
-		const float yaw = ai.GetTransform().GetRotation().y;
-		ai.GetLocomotion().SetMove(ai.GetStrafeMotion().GetDir(yaw), currStrafeSpeed);
+		ai.GetLocomotion().SetMove(ai.GetStrafeMotion().GetDir(), currStrafeSpeed);
 	}
 
 	if (ai.GetTimeInState() >= waitSec)

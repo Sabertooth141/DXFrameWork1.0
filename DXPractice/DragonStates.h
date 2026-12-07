@@ -307,3 +307,34 @@ public:
 private:
 	bool isPlaying = false;
 };
+
+// back-off: FlyB played fast (its baked altitude is the hop), slides back along her facing, hands over to ATTACK
+// rise = fade into FlyB | hang = FlyB at full weight | fall = FlyB -> Attk1 fade (dragon.json)
+// the backward momentum keeps going through the landing and eases out during the breath
+class DragonBackHopState : public DragonState
+{
+public:
+	void Enter(DragonAI& ai) override;
+	void Update(DragonAI& ai, float deltaTime) override;
+	void Exit(DragonAI& ai) override;
+
+	bool CanBeInterrupted(InterruptStateKind kind) const override
+	{
+		return false;
+	}
+
+public:
+	const char* clipName = "FlyB";
+	float flyBackSpeed = 2.5f; // FlyB playback, on top of the phase time scale
+
+	float riseSec = 0.18f; // real seconds of the fade into FlyB
+	float hangSec = 0.8f;  // FlyB at full weight before the handover
+
+	float accelSec = 0.6f;
+	float slowdownSec = 0.8f; // starts at the handover, carried into the breath
+	float turnRate = 90.f; // deg/s toward the player while airborne
+
+private:
+	float baseTimeScale = 1.f;
+	float airSec = 1.f;
+};

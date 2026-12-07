@@ -23,8 +23,8 @@ void DragonIdleState::Update(DragonAI& ai, float deltaTime)
 		return;
 	}
 
-	// too far on the side to track - go to turn
-	if (perception.sector != DirSector::FRONT)
+	// too far on the side to track - go to turn (unless a back-off is about to fire from here)
+	if (perception.sector != DirSector::FRONT && !ai.GetAttackSelector().IsBackOffPending())
 	{
 		ai.RequestStateTransition(StateID::TURN);
 		return;

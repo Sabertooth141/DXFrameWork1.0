@@ -74,6 +74,20 @@ void DragonAttackSelector::Evaluate(const Perception& perception, int phase, con
 			bestAttkIndex = i;
 		}
 	}
+
+	// a back-off that only waits for the too close hold: Idle / Approach must not turn away from it
+	isBackOffPending = false;
+	if (tooCloseSec > 0.f && !isTooClose)
+	{
+		for (int i = 0; i < GetAttkCount(); i++)
+		{
+			if (attackOptions[i].isBackOff && rejects[i] == AttackReject::NOT_TOO_CLOSE)
+			{
+				isBackOffPending = true;
+				break;
+			}
+		}
+	}
 }
 
 void DragonAttackSelector::StartCooldown(int index)
@@ -124,11 +138,10 @@ void DragonAttackSelector::DrawDebug(DebugRenderer& debugRenderer, const Percept
 	// where a motion endpoint may land (arena - body radius - margin), not the visible arena edge
 	debugRenderer.DrawCircleXZ({space.arenaCenterXZ.x, y, space.arenaCenterXZ.y}, GetSpaceLimit(space), cyan, 96);
 
-	// too close ring: gray = far enough | orange = hold timer counting | magenta = too close
-	if (smallestMinRange > 0.f)
+	if (tooCloseRange > 0.f)
 	{
 		const DirectX::XMFLOAT4 ringColor = isTooClose ? magenta : tooCloseSec > 0.f ? orange : gray;
-		debugRenderer.DrawCircleXZ({space.selfPos.x, y, space.selfPos.z}, smallestMinRange, ringColor);
+		debugRenderer.DrawCircleXZ({ space.selfPos.x, y, space.selfPos.z }, tooCloseRange, ringColor);
 	}
 
 	// back-off endpoint: body footprint after the slide | green = room | red = no room (cornered when also too close)
@@ -173,14 +186,14 @@ AttackReject DragonAttackSelector::Check(int index, const Perception& perception
 		return AttackReject::SECTOR;
 	}
 
-	if ((option.sectors & ToSectorBit(perception.sector)) == 0)
-	{
-		return AttackReject::SECTOR;
-	}
-
 	if (option.isBackOff && !isTooClose)
 	{
 		return AttackReject::NOT_TOO_CLOSE;
+	}
+
+	if (option.isBackOff && backOffEndDist > GetSpaceLimit(space))
+	{
+		return AttackReject::SPACE;
 	}
 
 	const AttackMotion& motion = option.attackMotion;
@@ -214,7 +227,9 @@ void DragonAttackSelector::UpdateTooClose(const Perception& perception, int phas
 		}
 	}
 
-	const bool isRawTooClose = smallestMinRange > 0.f && perception.distance < smallestMinRange;
+	// no usable move in this sector at all: nothing to do here but leave, so use a flat range
+	tooCloseRange = smallestMinRange >= 0.f ? smallestMinRange : emptySectorTooCloseRange;
+	const bool isRawTooClose = perception.hasTarget && tooCloseRange > 0.f && perception.distance < tooCloseRange;
 
 	if (isRawTooClose)
 	{

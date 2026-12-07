@@ -31,7 +31,7 @@ void DragonAirAttackState::Update(DragonAI& ai, float deltaTime)
 	StrafeMotion& strafe = ai.GetStrafeMotion();
 	if (animator.WasMarkerFired(strafeStartEvent))
 	{
-		strafe.Begin(strafeSpeed, 1.f, strafeAccelSec, strafeSlowdownSec);
+		strafe.Begin(strafeSpeed, 1.f, ai.GetTransform().GetRotation().y, strafeAccelSec, strafeSlowdownSec);
 	}
 	if (animator.WasMarkerFired(strafeEndEvent))
 	{
@@ -41,8 +41,7 @@ void DragonAirAttackState::Update(DragonAI& ai, float deltaTime)
 	const float currStrafeSpeed = strafe.Update(deltaTime);
 	if (currStrafeSpeed > 0.f)
 	{
-		const float yaw = ai.GetTransform().GetRotation().y;
-		ai.GetLocomotion().SetMove(strafe.GetDir(yaw), currStrafeSpeed);
+		ai.GetLocomotion().SetMove(strafe.GetDir(), currStrafeSpeed);
 	}
 
 	const Perception& perception = ai.GetPerception();

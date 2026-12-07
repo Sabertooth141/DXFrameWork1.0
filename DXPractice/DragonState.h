@@ -8,6 +8,7 @@
 	X(APPROACH)					\
 	X(REPOSITION)				\
 	X(ATTACK)					\
+	X(BACK_HOP)					\
 	X(RECOVER)					\
 	X(HIT_REACT)				\
 	X(TAKE_OFF)					\

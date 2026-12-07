@@ -48,14 +48,9 @@ const std::vector<AttackOption>& DragonAttackData()
 
 		// back-off: player hugging the front, nothing else usable at this distance
 		attkList.push_back({
-			.name = "backStepBreath", .action = "Attk1", .priority = 10, .cooldownSec = 3.f,
+			.name = "backStepBreath", .action = "Attk1", .priority = 10, .cooldownSec = 3.f, .startTimeSec = 0.6f,
 			.minRange = 0.f, .maxRange = 8.f, .sectors = sectorFront | sectorLeft | sectorRight, .isBackOff = true,
-			.trackSpeedDeg = 60.f, .recoverSec = 0.3f, .whiffRecoverSec = 0.6f, .hitboxGroup = "breath",
-			.attackMotion = {
-				.startEvent = "BackStepStart", .endEvent = "BackStepEnd",
-				.speed = 20.5f, .forward = -1.f, .accelSec = 0.15f, .slowdownSec = 0.5f,
-				.checkDist = 5.f
-			}
+			.trackSpeedDeg = 60.f, .recoverSec = 0.3f, .whiffRecoverSec = 0.6f, .hitboxGroup = "breath"
 		});
 
 		// follow-ups: only reachable from a ComboWindow -----------------------------------------

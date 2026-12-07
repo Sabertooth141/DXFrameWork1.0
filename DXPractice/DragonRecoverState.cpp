@@ -37,8 +37,7 @@ void DragonRecoverState::Update(DragonAI& ai, float deltaTime)
 
 	if (speed > 0.f)
 	{
-		const float yaw = ai.GetTransform().GetRotation().y;
-		ai.GetLocomotion().SetMove(motion.GetDir(yaw), speed);
+		ai.GetLocomotion().SetMove(motion.GetDir(), speed);
 	}
 
 	if (ai.GetTimeInState() >= waitSec)

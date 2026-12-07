@@ -137,7 +137,9 @@ bool DragonAI::RequestAttack(int attkIndex)
 		return false;
 	}
 
-	if (!RequestStateTransition(StateID::ATTACK))
+	// back off first
+	const StateID targetStateID = attackSelector.GetOption(attkIndex).isBackOff ? StateID::BACK_HOP : StateID::ATTACK;
+	if (!RequestStateTransition(targetStateID))
 	{
 		return false;
 	}
@@ -230,17 +232,17 @@ void DragonAI::DrawDebugUI()
 	}
 
 	ImGui::SeparatorText("Back-off");
-	const float smallestMinRange = attackSelector.GetSmallestMinRange();
-	if (smallestMinRange > 0.f)
+	const float tooCloseRange = attackSelector.GetTooCloseRange();
+	if (tooCloseRange > 0.f)
 	{
-		ImGui::Text("min range %.1f m (dist %.1f)", smallestMinRange, perception.distance);
+		ImGui::Text("too close range %.1f m (dist %.1f)%s", tooCloseRange, perception.distance,
+		            attackSelector.GetSmallestMinRange() < 0.f ? " [empty sector]" : "");
 	}
 	else
 	{
-		ImGui::TextDisabled("min range - (a usable move reaches 0 m, or none usable)");
+		ImGui::TextDisabled("too close range - (a usable move reaches 0 m)");
 	}
-	ImGui::Text("too close %s (%.2f / %.2f s)", attackSelector.IsTooClose() ? "YES" : "no",
-	            attackSelector.GetTooCloseSec(), attackSelector.tooCloseHoldSec);
+	ImGui::Text("back-off pending %s", attackSelector.IsBackOffPending() ? "YES (turn held)" : "-");
 	ImGui::Text("cornered  %s (back end %.1f / %.1f m)", attackSelector.IsCornered() ? "YES" : "no",
 	            attackSelector.GetBackOffEndDist(), attackSelector.GetSpaceLimit(selectorSpace));
 
@@ -435,6 +437,7 @@ void DragonAI::RegisterStates()
 	states[ToIndex(StateID::AIR_RECOVER)] = std::make_unique<DragonAirRecoverState>();
 	states[ToIndex(StateID::DEAD)] = std::make_unique<DragonDeadState>();
 	states[ToIndex(StateID::HIT_REACT)] = std::make_unique<DragonHitReactState>();
+	states[ToIndex(StateID::BACK_HOP)] = std::make_unique<DragonBackHopState>();
 }
 
 void DragonAI::BindHealthCallbacks()
@@ -596,6 +599,7 @@ bool DragonAI::CarriesMotion(StateID id)
 	{
 	case StateID::ATTACK:
 	case StateID::RECOVER:
+	case StateID::BACK_HOP:
 	case StateID::AIR_ATTACK:
 	case StateID::AIR_RECOVER:
 		return true;

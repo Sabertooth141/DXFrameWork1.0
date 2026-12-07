@@ -236,7 +236,8 @@ void DragonAttackState::UpdateMotion(DragonAI& ai, float deltaTime)
 		SkeletalAnimatorComponent& animator = ai.GetAnimator();
 		if (animator.WasMarkerFired(motion.startEvent))
 		{
-			strafeMotion.Begin(motion.speed, motion.forward, motion.accelSec, motion.slowdownSec);
+			strafeMotion.Begin(motion.speed, motion.forward, ai.GetTransform().GetRotation().y, motion.accelSec,
+			                   motion.slowdownSec);
 		}
 		if (!motion.endEvent.empty() && animator.WasMarkerFired(motion.endEvent))
 		{
@@ -247,7 +248,6 @@ void DragonAttackState::UpdateMotion(DragonAI& ai, float deltaTime)
 	const float speed = strafeMotion.Update(deltaTime);
 	if (speed > 0.f)
 	{
-		const float yaw = ai.GetTransform().GetRotation().y;
-		ai.GetLocomotion().SetMove(strafeMotion.GetDir(yaw), speed);
+		ai.GetLocomotion().SetMove(strafeMotion.GetDir(), speed);
 	}
 }

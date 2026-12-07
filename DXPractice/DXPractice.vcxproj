@@ -180,6 +180,7 @@
     <ClCompile Include="DragonApproachState.cpp" />
     <ClCompile Include="DragonAttackSelector.cpp" />
     <ClCompile Include="DragonAttackState.cpp" />
+    <ClCompile Include="DragonBackHopState.cpp" />
     <ClCompile Include="DragonCalmState.cpp" />
     <ClCompile Include="DragonData.cpp" />
     <ClCompile Include="DragonDeadState.cpp" />
