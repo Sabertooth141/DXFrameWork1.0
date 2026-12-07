@@ -15,10 +15,13 @@ std::shared_ptr<const AnimationClip> AnimationClipCache::LoadClip(const std::str
 		return it->second;
 	}
 
-	auto clip= LoadAnimationClip(path, skeleton);
-	cache.emplace(path, clip);
+	auto clip = LoadAnimationClip(path, skeleton);
+	// a failed load is not cached: the next request retries and fails loudly at the real cause
+	if (clip)
+	{
+		cache.emplace(path, clip);
+	}
 	return clip;
-
 }
 
 void AnimationClipCache::ClearCache()

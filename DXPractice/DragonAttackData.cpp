@@ -10,7 +10,7 @@ const std::vector<AttackOption>& DragonAttackData()
 		// back whole sector
 		attkList.push_back({
 			.name = "tailSwipe", .action = "Attk2", .priority = 5, .cooldownSec = 8.f,
-			.minRange = 0.f, .maxRange = 8.f, .sectors = sectorBack,
+			.minRange = 2.f, .maxRange = 8.f, .sectors = sectorBack,
 			.trackSpeedDeg = 0.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.5f, .hitboxGroup = "tail", .followUps = {"headBladeTailFollow"}
 		});
 
@@ -25,9 +25,17 @@ const std::vector<AttackOption>& DragonAttackData()
 		// close
 		// front && left whole sector
 		attkList.push_back({
-			.name = "headBlade", .action = "Attk3", .priority = 3, .cooldownSec = 6.f,
+			.name = "headBlade", .action = "Attk3", .priority = 3, .cooldownSec = 8.f,
 			.minRange = 0.f, .maxRange = 7.f, .sectors = sectorFront | sectorLeft,
 			.trackSpeedDeg = 90.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.5f, .hitboxGroup = "headBlade", .followUps = {"wingSlamFollow"}
+		});
+
+		// right: mirrored head blade (Attk3Mirror.fbx), the right-side twin of headBlade
+		attkList.push_back({
+			.name = "headBladeR", .action = "Attk3Mirror", .priority = 3, .cooldownSec = 8.f,
+			.minRange = 0.f, .maxRange = 7.f, .sectors = sectorRight,
+			.trackSpeedDeg = 90.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.5f, .hitboxGroup = "headBlade",
+			.followUps = {"wingSlamFollow"}
 		});
 
 		// close
@@ -56,7 +64,7 @@ const std::vector<AttackOption>& DragonAttackData()
 		// mid range
 		// dead ahead
 		attkList.push_back({
-			.name = "breathLine", .action = "Attk1", .priority = 2, .cooldownSec = 12.f,
+			.name = "breathLine", .action = "Attk1", .priority = 2, .cooldownSec = 7.f,
 			.minRange = 7.0f, .maxRange = 15.f, .sectors = sectorFront,
 			.trackSpeedDeg = 60.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.4f, .hitboxGroup = "breath"
 		});
