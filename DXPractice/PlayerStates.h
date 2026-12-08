@@ -11,6 +11,7 @@ inline constexpr auto comboWindowEvent = "ComboWindow";
 class PlayerLocomotionState : public PlayerState
 {
 public:
+	void Enter(PlayerController& player) override;
 	void Update(PlayerController& player, const PlayerIntent& intent, float deltaTime) override;
 
 private:

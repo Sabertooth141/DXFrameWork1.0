@@ -146,7 +146,7 @@ void RegisterPrefabs()
 			.name = "stomp",
 			.mark = {
 				.durationSec = 0.6f,
-				.color = {1.f, 0.6f, 0.2f}, // warm, not the roar's cyan
+				.color = {0.35f, 0.9f, 1.f}, // warm, not the roar's cyan
 				.radius = 6.f,
 				.type = FloorMarkType::RING,
 				.width = 0.8f,
@@ -178,8 +178,21 @@ void RegisterPrefabs()
 			},
 		});
 
+		// for foot steps
+		floorMarks.AddPreset({
+			.name = "ripple",
+			.mark = {
+				.durationSec = 0.4f,
+				.color = {0.35f, 0.9f, 1.f},
+				.radius = 5.f,
+				.type = FloorMarkType::RING,
+				.width = 0.4f,
+				.intensity = 2.f,
+			}
+		});
+
 		// head blade red, shared by the blade and its trail (warm = danger, stands out on the cyan arena)
-		constexpr DirectX::XMFLOAT4 headBladeColor{ 1.f, 0.18f, 0.12f, 0.9f };
+		constexpr DirectX::XMFLOAT4 headBladeColor{1.f, 0.18f, 0.12f, 0.9f};
 		constexpr float headBladeTrailAlpha = 0.6f; // both additive and overlapping behind the blade: dimmer
 
 		// head blade laser (Attk3 / Attk3Mirror): visual only, spans the "headBlade" hit shape
@@ -188,8 +201,8 @@ void RegisterPrefabs()
 			.name = "headBlade",
 			.shapeName = "headBlade",
 			.color = headBladeColor,
-			.mirroredClips = { "Attk3Mirror" },
-			});
+			.mirroredClips = {"Attk3Mirror"},
+		});
 
 		// head blade swing trail: lit while the headBlade group is active, 15 % along the blade -> tip
 		auto& trails = object.AddComponent<TrailComponent>();
@@ -197,11 +210,11 @@ void RegisterPrefabs()
 			.name = "headBlade",
 			.hitGroup = "headBlade",
 			.lengthSec = 0.4f,
-			.color = { headBladeColor.x, headBladeColor.y, headBladeColor.z, headBladeTrailAlpha },
+			.color = {headBladeColor.x, headBladeColor.y, headBladeColor.z, headBladeTrailAlpha},
 			.hitShape = "headBlade",
 			.baseU = 0.15f,
 			.tipU = 1.f,
-			});
+		});
 	});
 
 	// player
@@ -240,6 +253,20 @@ void RegisterPrefabs()
 
 		// temporary: N/B/R to look through the clips
 		//object.AddComponent<CycleAnimationTester>();
+
+		auto& floorMarks = object.AddComponent<FloorMarkEmitter>();
+		// for foot steps
+		floorMarks.AddPreset({
+			.name = "ripple",
+			.mark = {
+				.durationSec = 0.4f,
+				.color = {0.35f, 0.9f, 1.f},
+				.radius = 2.f,
+				.type = FloorMarkType::RING,
+				.width = 0.2f,
+				.intensity = 1.5f,
+			}
+		});
 	});
 
 	// VFX debug panel: flame presets, test breath, hitbox glow toggle

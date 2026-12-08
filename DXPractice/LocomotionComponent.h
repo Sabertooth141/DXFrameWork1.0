@@ -16,6 +16,11 @@ public:
 
 	void ApplyLocomotion(float deltaTime);
 
+	float GetCurrSpeed() const
+	{
+		return moveSpeed;
+	}
+
 public:
 	float bodyCenterHeight = 0.f;
 	float bodyRadius = 0.35f;

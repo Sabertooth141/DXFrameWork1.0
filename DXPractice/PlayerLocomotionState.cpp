@@ -4,6 +4,11 @@
 #include "PlayerStates.h"
 #include "SkeletalAnimatorComponent.h"
 
+void PlayerLocomotionState::Enter(PlayerController& player)
+{
+	PlayerState::Enter(player);
+}
+
 void PlayerLocomotionState::Update(PlayerController& player, const PlayerIntent& intent, float deltaTime)
 {
 	if (intent.pressedInput != ActionButton::NONE)
@@ -19,10 +24,19 @@ void PlayerLocomotionState::Update(PlayerController& player, const PlayerIntent&
 	}
 
 	LocomotionComponent& locomotion = player.GetLocomotion();
+
 	const DirectX::XMFLOAT3& dir = intent.moveDir;
-	locomotion.SetMove(dir, intent.isSprinting ? sprintSpeed : runSpeed);
+	if (intent.isSprinting)
+	{
+		locomotion.SetMove(dir, sprintSpeed);
+		PlayLocomotionClip(player, sprintClip);
+	}
+	else
+	{
+		locomotion.SetMove(dir, runSpeed);
+		PlayLocomotionClip(player, runClip);
+	}
 	locomotion.SetFacing(atan2f(dir.x, dir.z), turnSpeed);
-	PlayLocomotionClip(player, intent.isSprinting ? sprintClip : runClip);
 }
 
 void PlayerLocomotionState::PlayLocomotionClip(PlayerController& player, const char* clipName) const
