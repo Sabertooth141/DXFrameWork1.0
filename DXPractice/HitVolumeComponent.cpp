@@ -404,6 +404,18 @@ void HitVolumeComponent::DrawVFX(VfxRenderer& vfxRenderer) const
 	}
 }
 
+const HitShape* HitVolumeComponent::FindShape(const std::string& shapeName) const
+{
+	for (const HitShape& shape : hitShapes)
+	{
+		if (shape.desc.name == shapeName)
+		{
+			return &shape;
+		}
+	}
+	return nullptr;
+}
+
 int HitVolumeComponent::FindGroup(const std::string& inGroupName) const
 {
 	for (int i = 0; i < static_cast<int>(hitGroups.size()); i++)

@@ -581,6 +581,9 @@
     <ClCompile Include="DragonBackHopState.cpp">
       <Filter>Source Files\Scripts\Entity\Dragon\States</Filter>
     </ClCompile>
+    <ClCompile Include="EnergyBladeVfxComponent.cpp">
+      <Filter>Source Files\Particle</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Win.h">
@@ -1017,6 +1020,9 @@
     </ClInclude>
     <ClInclude Include="InputBindings.h">
       <Filter>Header Files\Input</Filter>
+    </ClInclude>
+    <ClInclude Include="EnergyBladeVfxComponent.h">
+      <Filter>Header Files\Particle</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

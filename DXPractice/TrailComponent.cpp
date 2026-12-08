@@ -41,6 +41,12 @@ void TrailComponent::Start()
 
 	for (Trail& trail : trails)
 	{
+		// if following shape skip
+		if (!trail.desc.hitShape.empty())
+		{
+			continue;
+		}
+
 		trail.node = animator->FindNodeIndex(trail.desc.bone);
 #ifndef NDEBUG
 		if (trail.node < 0)
@@ -65,7 +71,7 @@ void TrailComponent::LateUpdate(float deltaTime)
 
 	for (Trail& trail : trails)
 	{
-		if (trail.node >= 0)
+		if (trail.node >= 0 || !trail.desc.hitShape.empty())
 		{
 			Sample(trail, localDeltaTime);
 		}
@@ -122,8 +128,55 @@ void TrailComponent::Sample(Trail& trail, float localDeltaTime)
 		return;
 	}
 
-	const DirectX::XMMATRIX boneWorld = animator->GetNodeWorldMatrix(trail.node);
-	trail.samples.push_back({BonePoint(boneWorld, desc.baseLocal), BonePoint(boneWorld, desc.tipLocal), 0.f, isOn});
+	DirectX::XMFLOAT3 base, tip;
+	if (!ReadEndpoints(trail, base, tip))
+	{
+		return;
+	}
+
+	trail.samples.push_back({base, tip, 0.f, isOn});
+}
+
+bool TrailComponent::ReadEndpoints(Trail& trail, DirectX::XMFLOAT3& outBase, DirectX::XMFLOAT3& outTip)
+{
+	using namespace DirectX;
+
+	const TrailDesc& desc = trail.desc;
+
+	if (desc.hitShape.empty())
+	{
+		const XMMATRIX boneWorld = animator->GetNodeWorldMatrix(trail.node);
+		outBase = BonePoint(boneWorld, desc.baseLocal);
+		outTip = BonePoint(boneWorld, desc.tipLocal);
+		return true;
+	}
+
+	const HitShape* shape = hitVolume->FindShape(desc.hitShape);
+	if (!shape || shape->nodeIndex < 0)
+	{
+#ifndef NDEBUG
+		if (!trail.hasLoggedMissingShape)
+		{
+			textRenderer->Log("[Trail] %s: hit shape '%s' missing or not on a bone, trail '%s' off",
+				owner->GetName().c_str(), desc.hitShape.c_str(), desc.name.c_str());
+		}
+#endif
+		trail.hasLoggedMissingShape = true;
+		return false;
+	}
+
+	// along a -> b in bone space first, then to world: same result as lerping the world points
+	const XMVECTOR localA = XMLoadFloat3(&shape->desc.localCenterA);
+	const XMVECTOR localB = XMLoadFloat3(&shape->desc.localCenterB);
+	XMFLOAT3 localBase, localTip;
+	XMStoreFloat3(&localBase, XMVectorLerp(localA, localB, desc.baseU));
+	XMStoreFloat3(&localTip, XMVectorLerp(localA, localB, desc.tipU));
+
+	// this frame's pose: the hit volume's own world shapes update after LateUpdate
+	const XMMATRIX boneWorld = animator->GetNodeWorldMatrix(shape->nodeIndex);
+	outBase = BonePoint(boneWorld, localBase);
+	outTip = BonePoint(boneWorld, localTip);
+	return true;
 }
 
 void TrailComponent::DrawTrail(VfxRenderer& vfxRenderer, const Trail& trail) const

@@ -2,6 +2,7 @@
 
 #include "Collision3D.h"
 #include "CollisionTests.h"
+#include "EnergyBladeVfxComponent.h"
 #include "GameObject.h"
 #include "GameScene.h"
 #include "HealthComponent.h"
@@ -326,6 +327,11 @@ void App::VFXRender(Scene& scene)
 			{
 				volume->DrawVFX(vfxRenderer);
 			}
+		}
+
+		if (const auto* energyBlade = object->GetComponent<EnergyBladeVfxComponent>())
+		{
+			energyBlade->DrawVFX(vfxRenderer);
 		}
 
 		if (const auto* trail = object->GetComponent<TrailComponent>())

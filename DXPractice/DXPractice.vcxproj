@@ -195,6 +195,7 @@
     <ClCompile Include="Drawable.cpp" />
     <ClCompile Include="EditorUI.cpp" />
     <ClCompile Include="EditorViewport.cpp" />
+    <ClCompile Include="EnergyBladeVfxComponent.cpp" />
     <ClCompile Include="FlamePresets.cpp" />
     <ClCompile Include="FlameStream.cpp" />
     <ClCompile Include="FloorMarkEmitter.cpp" />
@@ -315,6 +316,7 @@
     <ClInclude Include="EditorUI.h" />
     <ClInclude Include="EditorUtils.h" />
     <ClInclude Include="EditorViewport.h" />
+    <ClInclude Include="EnergyBladeVfxComponent.h" />
     <ClInclude Include="FlamePresets.h" />
     <ClInclude Include="FlameStream.h" />
     <ClInclude Include="FloorMarkEmitter.h" />

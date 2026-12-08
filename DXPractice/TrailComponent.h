@@ -22,6 +22,12 @@ struct TrailDesc
 	float tailSec = 0.05f;
 	DirectX::XMFLOAT4 color{0.6f, 0.95f, 1.f, 0.9f};
 	int subdivisions = 4; // Catmull-Rom steps between samples
+
+	// optional: base / tip along a hit shape's a -> b instead of bone + baseLocal / tipLocal.
+	// Looked up every sample, so the ribbon always spans the hitbox (editor edits follow)
+	std::string hitShape;
+	float baseU = 0.f; // 0 = a, 1 = b
+	float tipU = 1.f;
 };
 
 struct TrailSample
@@ -39,6 +45,7 @@ struct Trail
 	std::vector<TrailSample> samples; // oldest first
 	float tailTimer = 0.f;
 	bool wasOn = false;
+	bool hasLoggedMissingShape = false;
 };
 
 class TrailComponent : public MonoBehavior
@@ -53,6 +60,7 @@ public:
 
 private:
 	void Sample(Trail& trail, float localDeltaTime);
+	bool ReadEndpoints(Trail& trail, DirectX::XMFLOAT3& outBase, DirectX::XMFLOAT3& outTip);
 	void DrawTrail(VfxRenderer& vfxRenderer, const Trail& trail) const;
 
 private:

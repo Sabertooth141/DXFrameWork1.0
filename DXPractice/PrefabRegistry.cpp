@@ -12,6 +12,7 @@
 #include "PlayerController.h"
 #include "LocomotionComponent.h"
 #include "DragonAI.h"
+#include "EnergyBladeVfxComponent.h"
 #include "FlameStream.h"
 #include "FloorMarkEmitter.h"
 #include "HitSparkComponent.h"
@@ -97,7 +98,7 @@ void RegisterPrefabs()
 		locomotion.isPushedOut = false;
 		locomotion.bodyRadius = 3.f;
 
-		object.AddComponent<HealthComponent>(1000.f);
+		object.AddComponent<HealthComponent>(100.f);
 		object.AddComponent<AudioSourceComponent>();
 
 		object.AddComponent<CameraShakeEmitter>();
@@ -176,6 +177,31 @@ void RegisterPrefabs()
 				.isFloorColliding = true,
 			},
 		});
+
+		// head blade red, shared by the blade and its trail (warm = danger, stands out on the cyan arena)
+		constexpr DirectX::XMFLOAT4 headBladeColor{ 1.f, 0.18f, 0.12f, 0.9f };
+		constexpr float headBladeTrailAlpha = 0.6f; // both additive and overlapping behind the blade: dimmer
+
+		// head blade laser (Attk3 / Attk3Mirror): visual only, spans the "headBlade" hit shape
+		auto& energyBlades = object.AddComponent<EnergyBladeVfxComponent>();
+		energyBlades.AddBlade({
+			.name = "headBlade",
+			.shapeName = "headBlade",
+			.color = headBladeColor,
+			.mirroredClips = { "Attk3Mirror" },
+			});
+
+		// head blade swing trail: lit while the headBlade group is active, 15 % along the blade -> tip
+		auto& trails = object.AddComponent<TrailComponent>();
+		trails.AddTrail({
+			.name = "headBlade",
+			.hitGroup = "headBlade",
+			.lengthSec = 0.4f,
+			.color = { headBladeColor.x, headBladeColor.y, headBladeColor.z, headBladeTrailAlpha },
+			.hitShape = "headBlade",
+			.baseU = 0.15f,
+			.tipU = 1.f,
+			});
 	});
 
 	// player
@@ -190,7 +216,7 @@ void RegisterPrefabs()
 		locomotion.bodyCenterHeight = 0.9f; // origin is at her feet
 
 		object.AddComponent<CameraController>();
-		//object.AddComponent<HealthComponent>(200.f);
+		object.AddComponent<HealthComponent>(200.f);
 		object.AddComponent<HitstopComponent>();
 		object.AddComponent<HitSparkComponent>();
 

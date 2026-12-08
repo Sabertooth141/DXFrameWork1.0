@@ -171,6 +171,8 @@ public:
 	void DrawDebug(DebugRenderer& debugRenderer) const;
 	void DrawVFX(VfxRenderer& vfxRenderer) const;
 
+	const HitShape* FindShape(const std::string& shapeName) const;
+
 public:
 	int highlightedShape = -1; // editor selection, drawn in yellow
 

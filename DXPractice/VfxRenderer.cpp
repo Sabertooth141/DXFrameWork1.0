@@ -45,7 +45,8 @@ VfxRenderer::VfxRenderer(Renderer& renderer)
 		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
 		{"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0},
 		{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 28, D3D11_INPUT_PER_VERTEX_DATA, 0},
-		{"TEXCOORD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 36, D3D11_INPUT_PER_VERTEX_DATA, 0}
+		{"TEXCOORD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 36, D3D11_INPUT_PER_VERTEX_DATA, 0},
+		{"TEXCOORD", 2, DXGI_FORMAT_R32G32_FLOAT, 0, 52, D3D11_INPUT_PER_VERTEX_DATA, 0}
 	};
 	inputLayout = std::make_unique<InputLayout>(renderer, layout, vertexShader->GetByteCode());
 
@@ -123,11 +124,11 @@ void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, flo
 	}
 	side *= width * 0.5f;
 
-	
+
 	VFXVertex tailLeft{{}, color, {-1.f, 0.f}, params};
-	VFXVertex tailRight{{}, color, {1.f, 0.f}, params };
-	VFXVertex headRight{{}, color, {1.f, 0.f}, params };
-	VFXVertex headLeft{{}, color, {-1.f, 0.f}, params };
+	VFXVertex tailRight{{}, color, {1.f, 0.f}, params};
+	VFXVertex headRight{{}, color, {1.f, 0.f}, params};
+	VFXVertex headLeft{{}, color, {-1.f, 0.f}, params};
 	XMStoreFloat3(&tailLeft.pos, tailPos - side);
 	XMStoreFloat3(&tailRight.pos, tailPos + side);
 	XMStoreFloat3(&headRight.pos, headPos + side);
@@ -151,9 +152,9 @@ void VfxRenderer::DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, Direct
 
 	// corner uv = its sign along right / up: the pixel shader turns that into a round blob
 	VFXVertex bottomLeft{{}, color, {-1.f, -1.f}, params};
-	VFXVertex bottomRight{{}, color, {1.f, -1.f}, params };
-	VFXVertex topRight{{}, color, {1.f, 1.f}, params };
-	VFXVertex topLeft{{}, color, {-1.f, 1.f}, params };
+	VFXVertex bottomRight{{}, color, {1.f, -1.f}, params};
+	VFXVertex topRight{{}, color, {1.f, 1.f}, params};
+	VFXVertex topLeft{{}, color, {-1.f, 1.f}, params};
 	XMStoreFloat3(&bottomLeft.pos, centerPos - right - up);
 	XMStoreFloat3(&bottomRight.pos, centerPos + right - up);
 	XMStoreFloat3(&topRight.pos, centerPos + right + up);

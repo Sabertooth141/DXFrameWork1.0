@@ -11,15 +11,20 @@ class PixelShader;
 class VertexShader;
 class Renderer;
 
+constexpr float vfxShadeSoft = 0.f; // soft blob / band from uv (particles, streaks, trails)
+constexpr float vfxShadeBlade = 1.f; // energy blade: core / body / rim across, scanlines along
+
+
 struct VFXVertex
 {
 	DirectX::XMFLOAT3 pos; // world pos
 	DirectX::XMFLOAT4 color;
 	DirectX::XMFLOAT2 uv; // -1 ... 1 accross soft shape, (0, 0) = solid
 	DirectX::XMFLOAT4 params; // x seed 0..1, y age01, z erosion (0 = none), w floor fade height (0 = off)
+	DirectX::XMFLOAT2 style{ vfxShadeSoft, 0.f }; // x shade mode, y blade scanline phase (0..1). Left out = soft
 };
 
-static_assert(sizeof(VFXVertex) == 52, "VfxVertex: must match the input layout in VfxRenderer.cpp");
+static_assert(sizeof(VFXVertex) == 60, "VfxVertex: must match the input layout in VfxRenderer.cpp");
 
 class VfxRenderer
 {
