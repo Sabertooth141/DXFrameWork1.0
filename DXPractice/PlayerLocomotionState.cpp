@@ -1,3 +1,6 @@
+#include <algorithm>
+#include <string>
+
 #include "LocomotionComponent.h"
 #include "PlayerController.h"
 #include "PlayerInput.h"
@@ -7,13 +10,32 @@
 void PlayerLocomotionState::Enter(PlayerController& player)
 {
 	PlayerState::Enter(player);
+
+	sprintGraceTimer = 0.f; // coming back from an action / knockdown is never "after sprint"
 }
 
 void PlayerLocomotionState::Update(PlayerController& player, const PlayerIntent& intent, float deltaTime)
 {
+	const MoveEntry clipEntry = ReadEntry(player);
+	if (clipEntry == MoveEntry::SPRINTING)
+	{
+		sprintGraceTimer = sprintGraceSec;
+	}
+	else
+	{
+		sprintGraceTimer = (std::max)(0.f, sprintGraceTimer - deltaTime);
+	}
+
 	if (intent.pressedInput != ActionButton::NONE)
 	{
-		player.RequestAction(intent.pressedInput, intent.moveDir, false);
+		MoveEntry entry = clipEntry;
+		// let go of sprint and attack in the same breath: still the running attack
+		if (intent.pressedInput == ActionButton::ATTACK1 && sprintGraceTimer > 0.f)
+		{
+			entry = MoveEntry::SPRINTING;
+		}
+
+		player.RequestAction(intent.pressedInput, intent.moveDir, false, entry);
 		return;
 	}
 
@@ -46,4 +68,19 @@ void PlayerLocomotionState::PlayLocomotionClip(PlayerController& player, const c
 	{
 		animator.PlayClip(clipName, locomotionFadeSec);
 	}
+}
+
+// the loop clip on screen = the pose a move starts from (not the stick: the body lags the input by the fade)
+MoveEntry PlayerLocomotionState::ReadEntry(const PlayerController& player) const
+{
+	const std::string& clipName = player.GetAnimator().GetCurrClipName();
+	if (clipName == sprintClip)
+	{
+		return MoveEntry::SPRINTING;
+	}
+	if (clipName == runClip)
+	{
+		return MoveEntry::RUNNING;
+	}
+	return MoveEntry::STANDING;
 }

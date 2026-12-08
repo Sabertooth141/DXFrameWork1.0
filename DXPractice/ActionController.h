@@ -9,9 +9,10 @@ class ActionController : public IComponent
 {
 public:
 	void OnAttach(GameContext& context) override;
-	
+
 	void Tick();
-	// ends curr clip - if clip missing / nothing active = false
+	// ends curr clip - if clip missing / nothing active = false.
+	// startSec > 0: markers before it are skipped, but the invuln state they leave is restored
 	bool Play(const ActionDef& action, float minFadeSec = 0.f, float startSec = 0.f);
 	// end or interrupt
 	void Stop();
@@ -29,7 +30,7 @@ public:
 	float GetRootMotionScale() const;
 
 	bool IsFinished() const;
-	
+
 	bool IsComboOpen() const
 	{
 		return isComboOpen;
@@ -56,6 +57,9 @@ public:
 	}
 
 private:
+	void RestoreInvulnAt(float timeSec);
+
+private:
 	SkeletalAnimatorComponent* animator = nullptr;
 	HitVolumeComponent* hitVolume = nullptr;
 	const ActionDef* currAction = nullptr;
@@ -67,4 +71,3 @@ private:
 	bool didCancelOpenThisFrame = false;
 	bool isInvuln = false;
 };
-

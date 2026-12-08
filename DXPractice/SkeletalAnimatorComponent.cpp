@@ -293,6 +293,17 @@ bool SkeletalAnimatorComponent::HasEvent(const std::string& clipName, const std:
 	});
 }
 
+const std::vector<AnimationEvent>* SkeletalAnimatorComponent::GetClipEvents(const std::string& clipName) const
+{
+	const auto it = clipEntries.find(clipName);
+	if (it == clipEntries.end())
+	{
+		return nullptr;
+	}
+
+	return &it->second.events;
+}
+
 bool SkeletalAnimatorComponent::WasMarkerFired(const std::string& eventName) const
 {
 	std::string dummy;

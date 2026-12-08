@@ -48,6 +48,7 @@ cbuffer GridFloorCBuf : register(b5)
 }
 
 static const float pulseHeadSoftness = 0.25f; // m, softens the front edge of a pulse
+static const float3 ceilingTint = float3(0.45f, 0.45f, 0.47f); //TODO: temp maybe? ceiling color
 
 struct GridSample
 {
@@ -166,6 +167,7 @@ float4 main(
 ) : SV_TARGET
 {
 	float2 posXZ = worldPos.xz;
+	float isFloor = step(0.f, normal.y);
 
 	// two grid levels
 	GridSample minor = SampleGrid(posXZ, minorCellSize, minorLineWidth);
@@ -206,10 +208,11 @@ float4 main(
 			markLight += mark.color * FloorMarkRing(posXZ, mark, pixelSizeMinor) * mark.intensity;
 		}
 	}
-	markLight *= 0.35f + max(minorLine, majorLine);
+	markLight *= 0.35f + max(minorLine, majorLine) * isFloor;
 
 	// emissive: everything adds on top of the dark floor
 	float3 color = floorColor + lineColor * (lineAmount + glow + pulse + ringLight + boundary) + markLight;
+	color *= lerp(ceilingTint, 1.f, isFloor);
 
 	// distance fog: 0 before fogStart, 1 at fogEnd, S-curve in between
 	float dist = distance(camPos, worldPos);

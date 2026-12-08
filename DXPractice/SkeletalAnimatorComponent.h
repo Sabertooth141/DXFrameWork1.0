@@ -128,6 +128,9 @@ public:
 	}
 
 	bool HasEvent(const std::string& clipName, const std::string& eventName) const;
+	// a clip's markers, sorted by time. nullptr = unknown clip. Valid until the clip's events are edited
+	const std::vector<AnimationEvent>* GetClipEvents(const std::string& clipName) const;
+
 	bool WasMarkerFired(const std::string& eventName) const;
 	bool WasMarkerFired(const std::string& eventName, std::string& outParam) const;
 

@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "CameraShakeLevel.h"
@@ -13,6 +14,7 @@ struct ActionDef
 	float fadeInSec = 0.1f; // val of useFadeTable = use animator fade table
 	float rootMotionScale = 1.f;
 	float playbackSpeed = 1.f;
+	float startSec = 0.f; // start partway in (entry points: roll from run / sprint). Invuln before it is restored by ActionController
 
 	// this move's multiplier, on top of the attacker's base and the HitGroup body-part scale
 	float damageScale = 1.f;

@@ -24,6 +24,7 @@ struct ActionRequest
 	ActionButton button = ActionButton::NONE;
 	DirectX::XMFLOAT3 dir{};
 	bool isLateChain = false;
+	MoveEntry entry = MoveEntry::STANDING;
 };
 
 class PlayerController : public MonoBehavior
@@ -38,7 +39,7 @@ public:
 #endif
 
 	// public for manipulation from state machine
-	void RequestAction(ActionButton button, const DirectX::XMFLOAT3& dir, bool isLateChain);
+	void RequestAction(ActionButton button, const DirectX::XMFLOAT3& dir, bool isLateChain, MoveEntry entry = MoveEntry::STANDING);
 
 	bool RequestState(PlayerStateID nextID, bool isRunNow = false);
 	void ForceState(PlayerStateID nextID, bool isRunNow = false);

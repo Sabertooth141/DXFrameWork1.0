@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cassert>
 #include <imgui.h>
 
@@ -14,7 +15,9 @@ void PlayerActionState::Enter(PlayerController& player)
 {
 	const ActionRequest& request = player.GetActionRequest();
 	assert(request.button != ActionButton::NONE && "ACTION entered without RequestAction");
-	StartMove(player, PickMove(request.button, nullptr), request.dir, request.isLateChain ? lateChainFadeSec : 0.f);
+
+	currEntry = request.entry;
+	StartMove(player, PickMove(request.button, nullptr, request.entry), request.dir, request.isLateChain ? lateChainFadeSec : 0.f);
 }
 
 void PlayerActionState::Update(PlayerController& player, const PlayerIntent& intent, float deltaTime)
@@ -32,7 +35,12 @@ void PlayerActionState::Update(PlayerController& player, const PlayerIntent& int
 	bool canRollCancel = actionController.CanRollCancel();
 
 	const bool isAttackBuffered = inputBuffer.HasAttack();
-	const float chainFadeSec = isOnChainFrame ? 0.f : lateChainFadeSec;
+	float chainFadeSec = isOnChainFrame ? 0.f : lateChainFadeSec;
+	// a move that doesn't end on the next hit's start pose (running attack) always blends
+	if (currMove)
+	{
+		chainFadeSec = (std::max)(chainFadeSec, currMove->chainFadeSec);
+	}
 
 	if (actionController.IsCancelOpen())
 	{
@@ -86,13 +94,13 @@ void PlayerActionState::Validate(const PlayerController& player) const
 	bool isValid = true;
 
 	const auto checkMoveName = [&](const char* fromName, const char* moveName)
-	{
-		if (!FindMove(moves, moveName))
 		{
-			player.textRenderer->Log("[PlayerAction] %s: no move named %s", fromName, moveName);
-			isValid = false;
-		}
-	};
+			if (!FindMove(moves, moveName))
+			{
+				player.textRenderer->Log("[PlayerAction] %s: no move named %s", fromName, moveName);
+				isValid = false;
+			}
+		};
 
 	for (const ActionDef& action : actions)
 	{
@@ -122,7 +130,10 @@ void PlayerActionState::Validate(const PlayerController& player) const
 
 	checkMoveName("attackMove", attackMove);
 	checkMoveName("attack2Move", attack2Move);
+	checkMoveName("runAttackMove", runAttackMove);
 	checkMoveName("rollMove", rollMove);
+	checkMoveName("rollRunMove", rollRunMove);
+	checkMoveName("rollSprintMove", rollSprintMove);
 
 	assert(isValid && "player action/move data has errors, see the on-screen log");
 }
@@ -133,11 +144,13 @@ void PlayerActionState::DrawDebugUI(const PlayerController& player) const
 	const ActionDef* action = actionController.GetCurrAction();
 
 	ImGui::Text("move     %s", currMove ? currMove->name : "-");
-	ImGui::Text("action   %s (root x%.2f)", action ? action->name : "-", actionController.GetRootMotionScale());
+	ImGui::Text("entry    %s", ToString(currEntry));
+	ImGui::Text("action   %s (root x%.2f, start %.2f s)", action ? action->name : "-", actionController.GetRootMotionScale(),
+		action ? action->startSec : 0.f);
 	if (currMove)
 	{
 		ImGui::Text("next     atk1 %s / atk2 %s", *currMove->nextOnAttack ? currMove->nextOnAttack : "-",
-		            *currMove->nextOnAttack2 ? currMove->nextOnAttack2 : "-");
+			*currMove->nextOnAttack2 ? currMove->nextOnAttack2 : "-");
 	}
 
 	auto windowText = "closed";
@@ -155,16 +168,29 @@ void PlayerActionState::DrawDebugUI(const PlayerController& player) const
 }
 #endif
 
-const char* PlayerActionState::PickMove(ActionButton button, const PlayerMove* fromMove) const
+const char* PlayerActionState::PickMove(ActionButton button, const PlayerMove* fromMove, MoveEntry entry) const
 {
 	switch (button)
 	{
 	case ActionButton::ROLL:
+		if (entry == MoveEntry::SPRINTING)
+		{
+			return rollSprintMove;
+		}
+		if (entry == MoveEntry::RUNNING)
+		{
+			return rollRunMove;
+		}
 		return rollMove;
 	case ActionButton::ATTACK1:
 		if (fromMove && *fromMove->nextOnAttack)
 		{
 			return fromMove->nextOnAttack;
+		}
+		// openers only: inside a chain the pose comes from the last hit, not from the sprint
+		if (!fromMove && entry == MoveEntry::SPRINTING)
+		{
+			return runAttackMove;
 		}
 		return attackMove;
 	case ActionButton::ATTACK2:
@@ -210,7 +236,7 @@ void PlayerActionState::StartMove(PlayerController& player, const char* moveName
 		{
 			player.GetLocomotion().SetFacing(atan2f(dir.x, dir.z), instantTurnRate);
 		}
-		isPlaying = actionController.Play(*action, minFadeSec);
+		isPlaying = actionController.Play(*action, minFadeSec, action->startSec);
 	}
 
 	if (isPlaying)
@@ -222,7 +248,7 @@ void PlayerActionState::StartMove(PlayerController& player, const char* moveName
 
 #ifndef NDEBUG
 	player.textRenderer->Log("[PlayerAction] move %s failed (%s)", moveName ? moveName : "(none)",
-	                         !move ? "no such move" : !action ? "no such action" : "clip failed to play");
+		!move ? "no such move" : !action ? "no such action" : "clip failed to play");
 #endif
 
 	if (!actionController.IsActive())

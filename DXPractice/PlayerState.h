@@ -27,6 +27,27 @@ inline const char* ToString(PlayerStateID id)
 	}
 }
 
+// what the body is doing when a move starts: picks the matching entry point (roll start frame, running attack)
+enum class MoveEntry : uint8_t
+{
+	STANDING,
+	RUNNING,
+	SPRINTING
+};
+
+inline const char* ToString(MoveEntry entry)
+{
+	switch (entry)
+	{
+	case MoveEntry::RUNNING:
+		return "running";
+	case MoveEntry::SPRINTING:
+		return "sprinting";
+	default:
+		return "standing";
+	}
+}
+
 class PlayerState
 {
 public:

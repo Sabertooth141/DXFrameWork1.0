@@ -129,6 +129,6 @@
   {"role":"hitbox","name":"headBlade-Torso","group":"headBlade","bone":"spine_01","a":[-0.7,0.0,0.0],"b":[2.0,0.0,0.0],"radius":1.095,"sweeping":false},
   {"role":"hitbox","name":"headBlade-Torso","group":"headBlade","bone":"spine_01","a":[-0.7,0.0,0.0],"b":[2.0,0.0,0.0],"radius":1.095,"sweeping":false},
   {"role":"hitbox","name":"roar","group":"roar","bone":"spine_03","a":[0.0,0.0,0.0],"b":[0.0,0.0,0.0],"radius":15.0,"sweeping":false},
-  {"role":"hitbox","name":"stomp","group":"stomp","bone":"root","a":[0.0,0.0,0.0],"b":[0.0,0.0,0.0],"radius":6.0,"sweeping":false}
+  {"role":"hitbox","name":"stomp","group":"stomp","bone":"root","a":[0.0,0.0,0.98],"b":[0.0,0.0,0.79],"radius":2.475,"sweeping":false}
  ]
 }

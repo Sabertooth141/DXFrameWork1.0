@@ -18,12 +18,12 @@ void PlayerKnockdownState::Enter(PlayerController& player)
 	if (hitDir.x != 0.f || hitDir.z != 0.f)
 	{
 		locomotion.SetFacing(atan2f(hitDir.x, hitDir.z), instantTurnRate);
-		knockdownBackDir = {-hitDir.x, 0.f, -hitDir.z};
+		knockdownBackDir = { -hitDir.x, 0.f, -hitDir.z };
 	}
 	else
 	{
 		const float yaw = transform.GetRotation().y;
-		knockdownBackDir = {-sinf(yaw), 0.f, -cosf(yaw)};
+		knockdownBackDir = { -sinf(yaw), 0.f, -cosf(yaw) };
 	}
 
 	player.GetAnimator().PlayClip(knockdownClip, knockdownFadeSec, knockdownStartSec);
@@ -35,7 +35,8 @@ void PlayerKnockdownState::Enter(PlayerController& player)
 
 	knockdownTimer = 0.f;
 	knockdownGroundY = transform.GetPosition().y;
-	isGettingUp = false;
+	phase = KnockdownPhase::FALLING;
+	downTimer = 0.f;
 	isGetUpCancelOpen = false;
 }
 
@@ -44,10 +45,10 @@ void PlayerKnockdownState::Update(PlayerController& player, const PlayerIntent& 
 	TransformComponent& transform = player.GetTransform();
 	SkeletalAnimatorComponent& animator = player.GetAnimator();
 
-	// procedural launch
-	const float prevT = std::min(knockdownTimer / knockdownAirSec, 1.f);
+	// procedural launch (own timer: runs the same whatever the phase)
+	const float prevT = (std::min)(knockdownTimer / knockdownAirSec, 1.f);
 	knockdownTimer += deltaTime;
-	const float t = std::min(knockdownTimer / knockdownAirSec, 1.f);
+	const float t = (std::min)(knockdownTimer / knockdownAirSec, 1.f);
 	if (prevT < 1.f)
 	{
 		DirectX::XMFLOAT3 pos = transform.GetPosition();
@@ -55,19 +56,33 @@ void PlayerKnockdownState::Update(PlayerController& player, const PlayerIntent& 
 		transform.SetPosition(pos);
 
 		const auto pushAt = [this](float x)
-		{
-			return knockdownPushDistance * (1.f - (1.f - x) * (1.f - x));
-		};
+			{
+				return knockdownPushDistance * (1.f - (1.f - x) * (1.f - x));
+			};
 		const float step = pushAt(t) - pushAt(prevT);
-		player.GetLocomotion().AddMove({knockdownBackDir.x * step, 0.f, knockdownBackDir.z * step});
+		player.GetLocomotion().AddMove({ knockdownBackDir.x * step, 0.f, knockdownBackDir.z * step });
 	}
 
-	if (!isGettingUp)
+	if (phase == KnockdownPhase::FALLING)
 	{
+		// dead: stays on the floor for good
 		if (animator.IsFinished() && !player.IsDead())
 		{
-			animator.PlayClip(getUpClip, 0.f);
-			isGettingUp = true;
+			phase = KnockdownPhase::DOWN;
+			downTimer = 0.f;
+		}
+		return;
+	}
+
+	if (phase == KnockdownPhase::DOWN)
+	{
+		// Monster Hunter: lying still dodges the follow-up (hurtboxes stay off); any input gets up,
+		// or she gets up on her own so nobody can lie there forever
+		downTimer += deltaTime;
+		const bool hasInput = intent.pressedInput != ActionButton::NONE || intent.HasMove();
+		if (hasInput || downTimer >= maxDownSec)
+		{
+			StartGetUp(player);
 		}
 		return;
 	}
@@ -114,19 +129,37 @@ void PlayerKnockdownState::Exit(PlayerController& player)
 	transform.SetPosition(pos);
 }
 
+void PlayerKnockdownState::StartGetUp(PlayerController& player)
+{
+	player.GetAnimator().PlayClip(getUpClip, 0.f);
+	phase = KnockdownPhase::GETTING_UP;
+}
+
 #ifndef NDEBUG
 void PlayerKnockdownState::DrawDebugUI(const PlayerController& player) const
 {
 	const DirectX::XMFLOAT3& hitDir = player.GetHitDir();
 
-	const char* phase = isGettingUp ? "getting up" : "falling";
+	const char* phaseText = "falling";
 	if (player.IsDead())
 	{
-		phase = "dead";
+		phaseText = "dead";
+	}
+	else if (phase == KnockdownPhase::DOWN)
+	{
+		phaseText = "down";
+	}
+	else if (phase == KnockdownPhase::GETTING_UP)
+	{
+		phaseText = "getting up";
 	}
 
 	ImGui::Text("air      %.2f / %.2f s", (std::min)(knockdownTimer, knockdownAirSec), knockdownAirSec);
-	ImGui::Text("phase    %s", phase);
+	ImGui::Text("phase    %s", phaseText);
+	if (phase == KnockdownPhase::DOWN)
+	{
+		ImGui::Text("down     %.2f / %.2f s", downTimer, maxDownSec);
+	}
 	ImGui::Text("cancel   %s", isGetUpCancelOpen ? "open" : "-");
 	ImGui::Text("hit dir  %+.2f %+.2f", hitDir.x, hitDir.z);
 }

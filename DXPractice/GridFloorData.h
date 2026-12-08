@@ -1,7 +1,6 @@
 #pragma once
 #include <DirectXMath.h>
 
-// grid floor parameters for PS b5: layout must match GridFloorCBuf in GridFloorPixelShader.hlsl
 struct GridFloorData
 {
 	DirectX::XMFLOAT3 floorColor = { 0.041f, 0.079f, 0.156f };

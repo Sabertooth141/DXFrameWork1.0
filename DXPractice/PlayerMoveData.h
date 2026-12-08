@@ -8,6 +8,7 @@ struct PlayerMove
 	const char* action;
 	const char* nextOnAttack = "";
 	const char* nextOnAttack2 = "";
+	float chainFadeSec = 0.f; // min fade into whatever chains from this move (0 = next hit starts on this move's end pose)
 };
 
 const std::vector<PlayerMove>& PlayerMoveData();

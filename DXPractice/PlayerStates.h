@@ -1,5 +1,6 @@
 #pragma once
 #include <DirectXMath.h>
+#include <cstdint>
 
 #include "PlayerInput.h"
 #include "PlayerState.h"
@@ -16,6 +17,7 @@ public:
 
 private:
 	void PlayLocomotionClip(PlayerController& player, const char* clipName) const;
+	MoveEntry ReadEntry(const PlayerController& player) const;
 
 public:
 	// intent amounts, applied through LocomotionComponent
@@ -24,10 +26,16 @@ public:
 	float turnSpeed = 12.f;
 	float locomotionFadeSec = 0.15f;
 
+	// "after sprint": an attack this soon after the sprint loop stops still becomes the running attack
+	float sprintGraceSec = 0.15f;
+
 	// TODO: TEMP
 	const char* idleClip = "IdleCombat";
 	const char* runClip = "RunLoop";
 	const char* sprintClip = "RunFastLoop";
+
+private:
+	float sprintGraceTimer = 0.f;
 };
 
 // for player attacks | action options if added
@@ -45,7 +53,7 @@ public:
 #endif
 
 private:
-	const char* PickMove(ActionButton button, const PlayerMove* fromMove) const;
+	const char* PickMove(ActionButton button, const PlayerMove* fromMove, MoveEntry entry = MoveEntry::STANDING) const;
 	void StartMove(PlayerController& player, const char* moveName, const DirectX::XMFLOAT3& dir, float minFadeSec);
 
 public:
@@ -54,11 +62,24 @@ public:
 	// TODO: openers for each combo - object to change later
 	const char* attackMove = "Combo1Attk1";
 	const char* attack2Move = "Combo2Attk1";
+	const char* runAttackMove = "RunAttk1"; // ATTACK1 from a sprint
+
+	// roll entry points: same clip, started on the frame that matches the pose we come from
 	const char* rollMove = "RollF";
+	const char* rollRunMove = "RollFRun";
+	const char* rollSprintMove = "RollFSprint";
 
 private:
 	InputBuffer inputBuffer;
 	const PlayerMove* currMove = nullptr;
+	MoveEntry currEntry = MoveEntry::STANDING; // of the opener, for the panel
+};
+
+enum class KnockdownPhase : uint8_t
+{
+	FALLING, // launch arc + Death_RM
+	DOWN, // lying on Death_RM's last frame, waiting for input or maxDownSec
+	GETTING_UP // GetUpB, cancel opens at its ComboWindow
 };
 
 class PlayerKnockdownState : public PlayerState
@@ -72,6 +93,9 @@ public:
 	void DrawDebugUI(const PlayerController& player) const override;
 #endif
 
+private:
+	void StartGetUp(PlayerController& player);
+
 public:
 	const char* knockdownClip = "Death_RM";
 	const char* getUpClip = "GetUpB";
@@ -82,11 +106,15 @@ public:
 	float knockdownAirHeight = 0.4f;
 	float knockdownPushDistance = 1.7f; // added to the clip's own ~0.8 m
 
+	// Monster Hunter: stay down (hurtboxes off) until the player acts; get up on your own after this
+	float maxDownSec = 3.f;
+
 private:
 	DirectX::XMFLOAT3 knockdownBackDir{};
 	float knockdownTimer = 0.f;
 	float knockdownGroundY = 0.f;
 
-	bool isGettingUp = false;
+	KnockdownPhase phase = KnockdownPhase::FALLING;
+	float downTimer = 0.f;
 	bool isGetUpCancelOpen = false;
 };

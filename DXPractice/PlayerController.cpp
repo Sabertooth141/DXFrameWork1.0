@@ -39,7 +39,7 @@ void PlayerController::Start()
 	{
 #ifndef NDEBUG
 		textRenderer->Log("[PlayerController] %s: needs LocomotionComponent and SkeletalAnimatorComponentand ActionController, controller disabled",
-		                  owner->GetName().c_str());
+			owner->GetName().c_str());
 #endif
 		SetEnabled(false);
 		return;
@@ -52,38 +52,38 @@ void PlayerController::Start()
 	if (health)
 	{
 		health->onDamaged = [this](float, float, const HitEvent* event)
-		{
-			if (hitstop)
 			{
-				hitstop->Cancel();
-			}
+				if (hitstop)
+				{
+					hitstop->Cancel();
+				}
 
-			isKnockdownPending = true;
-			hitDir = {};
-			if (!event)
-			{
-				return;
-			}
+				isKnockdownPending = true;
+				hitDir = {};
+				if (!event)
+				{
+					return;
+				}
 
-			const DirectX::XMFLOAT3 pos = owner->GetTransform()->GetPosition();
-			DirectX::XMFLOAT3 source = event->contactPoint;
-			float dx = source.x - pos.x;
-			float dz = source.z - pos.z;
+				const DirectX::XMFLOAT3 pos = owner->GetTransform()->GetPosition();
+				DirectX::XMFLOAT3 source = event->contactPoint;
+				float dx = source.x - pos.x;
+				float dz = source.z - pos.z;
 
-			if (dx * dx + dz * dz < 0.01f && event->attacker)
-			{
-				source = event->attacker->GetTransform()->GetPosition();
-				dx = source.x - pos.x;
-				dz = source.z - pos.z;
-			}
+				if (dx * dx + dz * dz < 0.01f && event->attacker)
+				{
+					source = event->attacker->GetTransform()->GetPosition();
+					dx = source.x - pos.x;
+					dz = source.z - pos.z;
+				}
 
-			const float lengthSq = dx * dx + dz * dz;
-			if (lengthSq > 1e-6f)
-			{
-				const float invLength = 1.f / sqrtf(lengthSq);
-				hitDir = {dx * invLength, 0.f, dz * invLength};
-			}
-		};
+				const float lengthSq = dx * dx + dz * dz;
+				if (lengthSq > 1e-6f)
+				{
+					const float invLength = 1.f / sqrtf(lengthSq);
+					hitDir = { dx * invLength, 0.f, dz * invLength };
+				}
+			};
 
 		//health->onDeath = [this]()
 		//{
@@ -155,7 +155,7 @@ void PlayerController::DrawDebugUI()
 	ImGui::Text("state    %s", ToString(currStateID));
 	if (pendingStateID != noState)
 	{
-		ImGui::TextColored({1.f, 0.6f, 0.2f, 1.f}, "pending  %s%s", ToString(pendingStateID), isPendingRunNow ? " (run now)" : "");
+		ImGui::TextColored({ 1.f, 0.6f, 0.2f, 1.f }, "pending  %s%s", ToString(pendingStateID), isPendingRunNow ? " (run now)" : "");
 	}
 	ImGui::Text("knockdn  %s", isKnockdownPending ? "PENDING" : "-");
 
@@ -223,7 +223,7 @@ void PlayerController::DrawDebugUI()
 		ImGui::Text("anim     x%.2f", hitstop->GetAnimScale());
 		if (hitstop->GetControllerScale() <= 0.f)
 		{
-			ImGui::TextColored({1.f, 0.4f, 0.4f, 1.f}, "controller    ASLEEP");
+			ImGui::TextColored({ 1.f, 0.4f, 0.4f, 1.f }, "controller    ASLEEP");
 		}
 		else
 		{
@@ -246,11 +246,11 @@ void PlayerController::DrawDebugUI()
 }
 #endif
 
-void PlayerController::RequestAction(ActionButton button, const DirectX::XMFLOAT3& dir, bool isLateChain)
+void PlayerController::RequestAction(ActionButton button, const DirectX::XMFLOAT3& dir, bool isLateChain, MoveEntry entry)
 {
 	if (RequestState(PlayerStateID::ACTION))
 	{
-		actionRequest = {button, dir, isLateChain};
+		actionRequest = { button, dir, isLateChain, entry };
 	}
 }
 
@@ -328,5 +328,5 @@ void PlayerController::ApplyRootMotion()
 {
 	const DirectX::XMFLOAT3& delta = animator->GetRootMoveDelta();
 	const float scale = actionController->GetRootMotionScale();
-	locomotion->AddMove({delta.x * scale, 0.f, delta.z * scale});
+	locomotion->AddMove({ delta.x * scale, 0.f, delta.z * scale });
 }

@@ -63,6 +63,11 @@ void RegisterPrefabs()
 		object.AddComponent<GridFloorComponent>();
 	}, L"GridFloorPixelShader.cso");
 
+	PrefabRegistry::Instance().RegisterModel("gridCeiling", "../../assets/models/FloorPlane.fbx", mat, [](GameObject& object)
+	{
+		object.AddComponent<GridFloorComponent>();
+	}, L"GridFloorPixelShader.cso");
+
 	// pillar: dark silhouette outside the arena (lit shader, scaled per instance in the layout)
 	MaterialData pillarMat{};
 	pillarMat.color = {0.06f, 0.065f, 0.08f};
@@ -98,7 +103,7 @@ void RegisterPrefabs()
 		locomotion.isPushedOut = false;
 		locomotion.bodyRadius = 3.f;
 
-		object.AddComponent<HealthComponent>(100.f);
+		object.AddComponent<HealthComponent>(1000.f);
 		object.AddComponent<AudioSourceComponent>();
 
 		object.AddComponent<CameraShakeEmitter>();
