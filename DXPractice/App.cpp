@@ -341,6 +341,13 @@ void App::VFXRender(Scene& scene)
 	}
 
 	particleSystem.Draw(vfxRenderer);
+
+#ifndef NDEBUG
+	if (gameContext.isDrawingAtlasTest)
+	{
+		DrawAtlasTestGrid();
+	}
+#endif
 }
 
 void App::DebugTextRender(Scene& scene, float deltaTime)
@@ -379,3 +386,32 @@ void App::DrawTextLabels(Scene& scene)
 		}
 	}
 }
+
+#ifndef NDEBUG
+// every atlas cell once, laid out like the sheet (cell 0 top-left) in front of the camera: checks the cell mapping
+void App::DrawAtlasTestGrid()
+{
+	using namespace DirectX;
+
+	constexpr float distance = 8.f;
+	constexpr float halfSize = 0.6f;
+	constexpr float spacing = 1.3f;
+
+	// same camera axes as VfxRenderer::Begin
+	const XMVECTOR forward = cam3D.GetCamForward();
+	const XMVECTOR right = cam3D.GetCamRight();
+	const XMVECTOR up = XMVector3Cross(forward, right);
+	const XMVECTOR center = XMLoadFloat3(&cam3D.pos) + forward * distance;
+	const float halfSpan = 0.5f * static_cast<float>(vfxAtlasCellsAcross - 1);
+
+	for (int cell = 0; cell < vfxAtlasCellCount; cell++)
+	{
+		const float column = static_cast<float>(cell % vfxAtlasCellsAcross) - halfSpan;
+		const float row = static_cast<float>(cell / vfxAtlasCellsAcross) - halfSpan;
+
+		XMFLOAT3 pos;
+		XMStoreFloat3(&pos, center + right * (column * spacing) - up * (row * spacing));
+		vfxRenderer.DrawBillboard(pos, halfSize, { 1.f, 1.f, 1.f, 1.f }, 0.f, { 0.f, 0.f, 0.f, 0.f }, cell);
+	}
+}
+#endif

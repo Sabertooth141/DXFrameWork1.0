@@ -419,6 +419,7 @@
     <ClInclude Include="Vertex.h" />
     <ClInclude Include="VertexBuffer.h" />
     <ClInclude Include="VertexShader.h" />
+    <ClInclude Include="VfxAtlas.h" />
     <ClInclude Include="VFXDebugComponent.h" />
     <ClInclude Include="VfxRenderer.h" />
     <ClInclude Include="Win.h" />

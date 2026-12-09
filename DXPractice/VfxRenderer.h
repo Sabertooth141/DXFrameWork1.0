@@ -5,6 +5,8 @@
 #include <wrl/client.h>
 
 #include "ConstantBuffer.h"
+#include "VfxAtlas.h"
+
 class Camera3D;
 class InputLayout;
 class PixelShader;
@@ -13,7 +15,7 @@ class Renderer;
 
 constexpr float vfxShadeSoft = 0.f; // soft blob / band from uv (particles, streaks, trails)
 constexpr float vfxShadeBlade = 1.f; // energy blade: core / body / rim across, scanlines along
-
+constexpr float vfxShadeAtlas = 2.f; // billboard: shape from one flame-atlas cell (style.y = cell index)
 
 struct VFXVertex
 {
@@ -51,7 +53,7 @@ public:
 
 	// soft round blob, rotated in the screen plane by rotationRad (turns its noise pattern with it)
 	void DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color, float rotationRad = 0.f,
-	                   DirectX::XMFLOAT4 params = {0.f, 0.f, 0.f, 0.f});
+	                   DirectX::XMFLOAT4 params = {0.f, 0.f, 0.f, 0.f}, int atlasCell = vfxNoAtlasCell);
 
 	// vfx drawn in quad
 	void AddVertexQuad(const VFXVertex& v0, const VFXVertex& v1, const VFXVertex& v2, const VFXVertex& v3);
@@ -85,6 +87,9 @@ private:
 	Microsoft::WRL::ComPtr<ID3D11BlendState> blendAdditive;
 	Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depthTestNoWrite;
 	Microsoft::WRL::ComPtr<ID3D11RasterizerState> cullNone;
+
+	ID3D11ShaderResourceView* flameAtlas = nullptr;
+	Microsoft::WRL::ComPtr<ID3D11SamplerState> atlasSampler;
 
 	static constexpr int capsuleSegments = 12;
 	static constexpr int capsuleCapRings = 4;

@@ -4,6 +4,8 @@
 #include <DirectXMath.h>
 #include <random>
 
+#include "VfxAtlas.h"
+
 class VfxRenderer;
 
 enum class ParticleShape : uint8_t
@@ -70,6 +72,11 @@ struct ParticleLayerDesc
 	float floorFadeHeight = 0.f;
 	float floorSpread = 0.f;
 	bool isFloorColliding = false;
+
+	// soft quads only: each particle picks one random cell in [min, max] at spawn and keeps it.
+	// vfxNoAtlasCell = procedural round blob
+	int atlasCellMin = vfxNoAtlasCell;
+	int atlasCellMax = vfxNoAtlasCell;
 };
 
 struct Particle
@@ -106,6 +113,7 @@ struct Particle
 	bool isOnFloor = false;
 
 	ParticleShape shape = ParticleShape::STREAK;
+	int atlasCell = vfxNoAtlasCell;
 
 	bool IsAlive() const
 	{

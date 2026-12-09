@@ -203,7 +203,7 @@ void ParticleSystem::Draw(VfxRenderer& vfxRenderer) const
 
 		if (particle.shape == ParticleShape::DISC)
 		{
-			vfxRenderer.DrawBillboard(particle.pos, size, color, particle.rotation, params);
+			vfxRenderer.DrawBillboard(particle.pos, size, color, particle.rotation, params, particle.atlasCell);
 			continue;
 		}
 
@@ -350,6 +350,16 @@ Particle ParticleSystem::MakeLayerParticle(const ParticleLayerDesc& layer)
 	particle.floorSpread = layer.floorSpread;
 	particle.isFloorColliding = layer.isFloorColliding;
 	particle.shape = layer.shape;
+
+	// one random puff for the whole life (no flicker); neighbours differ, the random rotation multiplies the variety.
+	// clamped: a hand-typed range can never read outside the sheet, and max below min just means "min"
+	if (layer.atlasCellMin != vfxNoAtlasCell)
+	{
+		const int lowCell = std::clamp(layer.atlasCellMin, 0, vfxAtlasCellCount - 1);
+		const int highCell = std::clamp(layer.atlasCellMax, lowCell, vfxAtlasCellCount - 1);
+		std::uniform_int_distribution<int> cellDist(lowCell, highCell);
+		particle.atlasCell = cellDist(rng);
+	}
 	return particle;
 }
 

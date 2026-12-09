@@ -1024,6 +1024,9 @@
     <ClInclude Include="EnergyBladeVfxComponent.h">
       <Filter>Header Files\Particle</Filter>
     </ClInclude>
+    <ClInclude Include="VfxAtlas.h">
+      <Filter>Header Files\Particle</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="PixelShader.hlsl">

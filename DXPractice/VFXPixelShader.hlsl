@@ -5,15 +5,23 @@ struct VSOut
 	float2 uv : TEXCOORD0;
 	float4 params : TEXCOORD1; // x seed, y age01, z erosion, w floorFadeHeight (used from P2)
 	float3 worldPos : TEXCOORD2;
-	nointerpolation float2 style : TEXCOORD3; // x shade mode, y blade scanline phase
+	nointerpolation float2 style : TEXCOORD3; // x shade mode, y blade scanline phase / atlas cell
 	float4 pos : SV_POSITION;
 };
+
+Texture2D flameAtlas : register(t0);
+SamplerState atlasSampler : register(s0);
 
 static const float noiseCellsAcross = 2.5f; // noise cells per uv unit: the quad (2 units wide) holds 5
 static const float erosionSharpness = 8.f; // ~2 = cloudy holes, ~8 = crisp flame tongues
 
-static const float shadeBlade = 1.f; // = vfxShadeBlade in VfxRenderer.h
+// shade modes = vfxShade* in VfxRenderer.h (sent as float, rounded here)
+static const uint shadeBlade = 1u;
+static const uint shadeAtlas = 2u;
 static const float scanlinesPerBlade = 34.f; // stripes over the full a -> b length
+
+static const uint atlasCellsAcross = 4u; // = vfxAtlasCellsAcross in VfxRenderer.h
+static const float3 lumaWeights = float3(0.299f, 0.587f, 0.114f); // perceived brightness of an rgb colour
 
 // integer hash -> 0..1 (same mixing as GridFloorPixelShader's Hash, two inputs + salt)
 float Hash2(int2 cell, uint salt)
@@ -53,34 +61,60 @@ float4 BladeShade(VSOut input)
 	return float4(rgb, input.color.a * scan);
 }
 
-float4 main(VSOut input) : SV_TARGET
+float2 AtlasUV(VSOut input)
 {
-	// soft floor: fade out over the last fadeHeight metres above y = 0 (0 = off). Shared by every look
-    float fadeHeight = input.params.w;
-    float floorFade = fadeHeight > 0.f ? saturate(input.worldPos.y / fadeHeight) : 1.f;
+	uint cell = uint(input.style.y + 0.5f);
+	float2 cellPos = float2(cell % atlasCellsAcross, cell / atlasCellsAcross);
+	float2 inCell = float2(input.uv.x, -input.uv.y) * 0.5f + 0.5f;
+	return (cellPos + inCell) / float(atlasCellsAcross);
+}
 
-	// if not soft
-    if (input.style.x >= shadeBlade - 0.5f)
-    {
-        float4 blade = BladeShade(input);
-        blade.a *= floorFade;
-        return blade;
-    }
-
-	// 1 in the centre, 0 at r = 1 and beyond (quad corners), no rim
-	float r2 = dot(input.uv, input.uv);
-	float shape = saturate(1.f - r2);
-	shape *= shape;
-
-	// erosion: holes open where the noise is below a threshold that rises with age.
-	// +1: erosion 0 keeps the mask >= 1 (solid) without a branch
+float ErosionMask(VSOut input)
+{
 	uint salt = uint(input.params.x * 65535.f); // own pattern per particle
 	float2 noisePos = input.uv * noiseCellsAcross;
 	float noise = ValueNoise(noisePos, salt) * 0.65f + ValueNoise(noisePos * 2.03f, salt + 1u) * 0.35f;
 	float threshold = input.params.y * input.params.z;
-	float erosionMask = saturate((noise - threshold) * erosionSharpness + 1.f);
+	return saturate((noise - threshold) * erosionSharpness + 1.f);
+}
+
+float4 main(VSOut input) : SV_TARGET
+{
+	// soft floor: fade out over the last fadeHeight metres above y = 0 (0 = off). Shared by every look
+	float fadeHeight = input.params.w;
+	float floorFade = fadeHeight > 0.f ? saturate(input.worldPos.y / fadeHeight) : 1.f;
+
+	uint shadeMode = uint(input.style.x + 0.5f);
+
+	// atlas uv and its screen-space slopes BEFORE any branch: the GPU gets the slopes (for the mip level) from
+	// neighbouring pixels, which is only defined outside branches. SampleGrad below reuses them
+	float2 atlasUV = AtlasUV(input);
+	float2 atlasDdx = ddx(atlasUV);
+	float2 atlasDdy = ddy(atlasUV);
+
+	if (shadeMode == shadeBlade)
+	{
+		float4 blade = BladeShade(input);
+		blade.a *= floorFade;
+		return blade;
+	}
+
+	float shape;
+	if (shadeMode == shadeAtlas)
+	{
+		// tint: the texture gives only brightness, the particle's colour gradient gives the colour
+		float3 texel = flameAtlas.SampleGrad(atlasSampler, atlasUV, atlasDdx, atlasDdy).rgb;
+		shape = dot(texel, lumaWeights);
+	}
+	else
+	{
+		// 1 in the centre, 0 at r = 1 and beyond (quad corners), no rim
+		float r2 = dot(input.uv, input.uv);
+		shape = saturate(1.f - r2);
+		shape *= shape;
+	}
 
 	float4 color = input.color;
-	color.a *= shape * erosionMask * floorFade;
+	color.a *= shape * ErosionMask(input) * floorFade;
 	return color;
 }

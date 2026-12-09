@@ -45,6 +45,9 @@ private:
 	void VFXRender(Scene& scene);
 	void DebugTextRender(Scene& scene, float deltaTime);
 	void DrawTextLabels(Scene& scene);
+#ifndef NDEBUG
+	void DrawAtlasTestGrid();
+#endif
 
 private:
 	DirectX::XMFLOAT3 rotation = {};

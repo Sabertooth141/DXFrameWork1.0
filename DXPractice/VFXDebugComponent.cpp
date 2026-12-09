@@ -51,6 +51,19 @@ namespace
 		if (!isStreak)
 		{
 			ImGui::SliderFloat("spin max", &layer.rotationSpeedMaxDeg, 0.f, 720.f, "%.0f deg/s", clampFlags);
+
+			// off = procedural round blob; on = every particle picks a random cell from the range
+			bool isAtlas = layer.atlasCellMin != vfxNoAtlasCell;
+			if (ImGui::Checkbox("atlas", &isAtlas))
+			{
+				layer.atlasCellMin = isAtlas ? 0 : vfxNoAtlasCell;
+				layer.atlasCellMax = isAtlas ? vfxAtlasCellCount - 1 : vfxNoAtlasCell;
+			}
+			if (isAtlas)
+			{
+				ImGui::DragIntRange2("atlas cells", &layer.atlasCellMin, &layer.atlasCellMax, 0.1f, 0, vfxAtlasCellCount - 1,
+				                     "%d", nullptr, clampFlags);
+			}
 		}
 
 		ImGui::ColorEdit4("colour start", &layer.colorStart.x);
@@ -116,10 +129,22 @@ namespace
 		out += value ? " = true,\n" : " = false,\n";
 	}
 
+	// atlas cells get their own name: an int would be ambiguous between the float and bool AppendField overloads.
+	// vfxNoAtlasCell is written by name so the pasted preset reads as "off", not a magic -1
+	void AppendCellField(std::string& out, const char* indent, const char* name, int value)
+	{
+		out += indent;
+		out += ".";
+		out += name;
+		out += " = ";
+		out += value == vfxNoAtlasCell ? "vfxNoAtlasCell" : std::to_string(value);
+		out += ",\n";
+	}
+
 	// same field order as ParticleLayerDesc (designated initializers must follow declaration order)
 	void AppendLayer(std::string& out, const char* name, const ParticleLayerDesc& layer)
 	{
-		const char* indent = "\t\t\t\t\t";
+		auto indent = "\t\t\t\t\t";
 
 		out += "\t\t\t\t.";
 		out += name;
@@ -148,6 +173,8 @@ namespace
 		AppendField(out, indent, "floorFadeHeight", layer.floorFadeHeight);
 		AppendField(out, indent, "floorSpread", layer.floorSpread);
 		AppendField(out, indent, "isFloorColliding", layer.isFloorColliding);
+		AppendCellField(out, indent, "atlasCellMin", layer.atlasCellMin);
+		AppendCellField(out, indent, "atlasCellMax", layer.atlasCellMax);
 
 		out += "\t\t\t\t},\n";
 	}
@@ -227,10 +254,11 @@ void VfxDebugComponent::DrawDebugUI()
 
 	GameContext& context = owner->GetContext();
 	ImGui::Checkbox("hitbox glow", &context.isDrawingHitboxGlow);
+	ImGui::Checkbox("atlas test grid", &context.isDrawingAtlasTest);
 	if (particleSystem)
 	{
 		ImGui::Text("particles %d / %d   overwritten %d", particleSystem->GetLiveCount(), ParticleSystem::maxParticles,
-			particleSystem->GetOverwriteCount());
+		            particleSystem->GetOverwriteCount());
 	}
 
 	std::vector<FlamePreset>& presets = FlamePresets();
@@ -292,7 +320,7 @@ void VfxDebugComponent::DrawDebugUI()
 void VfxDebugComponent::CopyPresetAsCpp() const
 {
 	const FlamePreset& preset = FlamePresets()[selectedPreset];
-	const char* indent = "\t\t\t\t";
+	auto indent = "\t\t\t\t";
 
 	// one table entry, indented for BuildFlamePresets' return list (declaration order)
 	std::string out = "\t\t\t{\n";

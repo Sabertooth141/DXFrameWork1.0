@@ -5,10 +5,14 @@
 #include "Camera3D.h"
 #include "InputLayout.h"
 #include "PixelShader.h"
+#include "TextureCache.h"
 #include "VertexShader.h"
 
 namespace
 {
+	// working dir = the exe's: same ../../assets root as the model textures
+	constexpr wchar_t flameAtlasPath[] = L"../../assets/textures/vfx/flame_puffs_4x4.png";
+
 	struct VfxTransforms
 	{
 		DirectX::XMMATRIX model;
@@ -87,6 +91,22 @@ VfxRenderer::VfxRenderer(Renderer& renderer)
 	rsd.CullMode = D3D11_CULL_NONE;
 	device->CreateRasterizerState(&rsd, &cullNone);
 
+	// atlas loading
+	// mips: small, far-away puffs stay smooth instead of sparkling. The cells' black margins (60+ px) keep
+	// neighbouring cells out of the first mip levels
+	flameAtlas = TextureCache::Load(renderer, flameAtlasPath, true);
+
+	// linear: smooth when a puff is scaled up. Clamp: the outer cells must not wrap around to the far side
+	D3D11_SAMPLER_DESC sd = {};
+	sd.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+	sd.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+	sd.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+	sd.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+	sd.ComparisonFunc = D3D11_COMPARISON_NEVER;
+	sd.MinLOD = 0.f;
+	sd.MaxLOD = D3D11_FLOAT32_MAX;
+	device->CreateSamplerState(&sd, &atlasSampler);
+
 	vertices.reserve(4096);
 }
 
@@ -136,7 +156,7 @@ void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, flo
 	AddVertexQuad(tailLeft, tailRight, headRight, headLeft);
 }
 
-void VfxRenderer::DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color, float rotationRad, DirectX::XMFLOAT4 params)
+void VfxRenderer::DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color, float rotationRad, DirectX::XMFLOAT4 params, int atlasCell)
 {
 	using namespace DirectX;
 
@@ -150,11 +170,23 @@ void VfxRenderer::DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, Direct
 	const XMVECTOR right = (camRightDir * cosAngle + camUpDir * sinAngle) * halfSize;
 	const XMVECTOR up = (camUpDir * cosAngle - camRightDir * sinAngle) * halfSize;
 
-	// corner uv = its sign along right / up: the pixel shader turns that into a round blob
-	VFXVertex bottomLeft{{}, color, {-1.f, -1.f}, params};
-	VFXVertex bottomRight{{}, color, {1.f, -1.f}, params};
-	VFXVertex topRight{{}, color, {1.f, 1.f}, params};
-	VFXVertex topLeft{{}, color, {-1.f, 1.f}, params};
+	XMFLOAT2 style;
+	if (atlasCell == vfxNoAtlasCell)
+	{
+		style = XMFLOAT2{vfxShadeSoft, 0};
+	}
+	else
+	{
+		style = XMFLOAT2{
+			vfxShadeAtlas, static_cast<float>(std::clamp(atlasCell, 0, vfxAtlasCellCount - 1))
+		};
+	}
+
+	// corner uv = its sign along right / up: the pixel shader turns that into a round blob, position inside the cell in atlas mode
+	VFXVertex bottomLeft{ {}, color,{ -1.f, -1.f }, params, style };
+	VFXVertex bottomRight{ {}, color,{ 1.f, -1.f }, params, style };
+	VFXVertex topRight{ {}, color,{ 1.f, 1.f }, params, style };
+	VFXVertex topLeft{ {}, color,{ -1.f, 1.f }, params, style };
 	XMStoreFloat3(&bottomLeft.pos, centerPos - right - up);
 	XMStoreFloat3(&bottomRight.pos, centerPos + right - up);
 	XMStoreFloat3(&topRight.pos, centerPos + right + up);
@@ -314,6 +346,10 @@ void VfxRenderer::Flush(Renderer& renderer, DirectX::FXMMATRIX view)
 	inputLayout->Bind(renderer);
 	ctx->VSSetConstantBuffers(0, 1, transformCBuffer.GetAddressOf());
 	ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+	// bind flameatlas for shader
+	ctx->PSSetShaderResources(0, 1, &flameAtlas);
+	ctx->PSSetSamplers(0, 1, atlasSampler.GetAddressOf());
 
 	const UINT stride = sizeof(VFXVertex);
 	const UINT offset = 0;
