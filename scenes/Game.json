@@ -3,8 +3,8 @@
  "scene": "Game",
  "objects": [
   {"prefab":"dragon","name":"dragon","position":[0.0,0.0,15.0],"rotation":[0.0,180.0,0.0],"scale":[0.015,0.015,0.015]},
-  {"prefab":"testLight","name":"testLight","position":[0.0,10.0,0.0],"rotation":[0.0,0.0,0.0],"scale":[1.0,1.0,1.0]},
-  {"prefab":"player","name":"player","position":[0.0,0.0,-20.0],"rotation":[0.0,0.0,0.0],"scale":[0.82,0.82,0.82]},
+  {"prefab":"testLight","name":"testLight","position":[0.0,10.0,0.0],"rotation":[129.993,27.992,0.0],"scale":[1.0,1.0,1.0]},
+  {"prefab":"player","name":"player","position":[0.056,0.0,-20.0],"rotation":[0.0,0.0,0.0],"scale":[0.82,0.82,0.82]},
   {"prefab":"gridFloor","name":"gridFloor","position":[0.0,0.0,0.0],"rotation":[0.0,0.0,0.0],"scale":[1.0,1.0,1.0]},
   {"prefab":"pillar","name":"pillar0","position":[38.8,9.0,16.07],"rotation":[0.0,10.0,0.0],"scale":[1.5,9.0,1.5]},
   {"prefab":"pillar","name":"pillar1","position":[19.13,12.0,46.19],"rotation":[0.0,35.0,0.0],"scale":[2.5,12.0,2.5]},

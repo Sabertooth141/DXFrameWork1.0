@@ -81,9 +81,16 @@ void RegisterPrefabs()
 	PrefabRegistry::Instance().RegisterEmtpy("testLight", [](GameObject& obj)
 	{
 		LightComponent& lightComp = obj.AddComponent<LightComponent>();
-		lightComp.color = {0.7f, 0.7f, 0.75f};
+		lightComp.type = LightType::DIRECTIONAL;
+		lightComp.color = { 0.7f, 0.7f, 0.75f };
+		lightComp.intensity = 1.f;
+		lightComp.ambient = { 0.25f, 0.25f, 0.25f };
+		lightComp.rimPower = 8.f;
 	});
 
+	mat.specularIntensity = 0.5f;
+	mat.specularPower = 2.f;
+	mat.rimIntensity = 0.4f;
 	// dragon
 	PrefabRegistry::Instance().RegisterModel("dragon", "../../assets/models/scifiDragon/Mesh/Sci-Fi Dragon 4Wings Skin 1.fbx", mat, [](GameObject& object)
 	{
@@ -222,6 +229,7 @@ void RegisterPrefabs()
 		});
 	});
 
+	mat.rimIntensity = 0.05f;
 	// player
 	PrefabRegistry::Instance().RegisterModel("player", "../../assets/models/10e/mesh/violinistBaseMesh.fbx", mat, [](GameObject& object)
 	{
