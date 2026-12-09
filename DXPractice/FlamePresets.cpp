@@ -17,7 +17,7 @@ namespace
 				.aimPitchDeg = 0.f,
 				.core = {
 					.shape = ParticleShape::DISC,
-					.ratePerSec = 83.f,
+					.ratePerSec = 100.f,
 					.speedScaleMin = 1.f,
 					.speedScaleMax = 1.2f,
 					.sideJitter = 0.17f,
@@ -43,7 +43,7 @@ namespace
 				},
 				.body = {
 					.shape = ParticleShape::DISC,
-					.ratePerSec = 105.f,
+					.ratePerSec = 180.f,
 					.speedScaleMin = 0.85f,
 					.speedScaleMax = 1.05f,
 					.sideJitter = 5.35f,
@@ -66,6 +66,12 @@ namespace
 					.isFloorColliding = true,
 					.atlasCellMin = 0,
 					.atlasCellMax = 15,
+					.turbulenceStrength = 60.f,
+					.turbulenceScale = 2.91f,
+					.childRatePerSec = 3.f, // embers off the burning puffs (flameEmbers)
+					.childInheritVelocity = 0.9f,
+					.childUntilAge01 = 0.6f,
+					.childSpawnScale = 0.6f,
 				},
 				.embers = {
 					.shape = ParticleShape::STREAK,
@@ -107,7 +113,7 @@ namespace
 				.aimPitchDeg = 0.f,
 				.core = {
 					.shape = ParticleShape::DISC,
-					.ratePerSec = 42.f,
+					.ratePerSec = 100.f,
 					.speedScaleMin = 0.7f,
 					.speedScaleMax = 0.7f,
 					.sideJitter = 0.64f,
@@ -133,7 +139,7 @@ namespace
 				},
 				.body = {
 					.shape = ParticleShape::DISC,
-					.ratePerSec = 83.f,
+					.ratePerSec = 180.f,
 					.speedScaleMin = 0.7f,
 					.speedScaleMax = 0.8f,
 					.sideJitter = 0.75f,
@@ -156,6 +162,12 @@ namespace
 					.isFloorColliding = true,
 					.atlasCellMin = 0,
 					.atlasCellMax = 15,
+					.turbulenceStrength = 60.f,
+					.turbulenceScale = 2.91f,
+					.childRatePerSec = 3.f, // embers off the burning puffs (flameEmbers)
+					.childInheritVelocity = 0.9f,
+					.childUntilAge01 = 0.6f,
+					.childSpawnScale = 0.6f,
 				},
 				.embers = {
 					.shape = ParticleShape::STREAK,
@@ -197,7 +209,7 @@ namespace
 				.aimPitchDeg = 0.f,
 				.core = {
 					.shape = ParticleShape::DISC,
-					.ratePerSec = 71.f,
+					.ratePerSec = 100.f,
 					.speedScaleMin = 1.f,
 					.speedScaleMax = 1.2f,
 					.sideJitter = 0.68f,
@@ -210,9 +222,9 @@ namespace
 					.drag = 0.f,
 					.gravity = -0.54f,
 					.rotationSpeedMaxDeg = 180.f,
-					.colorStart = { 0.970464f, 0.559949f, 0.249782f, 1.f },
-					.colorMid = { 0.991561f, 0.927798f, 0.874415f, 0.9f },
-					.colorEnd = { 1.f, 0.5f, 0.15f, 0.f },
+					.colorStart = {0.970464f, 0.559949f, 0.249782f, 1.f},
+					.colorMid = {0.991561f, 0.927798f, 0.874415f, 0.9f},
+					.colorEnd = {1.f, 0.5f, 0.15f, 0.f},
 					.colorMidT = 0.4f,
 					.erosion = 0.78f,
 					.floorFadeHeight = 0.69f,
@@ -223,7 +235,7 @@ namespace
 				},
 				.body = {
 					.shape = ParticleShape::DISC,
-					.ratePerSec = 90.f,
+					.ratePerSec = 180.f,
 					.speedScaleMin = 0.85f,
 					.speedScaleMax = 1.05f,
 					.sideJitter = 0.79f,
@@ -236,9 +248,9 @@ namespace
 					.drag = 1.31f,
 					.gravity = -0.95f,
 					.rotationSpeedMaxDeg = 49.f,
-					.colorStart = { 0.978903f, 0.601207f, 0.284997f, 0.882353f },
-					.colorMid = { 0.987342f, 0.312925f, 0.141644f, 0.862745f },
-					.colorEnd = { 0.4f, 0.05f, 0.02f, 0.f },
+					.colorStart = {0.978903f, 0.601207f, 0.284997f, 0.882353f},
+					.colorMid = {0.987342f, 0.312925f, 0.141644f, 0.862745f},
+					.colorEnd = {0.4f, 0.05f, 0.02f, 0.f},
 					.colorMidT = 0.3f,
 					.erosion = 1.f,
 					.floorFadeHeight = 0.5f,
@@ -246,6 +258,12 @@ namespace
 					.isFloorColliding = true,
 					.atlasCellMin = 0,
 					.atlasCellMax = 15,
+					.turbulenceStrength = 60.f,
+					.turbulenceScale = 2.91f,
+					.childRatePerSec = 3.f, // embers off the burning puffs (flameEmbers)
+					.childInheritVelocity = 0.9f,
+					.childUntilAge01 = 0.6f,
+					.childSpawnScale = 0.6f,
 				},
 				.embers = {
 					.shape = ParticleShape::STREAK,

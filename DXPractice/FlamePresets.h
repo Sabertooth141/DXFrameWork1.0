@@ -18,9 +18,43 @@ struct FlamePreset
 	ParticleLayerDesc core; // center flame white hot
 	ParticleLayerDesc body; // flame perimeters
 	ParticleLayerDesc embers;
+
+	// sparks thrown off by the burning body puffs (on when body.childRatePerSec > 0): they fly on with the fire,
+	// then drift and swirl. ratePerSec unused (the puffs spawn them); sideJitter = random kick in any direction
+	ParticleLayerDesc flameEmbers{
+		.shape = ParticleShape::STREAK,
+		.ratePerSec = 0.f,
+		.speedScaleMin = 0.9f,
+		.speedScaleMax = 1.1f,
+		.sideJitter = 1.5f,
+		.spawnRadius = 0.f,
+		.lifeMinSec = 0.6f,
+		.lifeMaxSec = 1.4f,
+		.sizeStart = 0.035f,
+		.sizeEnd = 0.015f,
+		.streakLengthSec = 0.03f,
+		.drag = 1.5f,
+		.gravity = -1.5f,
+		.rotationSpeedMaxDeg = 0.f,
+		.colorStart = {1.f, 0.9f, 0.55f, 1.f},
+		.colorMid = {1.f, 0.5f, 0.12f, 1.f},
+		.colorEnd = {0.7f, 0.15f, 0.f, 0.f},
+		.colorMidT = 0.35f,
+		.erosion = 0.f,
+		.floorFadeHeight = 0.43f,
+		.floorSpread = 1.09f,
+		.isFloorColliding = true,
+		.atlasCellMin = vfxNoAtlasCell,
+		.atlasCellMax = vfxNoAtlasCell,
+		.turbulenceStrength = 14.f,
+		.turbulenceScale = 1.2f,
+		.childRatePerSec = 0.f,
+		.childInheritVelocity = 0.9f,
+		.childUntilAge01 = 0.6f,
+		.childSpawnScale = 0.6f,
+	};
 };
 
 std::vector<FlamePreset>& FlamePresets();
 // debug panel
 const FlamePreset* FindFlamePreset(std::string_view name);
-

@@ -77,6 +77,18 @@ struct ParticleLayerDesc
 	// vfxNoAtlasCell = procedural round blob
 	int atlasCellMin = vfxNoAtlasCell;
 	int atlasCellMax = vfxNoAtlasCell;
+
+	// in flight: a slowly rising swirl field pushes the particle around (curl noise: it swirls, never bunches up).
+	// strength 0 = off. scale = size of one swirl: small = jittery flutter, large = slow wide curves
+	float turbulenceStrength = 0.f; // m/s^2, roughly the push inside a strong swirl
+	float turbulenceScale = 1.f; // m
+
+	// children (embers off the fire): while younger than childUntilAge01, every particle of this layer spawns
+	// childRatePerSec particles of the child layer the emitter passes in (none passed = no children)
+	float childRatePerSec = 0.f; // per particle
+	float childInheritVelocity = 0.9f; // x the parent's velocity at that moment
+	float childUntilAge01 = 0.6f; // only while the parent is young and bright
+	float childSpawnScale = 0.6f; // spawn inside the parent's current size x this
 };
 
 struct Particle
@@ -115,6 +127,17 @@ struct Particle
 	ParticleShape shape = ParticleShape::STREAK;
 	int atlasCell = vfxNoAtlasCell;
 
+	float turbulenceStrength = 0.f;
+	float turbulenceScale = 1.f;
+
+	// children: layer from the emitter (a FlamePresets entry: never resized, outlives every particle)
+	const ParticleLayerDesc* childLayer = nullptr;
+	float childRatePerSec = 0.f;
+	float childInheritVelocity = 0.f;
+	float childUntilAge01 = 0.f;
+	float childSpawnScale = 0.f;
+	float childCarry = 0.f; // leftover part of a child
+
 	bool IsAlive() const
 	{
 		return ageSec < lifeSec;
@@ -139,7 +162,7 @@ public:
 	// returns how many were spawned
 	int EmitLayerAlongPath(const ParticleLayerDesc& layer, float& spawnCarry, const DirectX::XMFLOAT3& fromPos,
 	                       const DirectX::XMFLOAT3& toPos, const DirectX::XMFLOAT3& dir, float baseSpeed,
-	                       float deltaTime);
+	                       float deltaTime, const ParticleLayerDesc* childLayer = nullptr);
 
 	// burst outward around a vertical axis (ground shockwave dust): count particles spread evenly around the circle.
 	// layer.spawnRadius = how far from center they start, ratePerSec unused
@@ -158,19 +181,25 @@ public:
 
 public:
 	static constexpr int maxParticles = 2048;
+	static constexpr int maxChildrenPerFrame = 256;
 
 private:
 	void Spawn(const Particle& particle);
 	float Random0To1();
 	float RandomRange(float minVal, float maxval);
+	DirectX::XMVECTOR RandomInUnitSphere();
 	// every layer value except position / velocity (random ranges rolled here)
-	Particle MakeLayerParticle(const ParticleLayerDesc& layer);
+	Particle MakeLayerParticle(const ParticleLayerDesc& layer, const ParticleLayerDesc* childLayer = nullptr);
+	void EmitChildren(Particle& parent, float deltaTime);
 
 private:
 	std::vector<Particle> particles = std::vector<Particle>(maxParticles);
 	int nextIndex = 0;
 	int liveCount = 0;
 	int overwriteCount = 0;
+
+	std::vector<Particle> pendingChildren;
+	float elapsedSec = 0.f;
 
 	std::mt19937 rng{std::random_device{}()};
 };

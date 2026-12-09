@@ -300,7 +300,7 @@ void FlameStream::EmitParticles(float deltaTime, const DirectX::XMFLOAT3& mouthP
 	const XMFLOAT3& fromPos = hasLastMouth ? lastMouthPos : mouthPos;
 
 	particles->EmitLayerAlongPath(activePreset->core, coreCarry, fromPos, mouthPos, dir, activePreset->speed, deltaTime);
-	particles->EmitLayerAlongPath(activePreset->body, bodyCarry, fromPos, mouthPos, dir, activePreset->speed, deltaTime);
+	particles->EmitLayerAlongPath(activePreset->body, bodyCarry, fromPos, mouthPos, dir, activePreset->speed, deltaTime, &activePreset->flameEmbers);
 	particles->EmitLayerAlongPath(activePreset->embers, emberCarry, fromPos, mouthPos, dir, activePreset->speed, deltaTime);
 }
 

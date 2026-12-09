@@ -84,6 +84,89 @@ namespace
 		particle.vel.x += dirX * fallSpeed * particle.floorSpread;
 		particle.vel.z += dirZ * fallSpeed * particle.floorSpread;
 	}
+
+	// ease-out over life: grows fast while it is fast, then settles (Draw and the children's spawn size)
+	float SizeAt(const Particle& particle, float t)
+	{
+		const float sizeT = 1.f - (1.f - t) * (1.f - t);
+		return particle.sizeStart + (particle.sizeEnd - particle.sizeStart) * sizeT;
+	}
+
+	// integer lattice point -> 0..1 (same mixing as the shaders' Hash2, third axis + salt = independent fields)
+	float Hash3(int x, int y, int z, uint32_t salt)
+	{
+		uint32_t h = static_cast<uint32_t>(x) * 747796405u + static_cast<uint32_t>(y) * 2891336453u +
+			static_cast<uint32_t>(z) * 2246822519u + salt * 1442695041u;
+		h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+		h = (h >> 22u) ^ h;
+		return static_cast<float>(h) / 4294967295.f;
+	}
+
+	// 3D value noise: random value on every lattice corner, smoothstep-blended inside the cell.
+	// smoothstep (not linear): the slope is continuous too, so the swirl force never jumps at cell borders
+	float ValueNoise3(float x, float y, float z, uint32_t salt)
+	{
+		const float floorX = floorf(x);
+		const float floorY = floorf(y);
+		const float floorZ = floorf(z);
+		const int ix = static_cast<int>(floorX);
+		const int iy = static_cast<int>(floorY);
+		const int iz = static_cast<int>(floorZ);
+
+		const float fx = x - floorX;
+		const float fy = y - floorY;
+		const float fz = z - floorZ;
+		const float wx = fx * fx * (3.f - 2.f * fx);
+		const float wy = fy * fy * (3.f - 2.f * fy);
+		const float wz = fz * fz * (3.f - 2.f * fz);
+
+		auto lerp = [](float a, float b, float t) { return a + (b - a) * t; };
+
+		const float x00 = lerp(Hash3(ix, iy, iz, salt), Hash3(ix + 1, iy, iz, salt), wx);
+		const float x10 = lerp(Hash3(ix, iy + 1, iz, salt), Hash3(ix + 1, iy + 1, iz, salt), wx);
+		const float x01 = lerp(Hash3(ix, iy, iz + 1, salt), Hash3(ix + 1, iy, iz + 1, salt), wx);
+		const float x11 = lerp(Hash3(ix, iy + 1, iz + 1, salt), Hash3(ix + 1, iy + 1, iz + 1, salt), wx);
+		return lerp(lerp(x00, x10, wy), lerp(x01, x11, wy), wz);
+	}
+
+	// curl of three independent noise fields (psi = "vector potential"): a flow made only of swirls, with no
+	// sources / sinks, so particles circle around each other instead of piling up or spreading from a point.
+	// curl = (dPsiZ/dy - dPsiY/dz, dPsiX/dz - dPsiZ/dx, dPsiY/dx - dPsiX/dy), slopes by central differences
+	DirectX::XMFLOAT3 CurlNoise(float x, float y, float z)
+	{
+		constexpr float eps = 0.05f; // in noise cells: small against one cell, large against float noise
+		constexpr float inv2Eps = 1.f / (2.f * eps);
+		constexpr uint32_t saltX = 11u;
+		constexpr uint32_t saltY = 23u;
+		constexpr uint32_t saltZ = 37u;
+
+		const float dPsiZdY = (ValueNoise3(x, y + eps, z, saltZ) - ValueNoise3(x, y - eps, z, saltZ)) * inv2Eps;
+		const float dPsiYdZ = (ValueNoise3(x, y, z + eps, saltY) - ValueNoise3(x, y, z - eps, saltY)) * inv2Eps;
+		const float dPsiXdZ = (ValueNoise3(x, y, z + eps, saltX) - ValueNoise3(x, y, z - eps, saltX)) * inv2Eps;
+		const float dPsiZdX = (ValueNoise3(x + eps, y, z, saltZ) - ValueNoise3(x - eps, y, z, saltZ)) * inv2Eps;
+		const float dPsiYdX = (ValueNoise3(x + eps, y, z, saltY) - ValueNoise3(x - eps, y, z, saltY)) * inv2Eps;
+		const float dPsiXdY = (ValueNoise3(x, y + eps, z, saltX) - ValueNoise3(x, y - eps, z, saltX)) * inv2Eps;
+
+		return {dPsiZdY - dPsiYdZ, dPsiXdZ - dPsiZdX, dPsiYdX - dPsiXdY};
+	}
+
+	// swirl push for one frame. The field slides up through the world over time: swirls rise like hot air and
+	// keep changing, so two embers passing the same spot a second apart take different paths
+	void ApplyTurbulence(Particle& particle, float timeSec, float deltaTime)
+	{
+		constexpr float riseCellsPerSec = 0.35f;
+		constexpr float minScale = 0.05f;
+
+		const float invScale = 1.f / (std::max)(particle.turbulenceScale, minScale);
+		const DirectX::XMFLOAT3 curl = CurlNoise(particle.pos.x * invScale,
+		                                         particle.pos.y * invScale - timeSec * riseCellsPerSec,
+		                                         particle.pos.z * invScale);
+
+		const float push = particle.turbulenceStrength * deltaTime;
+		particle.vel.x += curl.x * push;
+		particle.vel.y += curl.y * push;
+		particle.vel.z += curl.z * push;
+	}
 }
 
 void ParticleSystem::SpawnBurst(const BurstDesc& burstDesc, const DirectX::XMFLOAT3& origin, const DirectX::XMFLOAT3& normal, const DirectX::XMFLOAT3& biasDir)
@@ -143,6 +226,7 @@ void ParticleSystem::SpawnBurst(const BurstDesc& burstDesc, const DirectX::XMFLO
 void ParticleSystem::Update(float deltaTime)
 {
 	liveCount = 0;
+	elapsedSec += deltaTime;
 
 	for (Particle& particle : particles)
 	{
@@ -159,6 +243,11 @@ void ParticleSystem::Update(float deltaTime)
 		}
 
 		particle.vel.y -= particle.gravity * deltaTime;
+
+		if (particle.turbulenceStrength > 0.f)
+		{
+			ApplyTurbulence(particle, elapsedSec, deltaTime);
+		}
 
 		// add drag to particles
 		const float dragFactor = expf(-particle.drag * deltaTime);
@@ -177,8 +266,19 @@ void ParticleSystem::Update(float deltaTime)
 			CollideWithFloor(particle);
 		}
 
+		if (particle.childLayer)
+		{
+			EmitChildren(particle, deltaTime);
+		}
+
 		liveCount++;
 	}
+
+	for (const Particle& child : pendingChildren)
+	{
+		Spawn(child);
+	}
+	pendingChildren.clear();
 }
 
 void ParticleSystem::Draw(VfxRenderer& vfxRenderer) const
@@ -195,10 +295,7 @@ void ParticleSystem::Draw(VfxRenderer& vfxRenderer) const
 		DirectX::XMFLOAT4 color = EvaluateColor(particle, t);
 		color.w *= 1.f - t * t;
 
-		// ease-out: grows fast while it is fast, then settles
-		const float sizeT = 1.f - (1.f - t) * (1.f - t);
-		const float size = particle.sizeStart + (particle.sizeEnd - particle.sizeStart) * sizeT;
-
+		const float size = SizeAt(particle, t);
 		const DirectX::XMFLOAT4 params{particle.seed, t, particle.erosion, particle.floorFadeHeight};
 
 		if (particle.shape == ParticleShape::DISC)
@@ -224,6 +321,7 @@ void ParticleSystem::Clear()
 		particle.ageSec = particle.lifeSec;
 	}
 
+	pendingChildren.clear();
 	liveCount = 0;
 }
 
@@ -239,9 +337,62 @@ void ParticleSystem::Emit(const Particle& particle, float preAgeSec)
 	Spawn(born);
 }
 
+DirectX::XMVECTOR ParticleSystem::RandomInUnitSphere()
+{
+	// rejection: even inside the ball (about 2 tries on average). Normalising a random cube point instead would
+	// favour the cube's corner directions
+	for (;;)
+	{
+		const float x = RandomRange(-1.f, 1.f);
+		const float y = RandomRange(-1.f, 1.f);
+		const float z = RandomRange(-1.f, 1.f);
+		if (x * x + y * y + z * z <= 1.f)
+		{
+			return DirectX::XMVectorSet(x, y, z, 0.f);
+		}
+	}
+}
+
+void ParticleSystem::EmitChildren(Particle& parent, float deltaTime)
+{
+	using namespace DirectX;
+
+	const float t = parent.ageSec / parent.lifeSec;
+	if (parent.childRatePerSec <= 0.f || t >= parent.childUntilAge01)
+	{
+		return;
+	}
+
+	parent.childCarry += parent.childRatePerSec * deltaTime;
+	if (parent.childCarry < 1.f)
+	{
+		return;
+	}
+
+	const XMVECTOR parentPos = XMLoadFloat3(&parent.pos);
+	const XMVECTOR parentvel = XMLoadFloat3(&parent.vel);
+	const float spawnRadius = SizeAt(parent, t) * parent.childSpawnScale;
+	const ParticleLayerDesc& childLayer = *parent.childLayer;
+
+	while (parent.childCarry >= 1.f)
+	{
+		parent.childCarry -= 1;
+
+		if (static_cast<int>(pendingChildren.size()) >= maxChildrenPerFrame)
+		{
+			continue;
+		}
+
+		Particle child = MakeLayerParticle(childLayer);
+		XMStoreFloat3(&child.pos, parentPos + RandomInUnitSphere() * spawnRadius);
+		XMStoreFloat3(&child.vel, parentvel * parent.childInheritVelocity + RandomInUnitSphere() * childLayer.sideJitter);
+		pendingChildren.push_back(child);
+	}
+}
+
 int ParticleSystem::EmitLayerAlongPath(const ParticleLayerDesc& layer, float& spawnCarry, const DirectX::XMFLOAT3& fromPos,
                                        const DirectX::XMFLOAT3& toPos, const DirectX::XMFLOAT3& dir, float baseSpeed,
-                                       float deltaTime)
+                                       float deltaTime, const ParticleLayerDesc* childLayer)
 {
 	using namespace DirectX;
 
@@ -280,7 +431,7 @@ int ParticleSystem::EmitLayerAlongPath(const ParticleLayerDesc& layer, float& sp
 
 		const float speed = baseSpeed * RandomRange(layer.speedScaleMin, layer.speedScaleMax);
 
-		Particle particle = MakeLayerParticle(layer);
+		Particle particle = MakeLayerParticle(layer, childLayer);
 		XMStoreFloat3(&particle.pos, XMVectorLerp(from, to, frameFraction) + offset);
 		XMStoreFloat3(&particle.vel, axis * speed + jitter);
 		Emit(particle, preAgeSec);
@@ -323,7 +474,7 @@ void ParticleSystem::EmitRing(const ParticleLayerDesc& layer, const DirectX::XMF
 	}
 }
 
-Particle ParticleSystem::MakeLayerParticle(const ParticleLayerDesc& layer)
+Particle ParticleSystem::MakeLayerParticle(const ParticleLayerDesc& layer, const ParticleLayerDesc* childLayer)
 {
 	constexpr float minLifeSec = 0.01f;
 
@@ -359,6 +510,21 @@ Particle ParticleSystem::MakeLayerParticle(const ParticleLayerDesc& layer)
 		const int highCell = std::clamp(layer.atlasCellMax, lowCell, vfxAtlasCellCount - 1);
 		std::uniform_int_distribution<int> cellDist(lowCell, highCell);
 		particle.atlasCell = cellDist(rng);
+	}
+
+	particle.turbulenceStrength = layer.turbulenceStrength;
+	particle.turbulenceScale = layer.turbulenceScale;
+
+	// children need both: a rate on this layer and a child layer from the emitter
+	if (childLayer && layer.childRatePerSec > 0.f)
+	{
+		particle.childLayer = childLayer;
+		particle.childRatePerSec = layer.childRatePerSec;
+		particle.childInheritVelocity = layer.childInheritVelocity;
+		particle.childUntilAge01 = layer.childUntilAge01;
+		particle.childSpawnScale = layer.childSpawnScale;
+		// random head start: puffs born in the same frame would otherwise drop their embers in lockstep (pulses)
+		particle.childCarry = Random0To1();
 	}
 	return particle;
 }

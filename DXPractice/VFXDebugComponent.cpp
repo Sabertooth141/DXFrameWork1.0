@@ -18,7 +18,8 @@ namespace
 {
 	constexpr ImGuiSliderFlags clampFlags = ImGuiSliderFlags_AlwaysClamp;
 
-	void LayerSliders(const char* label, ParticleLayerDesc& layer)
+	// hasChildren: this layer spawns children (body -> flameEmbers), show those sliders
+	void LayerSliders(const char* label, ParticleLayerDesc& layer, bool hasChildren = false)
 	{
 		if (!ImGui::CollapsingHeader(label))
 		{
@@ -63,6 +64,23 @@ namespace
 			{
 				ImGui::DragIntRange2("atlas cells", &layer.atlasCellMin, &layer.atlasCellMax, 0.1f, 0, vfxAtlasCellCount - 1,
 				                     "%d", nullptr, clampFlags);
+			}
+		}
+
+		ImGui::SliderFloat("turbulence", &layer.turbulenceStrength, 0.f, 60.f, "%.1f m/s2", clampFlags);
+		if (layer.turbulenceStrength > 0.f)
+		{
+			ImGui::SliderFloat("swirl size", &layer.turbulenceScale, 0.1f, 5.f, "%.2f m", clampFlags | ImGuiSliderFlags_Logarithmic);
+		}
+
+		if (hasChildren)
+		{
+			ImGui::SliderFloat("child rate", &layer.childRatePerSec, 0.f, 20.f, "%.1f /s each", clampFlags);
+			if (layer.childRatePerSec > 0.f)
+			{
+				ImGui::SliderFloat("child inherit vel", &layer.childInheritVelocity, 0.f, 1.5f, "%.2f", clampFlags);
+				ImGui::SliderFloat("child until age", &layer.childUntilAge01, 0.f, 1.f, "%.2f", clampFlags);
+				ImGui::SliderFloat("child spawn size", &layer.childSpawnScale, 0.f, 1.5f, "%.2f", clampFlags);
 			}
 		}
 
@@ -142,6 +160,7 @@ namespace
 	}
 
 	// same field order as ParticleLayerDesc (designated initializers must follow declaration order)
+	// same field order as ParticleLayerDesc (designated initializers must follow declaration order)
 	void AppendLayer(std::string& out, const char* name, const ParticleLayerDesc& layer)
 	{
 		auto indent = "\t\t\t\t\t";
@@ -175,6 +194,12 @@ namespace
 		AppendField(out, indent, "isFloorColliding", layer.isFloorColliding);
 		AppendCellField(out, indent, "atlasCellMin", layer.atlasCellMin);
 		AppendCellField(out, indent, "atlasCellMax", layer.atlasCellMax);
+		AppendField(out, indent, "turbulenceStrength", layer.turbulenceStrength);
+		AppendField(out, indent, "turbulenceScale", layer.turbulenceScale);
+		AppendField(out, indent, "childRatePerSec", layer.childRatePerSec);
+		AppendField(out, indent, "childInheritVelocity", layer.childInheritVelocity);
+		AppendField(out, indent, "childUntilAge01", layer.childUntilAge01);
+		AppendField(out, indent, "childSpawnScale", layer.childSpawnScale);
 
 		out += "\t\t\t\t},\n";
 	}
@@ -231,7 +256,9 @@ void VfxDebugComponent::EmitTestBreath(float deltaTime)
 	const XMFLOAT3 fromPos = hasLastEmitPos ? lastEmitPos : toPos;
 
 	particleSystem->EmitLayerAlongPath(preset.core, coreCarry, fromPos, toPos, dir, preset.speed, deltaTime);
-	particleSystem->EmitLayerAlongPath(preset.body, bodyCarry, fromPos, toPos, dir, preset.speed, deltaTime);
+	// same wiring as FlameStream: body puffs throw off flameEmbers
+	particleSystem->EmitLayerAlongPath(preset.body, bodyCarry, fromPos, toPos, dir, preset.speed, deltaTime,
+	                                   &preset.flameEmbers);
 	particleSystem->EmitLayerAlongPath(preset.embers, emberCarry, fromPos, toPos, dir, preset.speed, deltaTime);
 
 	lastEmitPos = toPos;
@@ -313,6 +340,7 @@ void VfxDebugComponent::DrawDebugUI()
 	LayerSliders("core", preset.core);
 	LayerSliders("body", preset.body);
 	LayerSliders("embers", preset.embers);
+	LayerSliders("flame embers", preset.flameEmbers);
 
 	ImGui::End();
 }
@@ -339,6 +367,7 @@ void VfxDebugComponent::CopyPresetAsCpp() const
 	AppendLayer(out, "core", preset.core);
 	AppendLayer(out, "body", preset.body);
 	AppendLayer(out, "embers", preset.embers);
+	AppendLayer(out, "flameEmbers", preset.flameEmbers);
 	out += "\t\t\t},\n";
 
 	ImGui::SetClipboardText(out.c_str());
