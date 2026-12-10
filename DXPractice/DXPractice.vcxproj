@@ -201,8 +201,9 @@
     <ClCompile Include="FloorMarkEmitter.cpp" />
     <ClCompile Include="Gamepad.cpp" />
     <ClCompile Include="GridFloorComponent.cpp" />
-    <ClCompile Include="HitSparkComponent.cpp" />
+    <ClCompile Include="HitVfxComponent.cpp" />
     <ClCompile Include="HitstopComponent.cpp" />
+    <ClCompile Include="HitVfxPresets.cpp" />
     <ClCompile Include="HitVolumeInspector.cpp" />
     <ClCompile Include="AnimSetInspector.cpp" />
     <ClCompile Include="GameObject.cpp" />
@@ -324,8 +325,10 @@
     <ClInclude Include="Gamepad.h" />
     <ClInclude Include="GridFloorComponent.h" />
     <ClInclude Include="GridFloorData.h" />
-    <ClInclude Include="HitSparkComponent.h" />
+    <ClInclude Include="HitVfxComponent.h" />
     <ClInclude Include="HitstopComponent.h" />
+    <ClInclude Include="HitVfxLevel.h" />
+    <ClInclude Include="HitVfxPresets.h" />
     <ClInclude Include="HitVolumeInspector.h" />
     <ClInclude Include="AnimSetInspector.h" />
     <ClInclude Include="GameContext.h" />

@@ -1,5 +1,6 @@
 #include "VfxDebugComponent.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -8,6 +9,7 @@
 #include "FlamePresets.h"
 #include "GameContext.h"
 #include "GameObject.h"
+#include "HitVfxPresets.h"
 #include "ParticleSystem.h"
 #include "TextRenderer.h"
 #include "VfxAtlas.h"
@@ -80,7 +82,7 @@ namespace
 		if (layer.atlasCellMin != vfxNoAtlasCell)
 		{
 			ImGui::DragIntRange2("atlas cells", &layer.atlasCellMin, &layer.atlasCellMax, 0.1f, 0,
-				VfxAtlasCellCount(layer.atlas) - 1, "%d", nullptr, clampFlags);
+			                     VfxAtlasCellCount(layer.atlas) - 1, "%d", nullptr, clampFlags);
 		}
 
 		ImGui::SliderFloat("turbulence", &layer.turbulenceStrength, 0.f, 60.f, "%.1f m/s2", clampFlags);
@@ -112,6 +114,30 @@ namespace
 		{
 			ImGui::SliderFloat("floor spread", &layer.floorSpread, 0.f, 2.f, "%.2f", clampFlags);
 		}
+
+		ImGui::PopID();
+	}
+
+	// sparks + the impact flash of one hit preset
+	void BurstSliders(BurstDesc& burst)
+	{
+		ImGui::PushID("burst");
+
+		ImGui::SliderInt("spark count", &burst.count, 0, 64, "%d", clampFlags);
+		ImGui::DragFloatRange2("spark speed", &burst.minSpeed, &burst.maxSpeed, 0.1f, 0.f, 40.f, "%.1f m/s", nullptr, clampFlags);
+		ImGui::DragFloatRange2("spark life", &burst.minLifeSec, &burst.maxLifeSec, 0.005f, 0.01f, 2.f, "%.2f s", nullptr, clampFlags);
+		ImGui::SliderFloat("cone", &burst.coneHalfAngleDeg, 0.f, 90.f, "%.0f deg", clampFlags);
+		ImGui::SliderFloat("swing bias", &burst.biasWeight, 0.f, 3.f, "%.2f", clampFlags);
+		ImGui::SliderFloat("spark gravity", &burst.gravity, -10.f, 40.f, "%.1f m/s2", clampFlags);
+		ImGui::SliderFloat("spark width", &burst.streakWidth, 0.005f, 0.2f, "%.3f m", clampFlags | ImGuiSliderFlags_Logarithmic);
+		ImGui::SliderFloat("spark length", &burst.streakLengthSec, 0.f, 0.1f, "%.3f s", clampFlags);
+		ImGui::ColorEdit4("spark colour", &burst.color.x);
+		ImGui::SliderFloat("spark push out", &burst.pushOut, 0.f, 0.5f, "%.2f m", clampFlags);
+
+		ImGui::SliderFloat("flash radius", &burst.flashRadius, 0.f, 1.f, "%.2f m (0 = off)", clampFlags);
+		ImGui::SliderFloat("flash life", &burst.flashLifeSec, 0.f, 0.3f, "%.3f s", clampFlags);
+		ImGui::SliderFloat("flash grow", &burst.flashSizeEndScale, 0.5f, 4.f, "x%.2f", clampFlags);
+		ImGui::ColorEdit4("flash colour", &burst.flashColor.x);
 
 		ImGui::PopID();
 	}
@@ -175,6 +201,17 @@ namespace
 		out += ",\n";
 	}
 
+	// ints get their own name: an int argument would be ambiguous between the float and bool AppendField overloads
+	void AppendIntField(std::string& out, const char* indent, const char* name, int value)
+	{
+		out += indent;
+		out += ".";
+		out += name;
+		out += " = ";
+		out += std::to_string(value);
+		out += ",\n";
+	}
+
 	// same field order as ParticleLayerDesc (designated initializers must follow declaration order)
 	void AppendLayer(std::string& out, const char* name, const ParticleLayerDesc& layer)
 	{
@@ -224,6 +261,35 @@ namespace
 
 		out += "\t\t\t\t},\n";
 	}
+
+	// same field order as BurstDesc (designated initializers must follow declaration order)
+	void AppendBurst(std::string& out, const char* name, const BurstDesc& burst)
+	{
+		auto indent = "\t\t\t\t\t";
+
+		out += "\t\t\t\t.";
+		out += name;
+		out += " = {\n";
+
+		AppendIntField(out, indent, "count", burst.count);
+		AppendField(out, indent, "minSpeed", burst.minSpeed);
+		AppendField(out, indent, "maxSpeed", burst.maxSpeed);
+		AppendField(out, indent, "minLifeSec", burst.minLifeSec);
+		AppendField(out, indent, "maxLifeSec", burst.maxLifeSec);
+		AppendField(out, indent, "coneHalfAngleDeg", burst.coneHalfAngleDeg);
+		AppendField(out, indent, "biasWeight", burst.biasWeight);
+		AppendField(out, indent, "gravity", burst.gravity);
+		AppendField(out, indent, "streakWidth", burst.streakWidth);
+		AppendField(out, indent, "streakLengthSec", burst.streakLengthSec);
+		AppendField(out, indent, "color", burst.color);
+		AppendField(out, indent, "pushOut", burst.pushOut);
+		AppendField(out, indent, "flashRadius", burst.flashRadius);
+		AppendField(out, indent, "flashLifeSec", burst.flashLifeSec);
+		AppendField(out, indent, "flashColor", burst.flashColor);
+		AppendField(out, indent, "flashSizeEndScale", burst.flashSizeEndScale);
+
+		out += "\t\t\t\t},\n";
+	}
 }
 #endif
 
@@ -239,8 +305,24 @@ void VfxDebugComponent::LateUpdate(float deltaTime)
 {
 	MonoBehavior::LateUpdate(deltaTime);
 
+	if (!particleSystem)
+	{
+		return;
+	}
+
+	// auto test hit: one every testHitIntervalSec while ticked (independent of the test breath)
+	if (isTestHitLooping)
+	{
+		testHitTimerSec -= deltaTime;
+		if (testHitTimerSec <= 0.f)
+		{
+			SpawnTestHit();
+			testHitTimerSec = testHitIntervalSec;
+		}
+	}
+
 	const bool isEmitting = isTestLooping || testTimeLeftSec > 0.f;
-	if (!isEmitting || !particleSystem)
+	if (!isEmitting)
 	{
 		ResetTestEmitter();
 		return;
@@ -286,6 +368,27 @@ void VfxDebugComponent::EmitTestBreath(float deltaTime)
 	hasLastEmitPos = true;
 }
 
+// a hit in front of the camera through the real spawn path: contact testHitDistance ahead, normal toward the camera,
+// swing = camera right turned by testSwingDeg in the screen plane
+void VfxDebugComponent::SpawnTestHit()
+{
+	using namespace DirectX;
+
+	const Camera3D& cam = owner->GetContext().cam3D;
+	const XMVECTOR forward = cam.GetCamForward();
+	const XMVECTOR right = cam.GetCamRight();
+	const XMVECTOR up = XMVector3Cross(forward, right);
+	const float swingAngle = XMConvertToRadians(testSwingDeg);
+
+	XMFLOAT3 contact, normal, swingDir;
+	XMStoreFloat3(&contact, XMLoadFloat3(&cam.pos) + forward * testHitDistance);
+	XMStoreFloat3(&normal, -forward);
+	XMStoreFloat3(&swingDir, right * cosf(swingAngle) + up * sinf(swingAngle));
+
+	const int level = std::clamp(selectedHitLevel, 0, hitVfxLevelCount - 1);
+	SpawnHitVfx(*particleSystem, HitVfxPresets()[level], contact, normal, swingDir, swingDir);
+}
+
 void VfxDebugComponent::ResetTestEmitter()
 {
 	hasLastEmitPos = false;
@@ -324,7 +427,7 @@ void VfxDebugComponent::DrawDebugUI()
 	if (particleSystem)
 	{
 		ImGui::Text("particles %d / %d   overwritten %d", particleSystem->GetLiveCount(), ParticleSystem::maxParticles,
-			particleSystem->GetOverwriteCount());
+		            particleSystem->GetOverwriteCount());
 	}
 
 	std::vector<FlamePreset>& presets = FlamePresets();
@@ -382,6 +485,8 @@ void VfxDebugComponent::DrawDebugUI()
 	LayerSliders("flame embers", preset.flameEmbers);
 
 	ImGui::End();
+
+	DrawHitVfxWindow();
 }
 
 void VfxDebugComponent::CopyPresetAsCpp() const
@@ -412,4 +517,89 @@ void VfxDebugComponent::CopyPresetAsCpp() const
 	ImGui::SetClipboardText(out.c_str());
 	textRenderer->Log("[VFX] copied preset '%s' as C++", preset.name);
 }
+
+// hit presets per level, edited live; test hit through the real spawn path
+void VfxDebugComponent::DrawHitVfxWindow()
+{
+	ImGui::Begin("Hit VFX");
+
+	selectedHitLevel = std::clamp(selectedHitLevel, 0, hitVfxLevelCount - 1);
+	if (ImGui::BeginCombo("level", HitVfxLevelName(static_cast<HitVfxLevel>(selectedHitLevel))))
+	{
+		for (int i = 0; i < hitVfxLevelCount; i++)
+		{
+			if (ImGui::Selectable(HitVfxLevelName(static_cast<HitVfxLevel>(i)), i == selectedHitLevel))
+			{
+				selectedHitLevel = i;
+			}
+		}
+		ImGui::EndCombo();
+	}
+
+	HitVfxPreset& preset = HitVfxPresets()[selectedHitLevel];
+
+	ImGui::SeparatorText("Test hit");
+	if (ImGui::Button("Test hit") && particleSystem)
+	{
+		SpawnTestHit();
+	}
+	ImGui::SameLine();
+	ImGui::Checkbox("auto", &isTestHitLooping);
+	ImGui::SameLine();
+	if (ImGui::Button("Copy as C++"))
+	{
+		CopyHitPresetAsCpp();
+	}
+	ImGui::SliderFloat("swing angle", &testSwingDeg, -180.f, 180.f, "%.0f deg", clampFlags);
+	ImGui::SliderFloat("hit distance", &testHitDistance, 1.f, 20.f, "%.1f m", clampFlags);
+	ImGui::SliderFloat("auto every", &testHitIntervalSec, 0.1f, 3.f, "%.2f s", clampFlags);
+	ImGui::SliderFloat("push out", &preset.pushOut, 0.f, 0.6f, "%.2f m (slash + dust)", clampFlags);
+
+	ImGui::SeparatorText("Slash");
+	ImGui::SliderInt("slash count", &preset.slashCount, 0, 6, "%d", clampFlags);
+	ImGui::SliderFloat("slash speed", &preset.slashSpeed, 1.f, 80.f, "%.1f m/s", clampFlags);
+	ImGui::SliderFloat("slash spread", &preset.slashSpreadDeg, 0.f, 45.f, "%.0f deg", clampFlags);
+	LayerSliders("slash layer", preset.slash);
+
+	ImGui::SeparatorText("Sparks + flash");
+	BurstSliders(preset.sparks);
+
+	ImGui::SeparatorText("Dust");
+	ImGui::SliderInt("dust count", &preset.dustCount, 0, 32, "%d", clampFlags);
+	ImGui::SliderFloat("dust speed", &preset.dustSpeed, 0.f, 15.f, "%.2f m/s", clampFlags);
+	ImGui::SliderFloat("dust cone", &preset.dustConeDeg, 0.f, 90.f, "%.0f deg", clampFlags);
+	ImGui::SliderFloat("dust swing bias", &preset.dustSwingBias, 0.f, 3.f, "%.2f", clampFlags);
+	LayerSliders("dust layer", preset.dust);
+
+	ImGui::End();
+}
+
+void VfxDebugComponent::CopyHitPresetAsCpp() const
+{
+	const HitVfxPreset& preset = HitVfxPresets()[std::clamp(selectedHitLevel, 0, hitVfxLevelCount - 1)];
+	auto indent = "\t\t\t\t";
+
+	// one table entry, indented for BuildHitVfxPresets' return list (declaration order)
+	std::string out = "\t\t\t{\n";
+	out += indent;
+	out += ".name = \"";
+	out += preset.name;
+	out += "\",\n";
+	AppendLayer(out, "slash", preset.slash);
+	AppendIntField(out, indent, "slashCount", preset.slashCount);
+	AppendField(out, indent, "slashSpeed", preset.slashSpeed);
+	AppendField(out, indent, "slashSpreadDeg", preset.slashSpreadDeg);
+	AppendBurst(out, "sparks", preset.sparks);
+	AppendLayer(out, "dust", preset.dust);
+	AppendIntField(out, indent, "dustCount", preset.dustCount);
+	AppendField(out, indent, "dustSpeed", preset.dustSpeed);
+	AppendField(out, indent, "dustConeDeg", preset.dustConeDeg);
+	AppendField(out, indent, "dustSwingBias", preset.dustSwingBias);
+	AppendField(out, indent, "pushOut", preset.pushOut);
+	out += "\t\t\t},\n";
+
+	ImGui::SetClipboardText(out.c_str());
+	textRenderer->Log("[VFX] copied hit preset '%s' as C++", preset.name);
+}
+
 #endif

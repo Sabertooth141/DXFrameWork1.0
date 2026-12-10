@@ -5,7 +5,8 @@
 
 class ParticleSystem;
 
-// VFX debug panel: flame presets (edited live), test breath, Copy as C++, hitbox glow toggle.
+// VFX debug panel: flame presets (edited live), test breath, Copy as C++, hitbox glow toggle, atlas test grids.
+// Second window "Hit VFX": hit presets per level (edited live), test hit in front of the camera, Copy as C++.
 // One per scene: prefab "vfxDebug"
 class VfxDebugComponent : public MonoBehavior
 {
@@ -27,12 +28,20 @@ public:
 	float testSweepHz = 0.8f;
 	float testBreathSec = 0.6f;
 
+	// test hit: contact in front of the camera, normal toward the camera, swing in the screen plane
+	float testHitDistance = 5.f; // m
+	float testSwingDeg = 0.f; // 0 = left -> right, 90 = upward
+	float testHitIntervalSec = 0.6f; // auto repeat
+
 private:
 	void EmitTestBreath(float deltaTime);
 	void ResetTestEmitter();
+	void SpawnTestHit();
 
 #ifndef NDEBUG
+	void DrawHitVfxWindow();
 	void CopyPresetAsCpp() const;
+	void CopyHitPresetAsCpp() const;
 #endif
 
 private:
@@ -50,4 +59,8 @@ private:
 	float coreCarry = 0.f;
 	float bodyCarry = 0.f;
 	float emberCarry = 0.f;
+
+	int selectedHitLevel = 0; // HitVfxLevel as int (ImGui combo)
+	bool isTestHitLooping = false;
+	float testHitTimerSec = 0.f;
 };

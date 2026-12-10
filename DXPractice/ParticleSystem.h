@@ -166,7 +166,11 @@ public:
 	int EmitLayerAlongPath(const ParticleLayerDesc& layer, float& spawnCarry, const DirectX::XMFLOAT3& fromPos,
 	                       const DirectX::XMFLOAT3& toPos, const DirectX::XMFLOAT3& dir, float baseSpeed,
 	                       float deltaTime, const ParticleLayerDesc* childLayer = nullptr);
-
+	// burst of count layer particles in a cone around axis (hit slashes / dust): evenly over the cone's cap,
+	// speed = baseSpeed x the layer's speed scale. leadSec moves each one forward along its own velocity without ageing it:
+	// streakLengthSec / 2 = a streak straddles origin. ratePerSec unused
+	void EmitLayerCone(const ParticleLayerDesc& layer, const DirectX::XMFLOAT3& origin, const DirectX::XMFLOAT3& axis,
+	                   int count, float baseSpeed, float coneHalfAngleDeg, float leadSec = 0.f);
 	// burst outward around a vertical axis (ground shockwave dust): count particles spread evenly around the circle.
 	// layer.spawnRadius = how far from center they start, ratePerSec unused
 	void EmitRing(const ParticleLayerDesc& layer, const DirectX::XMFLOAT3& center, int count, float baseSpeed,

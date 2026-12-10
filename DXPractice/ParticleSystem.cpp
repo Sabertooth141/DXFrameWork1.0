@@ -177,7 +177,7 @@ namespace
 		color.w *= 1.f - t * t;
 
 		const float size = SizeAt(particle, t);
-		const DirectX::XMFLOAT4 params{ particle.seed, t, particle.erosion, particle.floorFadeHeight };
+		const DirectX::XMFLOAT4 params{particle.seed, t, particle.erosion, particle.floorFadeHeight};
 
 		if (particle.shape == ParticleShape::DISC)
 		{
@@ -473,6 +473,42 @@ int ParticleSystem::EmitLayerAlongPath(const ParticleLayerDesc& layer, float& sp
 	// keep only the leftover part (anything over the cap is dropped, not delayed)
 	spawnCarry = phaseEnd - static_cast<float>(dueCount);
 	return count;
+}
+
+void ParticleSystem::EmitLayerCone(const ParticleLayerDesc& layer, const DirectX::XMFLOAT3& origin, const DirectX::XMFLOAT3& axis, int count, float baseSpeed, float coneHalfAngleDeg, float leadSec)
+{
+	using namespace DirectX;
+
+	constexpr int maxPerCall = 256;
+
+	const int clampedCount = std::clamp(count, 0, maxPerCall);
+	const XMVECTOR axisDir = NormalizeOrFallback(XMLoadFloat3(&axis), XMVectorSet(0.f, 1.f, 0.f, 0.f));
+	XMVECTOR uDir, vDir;
+	MakeBasis(axisDir, uDir, vDir);
+
+	const XMVECTOR originPos = XMLoadFloat3(&origin);
+	const float cosHalfAngle = cosf(XMConvertToRadians(coneHalfAngleDeg));
+
+	for (int i = 0; i < clampedCount; i++)
+	{
+		// even over the cone's cap: cos(theta) uniform (uniform theta would bunch them around the axis)
+		const float cosTheta = RandomRange(cosHalfAngle, 1.f);
+		const float sinTheta = sqrtf((std::max)(0.f, 1.f - cosTheta * cosTheta));
+		const float phi = XM_2PI * Random0To1();
+		const XMVECTOR dir = axisDir * cosTheta + (uDir * cosf(phi) + vDir * sinf(phi)) * sinTheta;
+
+		const float offsetAngle = XM_2PI * Random0To1();
+		const float offsetRadius = sqrtf(Random0To1() * layer.spawnRadius);
+		const XMVECTOR offset = (uDir * cosf(offsetAngle) + vDir * sinf(offsetAngle)) * offsetRadius;
+
+		const float speed = baseSpeed * RandomRange(layer.speedScaleMin, layer.speedScaleMax);
+		const XMVECTOR velocity = dir * speed + RandomInUnitSphere() * layer.sideJitter;
+
+		Particle particle = MakeLayerParticle(layer);
+		XMStoreFloat3(&particle.vel, velocity);
+		XMStoreFloat3(&particle.pos, originPos + offset + velocity * leadSec);
+		Spawn(particle);
+	}
 }
 
 void ParticleSystem::EmitRing(const ParticleLayerDesc& layer, const DirectX::XMFLOAT3& center, int count, float baseSpeed,

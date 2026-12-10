@@ -503,7 +503,7 @@
     <ClCompile Include="ParticleSystem.cpp">
       <Filter>Source Files\Particle</Filter>
     </ClCompile>
-    <ClCompile Include="HitSparkComponent.cpp">
+    <ClCompile Include="HitVfxComponent.cpp">
       <Filter>Source Files\Particle</Filter>
     </ClCompile>
     <ClCompile Include="UIRenderer.cpp">
@@ -583,6 +583,9 @@
     </ClCompile>
     <ClCompile Include="EnergyBladeVfxComponent.cpp">
       <Filter>Source Files\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="HitVfxPresets.cpp">
+      <Filter>Source Files\Particle\Presets</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -931,7 +934,7 @@
     <ClInclude Include="ParticleSystem.h">
       <Filter>Header Files\Particle</Filter>
     </ClInclude>
-    <ClInclude Include="HitSparkComponent.h">
+    <ClInclude Include="HitVfxComponent.h">
       <Filter>Header Files\Particle</Filter>
     </ClInclude>
     <ClInclude Include="UIRenderer.h">
@@ -1026,6 +1029,12 @@
     </ClInclude>
     <ClInclude Include="VfxAtlas.h">
       <Filter>Header Files\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="HitVfxLevel.h">
+      <Filter>Header Files\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="HitVfxPresets.h">
+      <Filter>Header Files\Particle\Presets</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

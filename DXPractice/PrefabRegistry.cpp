@@ -15,7 +15,7 @@
 #include "EnergyBladeVfxComponent.h"
 #include "FlameStream.h"
 #include "FloorMarkEmitter.h"
-#include "HitSparkComponent.h"
+#include "HitVfxComponent.h"
 #include "HitstopComponent.h"
 #include "TrailComponent.h"
 #include "VFXDebugComponent.h"
@@ -244,7 +244,7 @@ void RegisterPrefabs()
 		object.AddComponent<CameraController>();
 		object.AddComponent<HealthComponent>(200.f);
 		object.AddComponent<HitstopComponent>();
-		object.AddComponent<HitSparkComponent>();
+		object.AddComponent<HitVfxComponent>();
 
 		auto& audioSource = object.AddComponent<AudioSourceComponent>();
 		audioSource.hitDealtSFX = "hitDealt";

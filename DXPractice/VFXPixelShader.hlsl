@@ -185,5 +185,11 @@ float4 main(VSOut input) : SV_TARGET
 	}
 
 	alpha *= floorFade;
-	return Premultiply(rgb, alpha, coverageGlow);
+
+	if (coverage > 0.f)
+	{
+		alpha = saturate(alpha);
+	}
+
+	return Premultiply(rgb, alpha, coverage);
 }
