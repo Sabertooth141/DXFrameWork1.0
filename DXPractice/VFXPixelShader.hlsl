@@ -40,6 +40,10 @@ static const float coverageGlow = 0.f; // 0 = glow (additive), 1 = solid (dust)
 static const float coverageSolid = 1.f;
 static const float dustFlatness = 0.35f; // 0 = full ball, 1 = flat card facing the camera (shading only)
 
+// slash: density above coreStart turns toward white (full white from coreEnd): white-hot line, coloured edge
+static const float slashCoreStart = 0.35f;
+static const float slashCoreEnd = 0.8f;
+
 // integer hash -> 0..1 (same mixing as GridFloorPixelShader's Hash, two inputs + salt)
 float Hash2(int2 cell, uint salt)
 {
@@ -166,6 +170,7 @@ float4 main(VSOut input) : SV_TARGET
 		else if (shadeMode == shadeSlashAtlas)
 		{
 			shape = AtlasDensity(slashAtlas, inCell, inCellDdx, inCellDdy, cell, slashGrid);
+			rgb = lerp(input.color.rgb, float3(1.f, 1.f, 1.f), smoothstep(slashCoreStart, slashCoreEnd, shape));
 		}
 		else if (shadeMode == shadeDustAtlas)
 		{

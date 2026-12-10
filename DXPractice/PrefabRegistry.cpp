@@ -82,9 +82,9 @@ void RegisterPrefabs()
 	{
 		LightComponent& lightComp = obj.AddComponent<LightComponent>();
 		lightComp.type = LightType::DIRECTIONAL;
-		lightComp.color = { 0.7f, 0.7f, 0.75f };
+		lightComp.color = {0.7f, 0.7f, 0.75f};
 		lightComp.intensity = 1.f;
-		lightComp.ambient = { 0.25f, 0.25f, 0.25f };
+		lightComp.ambient = {0.25f, 0.25f, 0.25f};
 		lightComp.rimPower = 8.f;
 	});
 
@@ -132,24 +132,32 @@ void RegisterPrefabs()
 			.dustUpTiltDeg = 6.f,
 			.dust = {
 				.shape = ParticleShape::DISC,
+				.ratePerSec = 0.f,
 				.speedScaleMin = 0.6f,
-				.speedScaleMax = 0.8f,
-				.sideJitter = 1.f,
-				.spawnRadius = 2.5f,
-				.lifeMinSec = 0.9f,
-				.lifeMaxSec = 2.4f,
-				.sizeStart = 0.4f,
-				.sizeEnd = 2.7f,
-				.drag = 4.2f,
-				.gravity = -0.2f,
-				.rotationSpeedMaxDeg = 60.f,
-				.colorStart = {0.55f, 0.55f, 0.52f, 0.35f}, // grey, low alpha: additive dust reads as haze
-				.colorMid = {0.45f, 0.45f, 0.43f, 0.25f},
-				.colorEnd = {0.3f, 0.3f, 0.3f, 0.f},
-				.colorMidT = 0.7f,
-				.erosion = 0.9f,
-				.floorFadeHeight = 0.4f,
+				.speedScaleMax = 1.2f,
+				.sideJitter = 0.4f,
+				.spawnRadius = 0.12f,
+				.lifeMinSec = 0.6f,
+				.lifeMaxSec = 1.3f,
+				.sizeStart = 0.5f,
+				.sizeEnd = 4.5f,
+				.streakLengthSec = 0.f,
+				.drag = 3.f,
+				.gravity = 1.2f, // positive: settles (embers rise, dust falls)
+				.rotationSpeedMaxDeg = 50.f,
+				.colorStart = {0.6f, 0.56f, 0.5f, 0.85f}, // lit dust: rgb = albedo, a = opacity
+				.colorMid = {0.55f, 0.51f, 0.46f, 0.6f},
+				.colorEnd = {0.5f, 0.47f, 0.43f, 0.f},
+				.colorMidT = 0.35f,
+				.erosion = 0.35f,
+				.floorFadeHeight = 0.25f,
+				.floorSpread = 0.3f,
 				.isFloorColliding = true,
+				.atlas = VfxAtlasId::DUST,
+				.atlasCellMin = 0,
+				.atlasCellMax = 10,
+				.turbulenceStrength = 1.5f,
+				.turbulenceScale = 0.8f,
 			},
 		});
 
@@ -169,24 +177,32 @@ void RegisterPrefabs()
 			.dustUpTiltDeg = 10.f,
 			.dust = {
 				.shape = ParticleShape::DISC,
+				.ratePerSec = 0.f,
 				.speedScaleMin = 0.6f,
-				.speedScaleMax = 0.9f,
-				.sideJitter = 1.f,
-				.spawnRadius = 1.5f,
-				.lifeMinSec = 0.5f,
-				.lifeMaxSec = 1.2f,
-				.sizeStart = 0.4f,
-				.sizeEnd = 2.f,
-				.drag = 5.f,
-				.gravity = -0.2f,
-				.rotationSpeedMaxDeg = 60.f,
-				.colorStart = {0.55f, 0.55f, 0.52f, 0.35f},
-				.colorMid = {0.45f, 0.45f, 0.43f, 0.25f},
-				.colorEnd = {0.3f, 0.3f, 0.3f, 0.f},
-				.colorMidT = 0.7f,
-				.erosion = 0.9f,
-				.floorFadeHeight = 0.4f,
+				.speedScaleMax = 1.2f,
+				.sideJitter = 0.4f,
+				.spawnRadius = 0.12f,
+				.lifeMinSec = 0.6f,
+				.lifeMaxSec = 1.3f,
+				.sizeStart = 0.5f,
+				.sizeEnd = 4.5f,
+				.streakLengthSec = 0.f,
+				.drag = 3.f,
+				.gravity = 1.2f, // positive: settles (embers rise, dust falls)
+				.rotationSpeedMaxDeg = 50.f,
+				.colorStart = { 0.6f, 0.56f, 0.5f, 0.85f }, // lit dust: rgb = albedo, a = opacity
+				.colorMid = { 0.55f, 0.51f, 0.46f, 0.6f },
+				.colorEnd = { 0.5f, 0.47f, 0.43f, 0.f },
+				.colorMidT = 0.35f,
+				.erosion = 0.35f,
+				.floorFadeHeight = 0.25f,
+				.floorSpread = 0.3f,
 				.isFloorColliding = true,
+				.atlas = VfxAtlasId::DUST,
+				.atlasCellMin = 0,
+				.atlasCellMax = 10,
+				.turbulenceStrength = 1.5f,
+				.turbulenceScale = 0.8f,
 			},
 		});
 

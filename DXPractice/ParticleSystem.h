@@ -91,6 +91,11 @@ struct ParticleLayerDesc
 	float childInheritVelocity = 0.9f; // x the parent's velocity at that moment
 	float childUntilAge01 = 0.6f; // only while the parent is young and bright
 	float childSpawnScale = 0.6f; // spawn inside the parent's current size x this
+
+	// streaks only. 0 = length from speed (speed x streakLengthSec, head at the particle: sparks, embers).
+	// > 0 = fixed metres along the spawn direction, centred on the particle: stays put, snaps out, thins (hit slash)
+	float streakLengthM = 0.f;
+	float streakGrowSec = 0.f; // fixed length: time to extend from the centre to full length (ease-out), 0 = instant
 };
 
 struct Particle
@@ -111,6 +116,9 @@ struct Particle
 	float sizeStart = 0.f;
 	float sizeEnd = 0.f;
 	float streakLengthSec = 0.f;
+	float streakLengthM = 0.f; // > 0 = fixed-length streak (see ParticleLayerDesc)
+	float streakGrowSec = 0.f;
+	DirectX::XMFLOAT3 streakAxis{}; // fixed length: unit direction, kept when it stops. Zero = its velocity's at spawn
 
 	float gravity = 0.f;
 	float drag = 0.f;

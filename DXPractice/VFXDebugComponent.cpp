@@ -47,7 +47,12 @@ namespace
 		ImGui::SliderFloat("size end", &layer.sizeEnd, 0.005f, 5.f, "%.3f m", clampFlags | ImGuiSliderFlags_Logarithmic);
 		if (isStreak)
 		{
-			ImGui::SliderFloat("streak length", &layer.streakLengthSec, 0.f, 0.2f, "%.3f s", clampFlags);
+			ImGui::SliderFloat("streak length", &layer.streakLengthSec, 0.f, 0.2f, "%.3f s (from speed)", clampFlags);
+			ImGui::SliderFloat("fixed length", &layer.streakLengthM, 0.f, 15.f, "%.2f m (0 = from speed)", clampFlags);
+			if (layer.streakLengthM > 0.f)
+			{
+				ImGui::SliderFloat("grow", &layer.streakGrowSec, 0.f, 0.2f, "%.3f s", clampFlags);
+			}
 		}
 
 		ImGui::SliderFloat("drag", &layer.drag, 0.f, 10.f, "%.2f /s", clampFlags);
@@ -258,6 +263,8 @@ namespace
 		AppendField(out, indent, "childInheritVelocity", layer.childInheritVelocity);
 		AppendField(out, indent, "childUntilAge01", layer.childUntilAge01);
 		AppendField(out, indent, "childSpawnScale", layer.childSpawnScale);
+		AppendField(out, indent, "streakLengthM", layer.streakLengthM);
+		AppendField(out, indent, "streakGrowSec", layer.streakGrowSec);
 
 		out += "\t\t\t\t},\n";
 	}
@@ -386,7 +393,7 @@ void VfxDebugComponent::SpawnTestHit()
 	XMStoreFloat3(&swingDir, right * cosf(swingAngle) + up * sinf(swingAngle));
 
 	const int level = std::clamp(selectedHitLevel, 0, hitVfxLevelCount - 1);
-	SpawnHitVfx(*particleSystem, HitVfxPresets()[level], contact, normal, swingDir, swingDir);
+	SpawnHitVfx(*particleSystem, HitVfxPresets()[level], contact, normal, swingDir, cam);
 }
 
 void VfxDebugComponent::ResetTestEmitter()
@@ -556,10 +563,9 @@ void VfxDebugComponent::DrawHitVfxWindow()
 	ImGui::SliderFloat("push out", &preset.pushOut, 0.f, 0.6f, "%.2f m (slash + dust)", clampFlags);
 
 	ImGui::SeparatorText("Slash");
-	ImGui::SliderInt("slash count", &preset.slashCount, 0, 6, "%d", clampFlags);
-	ImGui::SliderFloat("slash speed", &preset.slashSpeed, 1.f, 80.f, "%.1f m/s", clampFlags);
-	ImGui::SliderFloat("slash spread", &preset.slashSpreadDeg, 0.f, 45.f, "%.0f deg", clampFlags);
-	LayerSliders("slash layer", preset.slash);
+	ImGui::SliderFloat("drift", &preset.slashDriftSpeed, 0.f, 10.f, "%.2f m/s", clampFlags);
+	LayerSliders("slash core", preset.slashCore);
+	LayerSliders("slash glow", preset.slashGlow);
 
 	ImGui::SeparatorText("Sparks + flash");
 	BurstSliders(preset.sparks);
@@ -585,10 +591,9 @@ void VfxDebugComponent::CopyHitPresetAsCpp() const
 	out += ".name = \"";
 	out += preset.name;
 	out += "\",\n";
-	AppendLayer(out, "slash", preset.slash);
-	AppendIntField(out, indent, "slashCount", preset.slashCount);
-	AppendField(out, indent, "slashSpeed", preset.slashSpeed);
-	AppendField(out, indent, "slashSpreadDeg", preset.slashSpreadDeg);
+	AppendLayer(out, "slashCore", preset.slashCore);
+	AppendLayer(out, "slashGlow", preset.slashGlow);
+	AppendField(out, indent, "slashDriftSpeed", preset.slashDriftSpeed);
 	AppendBurst(out, "sparks", preset.sparks);
 	AppendLayer(out, "dust", preset.dust);
 	AppendIntField(out, indent, "dustCount", preset.dustCount);
@@ -601,5 +606,4 @@ void VfxDebugComponent::CopyHitPresetAsCpp() const
 	ImGui::SetClipboardText(out.c_str());
 	textRenderer->Log("[VFX] copied hit preset '%s' as C++", preset.name);
 }
-
 #endif

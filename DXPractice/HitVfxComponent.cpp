@@ -28,12 +28,8 @@ void HitVfxComponent::OnHitDealt(const HitEvent& event)
 	const ActionDef* action = actions ? actions->GetCurrAction() : nullptr;
 	const HitVfxLevel level = action ? action->hitVfx : fallbackLevel;
 
-	// no swing (hitbox's first frame / barely moving): the slash runs along the screen's right
-	DirectX::XMFLOAT3 fallbackSwing;
-	DirectX::XMStoreFloat3(&fallbackSwing, cam3D->GetCamRight());
-
 	const bool hasSwing = SpawnHitVfx(*particleSystem, GetHitVfxPreset(level), event.contactPoint, event.normal,
-		event.swingDir, fallbackSwing);
+		event.swingDir, *cam3D);
 
 #ifndef NDEBUG
 	if (textRenderer)

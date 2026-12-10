@@ -168,16 +168,19 @@ namespace
 		particle.vel.z += curl.z * push;
 	}
 
-	// one particle into the VFX batch: soft / atlas quad, or a streak from where it was streakLengthSec ago to now
+	// one particle into the VFX batch: soft / atlas quad, or a streak (from speed: tail streakLengthSec behind,
+// fixed: centred on the particle along its spawn direction)
 	void DrawParticle(VfxRenderer& vfxRenderer, const Particle& particle)
 	{
+		using namespace DirectX;
+
 		// brightness drop off at end
 		const float t = particle.ageSec / particle.lifeSec;
-		DirectX::XMFLOAT4 color = EvaluateColor(particle, t);
+		XMFLOAT4 color = EvaluateColor(particle, t);
 		color.w *= 1.f - t * t;
 
 		const float size = SizeAt(particle, t);
-		const DirectX::XMFLOAT4 params{particle.seed, t, particle.erosion, particle.floorFadeHeight};
+		const XMFLOAT4 params{ particle.seed, t, particle.erosion, particle.floorFadeHeight };
 
 		if (particle.shape == ParticleShape::DISC)
 		{
@@ -185,23 +188,40 @@ namespace
 			return;
 		}
 
+		// fixed slash: snaps out from the centre (ease-out over streakGrowSec), then only thins (size) and fades (colour)
+		if (particle.streakLengthM > 0.f)
+		{
+			float extend = 1.f;
+			if (particle.streakGrowSec > 0.f)
+			{
+				const float grow = (std::min)(1.f, particle.ageSec / particle.streakGrowSec);
+				extend = 1.f - (1.f - grow) * (1.f - grow);
+			}
+
+			const XMVECTOR center = XMLoadFloat3(&particle.pos);
+			const XMVECTOR halfSpan = XMLoadFloat3(&particle.streakAxis) * (0.5f * particle.streakLengthM * extend);
+			XMFLOAT3 tail, head;
+			XMStoreFloat3(&tail, center - halfSpan);
+			XMStoreFloat3(&head, center + halfSpan);
+			vfxRenderer.DrawStreak(tail, head, size, color, params, particle.atlasCell, particle.atlas);
+			return;
+		}
+
 		// head = where it is now, tail = where it was streakLengthSec ago
-		const DirectX::XMFLOAT3 tail{
+		const XMFLOAT3 tail{
 			particle.pos.x - particle.vel.x * particle.streakLengthSec,
 			particle.pos.y - particle.vel.y * particle.streakLengthSec,
 			particle.pos.z - particle.vel.z * particle.streakLengthSec
 		};
 
-		// textured streak: never wider than its cell's shape allows (slash cells are 4:1). Otherwise a slowed-down streak
-		// (drag shortens it) squeezes the long cell into an upright quad and reads as a vertical bar. Capped, it thins
-		// together with its length: snap long, then settle short and thin
+		// flying textured streak: never wider than its cell's shape allows (slash cells are 4:1), else a slowed-down one
+		// squeezes the long cell into an upright quad
 		float width = size;
 		if (particle.atlasCell != vfxNoAtlasCell)
 		{
 			const float speed = sqrtf(particle.vel.x * particle.vel.x + particle.vel.y * particle.vel.y +
 				particle.vel.z * particle.vel.z);
-			const float length = speed * particle.streakLengthSec;
-			width = (std::min)(width, length / VfxAtlasCellAspect(particle.atlas));
+			width = (std::min)(width, speed * particle.streakLengthSec / VfxAtlasCellAspect(particle.atlas));
 		}
 
 		vfxRenderer.DrawStreak(tail, particle.pos, width, color, params, particle.atlasCell, particle.atlas);
@@ -488,11 +508,12 @@ int ParticleSystem::EmitLayerAlongPath(const ParticleLayerDesc& layer, float& sp
 	return count;
 }
 
-void ParticleSystem::EmitLayerCone(const ParticleLayerDesc& layer, const DirectX::XMFLOAT3& origin, const DirectX::XMFLOAT3& axis, int count, float baseSpeed, float coneHalfAngleDeg, float leadSec)
+void ParticleSystem::EmitLayerCone(const ParticleLayerDesc& layer, const DirectX::XMFLOAT3& origin, const DirectX::XMFLOAT3& axis,
+	int count, float baseSpeed, float coneHalfAngleDeg, float leadSec)
 {
 	using namespace DirectX;
 
-	constexpr int maxPerCall = 256;
+	constexpr int maxPerCall = 256; // a typo in a preset must not flush the whole pool
 
 	const int clampedCount = std::clamp(count, 0, maxPerCall);
 	const XMVECTOR axisDir = NormalizeOrFallback(XMLoadFloat3(&axis), XMVectorSet(0.f, 1.f, 0.f, 0.f));
@@ -510,8 +531,9 @@ void ParticleSystem::EmitLayerCone(const ParticleLayerDesc& layer, const DirectX
 		const float phi = XM_2PI * Random0To1();
 		const XMVECTOR dir = axisDir * cosTheta + (uDir * cosf(phi) + vDir * sinf(phi)) * sinTheta;
 
+		// start spread: random point in a disc across the axis (sqrt of the random number only = even over the disc)
 		const float offsetAngle = XM_2PI * Random0To1();
-		const float offsetRadius = sqrtf(Random0To1() * layer.spawnRadius);
+		const float offsetRadius = sqrtf(Random0To1()) * layer.spawnRadius;
 		const XMVECTOR offset = (uDir * cosf(offsetAngle) + vDir * sinf(offsetAngle)) * offsetRadius;
 
 		const float speed = baseSpeed * RandomRange(layer.speedScaleMin, layer.speedScaleMax);
@@ -520,6 +542,7 @@ void ParticleSystem::EmitLayerCone(const ParticleLayerDesc& layer, const DirectX
 		Particle particle = MakeLayerParticle(layer);
 		XMStoreFloat3(&particle.vel, velocity);
 		XMStoreFloat3(&particle.pos, originPos + offset + velocity * leadSec);
+		XMStoreFloat3(&particle.streakAxis, dir); // fixed-length streaks: exact direction even at speed 0
 		Spawn(particle);
 	}
 }
@@ -570,6 +593,8 @@ Particle ParticleSystem::MakeLayerParticle(const ParticleLayerDesc& layer, const
 	particle.sizeStart = layer.sizeStart;
 	particle.sizeEnd = layer.sizeEnd;
 	particle.streakLengthSec = layer.streakLengthSec;
+	particle.streakLengthM = layer.streakLengthM;
+	particle.streakGrowSec = layer.streakGrowSec;
 
 	particle.gravity = layer.gravity;
 	particle.drag = layer.drag;
@@ -583,6 +608,7 @@ Particle ParticleSystem::MakeLayerParticle(const ParticleLayerDesc& layer, const
 	particle.floorSpread = layer.floorSpread;
 	particle.isFloorColliding = layer.isFloorColliding;
 	particle.shape = layer.shape;
+
 	// one random cell for the whole life (no flicker); neighbours differ, the random rotation multiplies the variety.
 	// clamped into that atlas: a hand-typed range can never read outside the sheet, and max below min just means "min"
 	if (layer.atlasCellMin != vfxNoAtlasCell)
@@ -625,6 +651,19 @@ void ParticleSystem::Spawn(const Particle& particle)
 	}
 
 	slot = particle;
+
+	// fixed-length streaks keep their spawn direction even after they stop. Emitters that know it set streakAxis
+	// (EmitLayerCone); every other emitter's particles take their velocity's direction here
+	if (slot.streakLengthM > 0.f)
+	{
+		using namespace DirectX;
+		const XMVECTOR axis = XMLoadFloat3(&slot.streakAxis);
+		if (XMVectorGetX(XMVector3LengthSq(axis)) < 1e-12f)
+		{
+			XMStoreFloat3(&slot.streakAxis, NormalizeOrFallback(XMLoadFloat3(&slot.vel), XMVectorSet(1.f, 0.f, 0.f, 0.f)));
+		}
+	}
+
 	nextIndex = (nextIndex + 1) % maxParticles;
 }
 
