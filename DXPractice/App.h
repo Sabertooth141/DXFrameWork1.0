@@ -46,7 +46,7 @@ private:
 	void DebugTextRender(Scene& scene, float deltaTime);
 	void DrawTextLabels(Scene& scene);
 #ifndef NDEBUG
-	void DrawAtlasTestGrid();
+	void DrawAtlasTestGrid(VfxAtlasId atlas);
 #endif
 
 private:

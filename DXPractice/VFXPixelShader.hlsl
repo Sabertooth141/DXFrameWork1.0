@@ -9,19 +9,28 @@ struct VSOut
 	float4 pos : SV_POSITION;
 };
 
+// = vfxAtlases in VfxAtlas.h: same order as the t registers, grids = columns x rows
 Texture2D flameAtlas : register(t0);
+Texture2D slashAtlas : register(t1);
+Texture2D dustAtlas : register(t2);
 SamplerState atlasSampler : register(s0);
+
+static const float2 flameGrid = float2(4.f, 4.f);
+static const float2 slashGrid = float2(2.f, 8.f);
+static const float2 dustGrid = float2(4.f, 4.f);
 
 static const float noiseCellsAcross = 2.5f; // noise cells per uv unit: the quad (2 units wide) holds 5
 static const float erosionSharpness = 8.f; // ~2 = cloudy holes, ~8 = crisp flame tongues
 
-// shade modes = vfxShade* in VfxRenderer.h (sent as float, rounded here)
+// shade modes = vfxShade* in VfxAtlas.h (sent as float, rounded here)
 static const uint shadeBlade = 1u;
-static const uint shadeAtlas = 2u;
+static const uint shadeFlameAtlas = 2u;
+static const uint shadeSlashAtlas = 3u;
+static const uint shadeDustAtlas = 4u;
 static const float scanlinesPerBlade = 34.f; // stripes over the full a -> b length
 
-static const uint atlasCellsAcross = 4u; // = vfxAtlasCellsAcross in VfxRenderer.h
 static const float3 lumaWeights = float3(0.299f, 0.587f, 0.114f); // perceived brightness of an rgb colour
+static const float coverageGlow = 0.f; // 0 = glow(additive), 1 = solid(dust)
 
 // integer hash -> 0..1 (same mixing as GridFloorPixelShader's Hash, two inputs + salt)
 float Hash2(int2 cell, uint salt)
@@ -61,12 +70,21 @@ float4 BladeShade(VSOut input)
 	return float4(rgb, input.color.a * scan);
 }
 
-float2 AtlasUV(VSOut input)
+// 0..1 inside one cell: x along uv.x (streaks: tail -> head), y down (texture rows run top to bottom)
+float2 InCellUV(VSOut input)
 {
-	uint cell = uint(input.style.y + 0.5f);
-	float2 cellPos = float2(cell % atlasCellsAcross, cell / atlasCellsAcross);
-	float2 inCell = float2(input.uv.x, -input.uv.y) * 0.5f + 0.5f;
-	return (cellPos + inCell) / float(atlasCellsAcross);
+	return float2(input.uv.x, -input.uv.y) * 0.5f + 0.5f;
+}
+
+// shape 0..1 from one atlas cell = brightness x alpha (the look on black; an opaque sheet has alpha 1).
+// the cell offset is constant per triangle, so the sheet uv's slopes are the in-cell slopes / grid
+float AtlasDensity(Texture2D atlas, float2 inCell, float2 inCellDdx, float2 inCellDdy, uint cell, float2 grid)
+{
+	uint columns = uint(grid.x);
+	float2 cellPos = float2(cell % columns, cell / columns);
+	float2 sheetUV = (cellPos + inCell) / grid;
+	float4 texel = atlas.SampleGrad(atlasSampler, sheetUV, inCellDdx / grid, inCellDdy / grid);
+	return dot(texel.rgb, lumaWeights) * texel.a;
 }
 
 float ErosionMask(VSOut input)
@@ -78,6 +96,11 @@ float ErosionMask(VSOut input)
 	return saturate((noise - threshold) * erosionSharpness + 1.f);
 }
 
+float4 Premultiply(float3 rgb, float alpha, float coverage)
+{
+	return float4(rgb * alpha, alpha * coverage);
+}
+
 float4 main(VSOut input) : SV_TARGET
 {
 	// soft floor: fade out over the last fadeHeight metres above y = 0 (0 = off). Shared by every look
@@ -85,36 +108,51 @@ float4 main(VSOut input) : SV_TARGET
 	float floorFade = fadeHeight > 0.f ? saturate(input.worldPos.y / fadeHeight) : 1.f;
 
 	uint shadeMode = uint(input.style.x + 0.5f);
+	uint cell = uint(input.style.y + 0.5f);
 
-	// atlas uv and its screen-space slopes BEFORE any branch: the GPU gets the slopes (for the mip level) from
-	// neighbouring pixels, which is only defined outside branches. SampleGrad below reuses them
-	float2 atlasUV = AtlasUV(input);
-	float2 atlasDdx = ddx(atlasUV);
-	float2 atlasDdy = ddy(atlasUV);
+	// in-cell uv and its screen-space slopes BEFORE any branch: the GPU gets the slopes (for the mip level) from
+	// neighbouring pixels, which is only defined outside branches. AtlasDensity reuses them
+	float2 inCell = InCellUV(input);
+	float2 inCellDdx = ddx(inCell);
+	float2 inCellDdy = ddy(inCell);
 
+	// every look only fills a straight colour + alpha here; Premultiply below is the single exit
+	float3 rgb;
+	float alpha;
 	if (shadeMode == shadeBlade)
 	{
 		float4 blade = BladeShade(input);
-		blade.a *= floorFade;
-		return blade;
-	}
-
-	float shape;
-	if (shadeMode == shadeAtlas)
-	{
-		// tint: the texture gives only brightness, the particle's colour gradient gives the colour
-		float3 texel = flameAtlas.SampleGrad(atlasSampler, atlasUV, atlasDdx, atlasDdy).rgb;
-		shape = dot(texel, lumaWeights);
+		rgb = blade.rgb;
+		alpha = blade.a;
 	}
 	else
 	{
-		// 1 in the centre, 0 at r = 1 and beyond (quad corners), no rim
-		float r2 = dot(input.uv, input.uv);
-		shape = saturate(1.f - r2);
-		shape *= shape;
+		// tint: a texture gives only the shape, the particle's colour gradient gives the colour
+		float shape;
+		if (shadeMode == shadeFlameAtlas)
+		{
+			shape = AtlasDensity(flameAtlas, inCell, inCellDdx, inCellDdy, cell, flameGrid);
+		}
+		else if (shadeMode == shadeSlashAtlas)
+		{
+			shape = AtlasDensity(slashAtlas, inCell, inCellDdx, inCellDdy, cell, slashGrid);
+		}
+		else if (shadeMode == shadeDustAtlas)
+		{
+			shape = AtlasDensity(dustAtlas, inCell, inCellDdx, inCellDdy, cell, dustGrid);
+		}
+		else
+		{
+			// 1 in the centre, 0 at r = 1 and beyond: round blob on a quad, tapered needle on a streak
+			float r2 = dot(input.uv, input.uv);
+			shape = saturate(1.f - r2);
+			shape *= shape;
+		}
+
+		rgb = input.color.rgb;
+		alpha = input.color.a * shape * ErosionMask(input);
 	}
 
-	float4 color = input.color;
-	color.a *= shape * ErosionMask(input) * floorFade;
-	return color;
+	alpha *= floorFade;
+	return Premultiply(rgb, alpha, coverageGlow);
 }

@@ -343,9 +343,9 @@ void App::VFXRender(Scene& scene)
 	particleSystem.Draw(vfxRenderer);
 
 #ifndef NDEBUG
-	if (gameContext.isDrawingAtlasTest)
+	if (gameContext.atlasTestGrid >= 0 && gameContext.atlasTestGrid < vfxAtlasCount)
 	{
-		DrawAtlasTestGrid();
+		DrawAtlasTestGrid(static_cast<VfxAtlasId>(gameContext.atlasTestGrid));
 	}
 #endif
 }
@@ -388,30 +388,57 @@ void App::DrawTextLabels(Scene& scene)
 }
 
 #ifndef NDEBUG
-// every atlas cell once, laid out like the sheet (cell 0 top-left) in front of the camera: checks the cell mapping
-void App::DrawAtlasTestGrid()
+// every cell of one atlas once, laid out like the sheet (cell 0 top-left) in front of the camera: checks the cell mapping.
+// square cells as billboards, long cells (slash) as left -> right streaks (also checks the streak uv along the length)
+void App::DrawAtlasTestGrid(VfxAtlasId atlas)
 {
 	using namespace DirectX;
 
 	constexpr float distance = 8.f;
-	constexpr float halfSize = 0.6f;
-	constexpr float spacing = 1.3f;
+	constexpr float gridWidth = 8.f; // m: the whole grid fits in this box
+	constexpr float gridHeight = 5.2f;
+	constexpr float cellFill = 0.9f; // rest of each slot = gap between cells
+
+	const VfxAtlasInfo& info = GetVfxAtlas(atlas);
+	const float aspect = VfxAtlasCellAspect(atlas);
+
+	// one slot per cell, as big as both box sides allow
+	const float slotHeight = (std::min)(gridHeight / static_cast<float>(info.rows),
+		gridWidth / (static_cast<float>(info.columns) * aspect));
+	const float slotWidth = slotHeight * aspect;
+	const float cellHeight = slotHeight * cellFill;
+	const float cellWidth = slotWidth * cellFill;
 
 	// same camera axes as VfxRenderer::Begin
 	const XMVECTOR forward = cam3D.GetCamForward();
 	const XMVECTOR right = cam3D.GetCamRight();
 	const XMVECTOR up = XMVector3Cross(forward, right);
 	const XMVECTOR center = XMLoadFloat3(&cam3D.pos) + forward * distance;
-	const float halfSpan = 0.5f * static_cast<float>(vfxAtlasCellsAcross - 1);
+	const float halfSpanX = 0.5f * static_cast<float>(info.columns - 1);
+	const float halfSpanY = 0.5f * static_cast<float>(info.rows - 1);
 
-	for (int cell = 0; cell < vfxAtlasCellCount; cell++)
+	const XMFLOAT4 white{ 1.f, 1.f, 1.f, 1.f };
+	const XMFLOAT4 noParams{ 0.f, 0.f, 0.f, 0.f };
+
+	for (int cell = 0; cell < VfxAtlasCellCount(atlas); cell++)
 	{
-		const float column = static_cast<float>(cell % vfxAtlasCellsAcross) - halfSpan;
-		const float row = static_cast<float>(cell / vfxAtlasCellsAcross) - halfSpan;
+		const float column = static_cast<float>(cell % info.columns) - halfSpanX;
+		const float row = static_cast<float>(cell / info.columns) - halfSpanY;
+		const XMVECTOR cellCenter = center + right * (column * slotWidth) - up * (row * slotHeight);
 
-		XMFLOAT3 pos;
-		XMStoreFloat3(&pos, center + right * (column * spacing) - up * (row * spacing));
-		vfxRenderer.DrawBillboard(pos, halfSize, { 1.f, 1.f, 1.f, 1.f }, 0.f, { 0.f, 0.f, 0.f, 0.f }, cell);
+		if (info.columns == info.rows)
+		{
+			XMFLOAT3 pos;
+			XMStoreFloat3(&pos, cellCenter);
+			vfxRenderer.DrawBillboard(pos, cellHeight * 0.5f, white, 0.f, noParams, cell, atlas);
+			continue;
+		}
+
+		XMFLOAT3 tail;
+		XMFLOAT3 head;
+		XMStoreFloat3(&tail, cellCenter - right * (cellWidth * 0.5f));
+		XMStoreFloat3(&head, cellCenter + right * (cellWidth * 0.5f));
+		vfxRenderer.DrawStreak(tail, head, cellHeight, white, noParams, cell, atlas);
 	}
 }
 #endif

@@ -37,6 +37,7 @@ struct BurstDesc
 	float flashRadius = 0.18f;
 	float flashLifeSec = 0.06f;
 	DirectX::XMFLOAT4 flashColor{1.f, 1.f, 1.f, 1.f};
+	float flashSizeEndScale = 1.6f;
 };
 
 // one layer of an emitted effect (flame core / body / embers). Copied into each particle at spawn.
@@ -73,8 +74,9 @@ struct ParticleLayerDesc
 	float floorSpread = 0.f;
 	bool isFloorColliding = false;
 
-	// soft quads only: each particle picks one random cell in [min, max] at spawn and keeps it.
-	// vfxNoAtlasCell = procedural round blob
+	// quads and streaks: each particle picks one random cell of `atlas` in [min, max] at spawn and keeps it.
+	// vfxNoAtlasCell = procedural soft shape (round blob / tapered needle)
+	VfxAtlasId atlas = VfxAtlasId::FLAME;
 	int atlasCellMin = vfxNoAtlasCell;
 	int atlasCellMax = vfxNoAtlasCell;
 
@@ -125,6 +127,7 @@ struct Particle
 	bool isOnFloor = false;
 
 	ParticleShape shape = ParticleShape::STREAK;
+	VfxAtlasId atlas = VfxAtlasId::FLAME;
 	int atlasCell = vfxNoAtlasCell;
 
 	float turbulenceStrength = 0.f;
@@ -151,7 +154,7 @@ public:
 	                const DirectX::XMFLOAT3& biasDir);
 
 	void Update(float deltaTime);
-	void Draw(VfxRenderer& vfxRenderer) const;
+	void Draw(VfxRenderer& vfxRenderer);
 	void Clear();
 
 	// one particle. preAgeSec: it was born that long ago -> aged and moved on by that much (spawn along a path)
@@ -193,12 +196,19 @@ private:
 	void EmitChildren(Particle& parent, float deltaTime);
 
 private:
+	struct DepthIndex
+	{
+		float depth;
+		int index;
+	};
+
 	std::vector<Particle> particles = std::vector<Particle>(maxParticles);
 	int nextIndex = 0;
 	int liveCount = 0;
 	int overwriteCount = 0;
 
 	std::vector<Particle> pendingChildren;
+	std::vector<DepthIndex> drawOrder;
 	float elapsedSec = 0.f;
 
 	std::mt19937 rng{std::random_device{}()};

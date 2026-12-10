@@ -10,9 +10,6 @@
 
 namespace
 {
-	// working dir = the exe's: same ../../assets root as the model textures
-	constexpr wchar_t flameAtlasPath[] = L"../../assets/textures/vfx/flame_puffs_4x4.png";
-
 	struct VfxTransforms
 	{
 		DirectX::XMMATRIX model;
@@ -36,6 +33,18 @@ namespace
 		outU = XMVector3Normalize(XMVector3Cross(helper, dir));
 		outV = XMVector3Cross(dir, outU);
 	}
+
+	// style for a shape: one cell of an atlas (clamped into that sheet) or the procedural soft shape
+	DirectX::XMFLOAT2 AtlasStyle(int atlasCell, VfxAtlasId atlas)
+	{
+		if (atlasCell == vfxNoAtlasCell)
+		{
+			return { vfxShadeSoft, 0.f };
+		}
+
+		const int lastCell = VfxAtlasCellCount(atlas) - 1;
+		return { GetVfxAtlas(atlas).shadeMode, static_cast<float>(std::clamp(atlasCell, 0, lastCell)) };
+	}
 }
 
 VfxRenderer::VfxRenderer(Renderer& renderer)
@@ -43,7 +52,7 @@ VfxRenderer::VfxRenderer(Renderer& renderer)
 	vertexShader = std::make_unique<VertexShader>(renderer, L"VFXVertexShader.cso");
 	pixelShader = std::make_unique<PixelShader>(renderer, L"VFXPixelShader.cso");
 
-	// offsets = VfxVertex: pos 0, color 12, uv 28, params 36 (52 bytes)
+	// offsets = VfxVertex: pos 0, color 12, uv 28, params 36, style 52 (60 bytes)
 	std::vector<D3D11_INPUT_ELEMENT_DESC> layout =
 	{
 		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
@@ -66,18 +75,20 @@ VfxRenderer::VfxRenderer(Renderer& renderer)
 	csd.pSysMem = &init;
 	device->CreateBuffer(&cbd, &csd, &transformCBuffer);
 
-	// additive: color = src * srcAlpha + dest. Only adds light, so draw order never matters.
+	// premultiplied alpha: color = src + dest * (1 - src.a). The pixel shader outputs colour already scaled by its alpha.
+	// glow looks output alpha 0 -> src + dest = exactly the old additive (order never matters); solid looks (dust)
+	// output alpha > 0 and hide what is behind them. One state for both: one batch, so sorted particles can interleave.
 	// alpha channel: keep the back buffer's alpha as it is
 	D3D11_BLEND_DESC bd = {};
 	bd.RenderTarget[0].BlendEnable = TRUE;
-	bd.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
-	bd.RenderTarget[0].DestBlend = D3D11_BLEND_ONE;
+	bd.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;
+	bd.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
 	bd.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
 	bd.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ZERO;
 	bd.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ONE;
 	bd.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
 	bd.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
-	device->CreateBlendState(&bd, &blendAdditive);
+	device->CreateBlendState(&bd, &blendPremultiplied);
 
 	// test against the opaque scene, but never write: glow shapes must not hide each other
 	D3D11_DEPTH_STENCIL_DESC dsd = {};
@@ -91,10 +102,13 @@ VfxRenderer::VfxRenderer(Renderer& renderer)
 	rsd.CullMode = D3D11_CULL_NONE;
 	device->CreateRasterizerState(&rsd, &cullNone);
 
-	// atlas loading
-	// mips: small, far-away puffs stay smooth instead of sparkling. The cells' black margins (60+ px) keep
+	// atlas loading, one texture per vfxAtlases row.
+	// mips: small, far-away shapes stay smooth instead of sparkling. The cells' black margins (18+ px) keep
 	// neighbouring cells out of the first mip levels
-	flameAtlas = TextureCache::Load(renderer, flameAtlasPath, true);
+	for (int i = 0; i < vfxAtlasCount; i++)
+	{
+		atlasTextures[i] = TextureCache::Load(renderer, vfxAtlases[i].path, true);
+	}
 
 	// linear: smooth when a puff is scaled up. Clamp: the outer cells must not wrap around to the far side
 	D3D11_SAMPLER_DESC sd = {};
@@ -121,10 +135,12 @@ void VfxRenderer::Begin(const Camera3D& cam)
 
 	camPos = cam.pos;
 	DirectX::XMStoreFloat3(&camRight, right);
+	DirectX::XMStoreFloat3(&camForward, forward);
 	DirectX::XMStoreFloat3(&camUp, DirectX::XMVector3Cross(forward, right));
 }
 
-void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, float width, DirectX::XMFLOAT4 color, DirectX::XMFLOAT4 params)
+void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, float width, DirectX::XMFLOAT4 color, DirectX::XMFLOAT4 params,
+	int atlasCell, VfxAtlasId atlas)
 {
 	using namespace DirectX;
 
@@ -144,11 +160,14 @@ void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, flo
 	}
 	side *= width * 0.5f;
 
+	const XMFLOAT2 style = AtlasStyle(atlasCell, atlas);
 
-	VFXVertex tailLeft{{}, color, {-1.f, 0.f}, params};
-	VFXVertex tailRight{{}, color, {1.f, 0.f}, params};
-	VFXVertex headRight{{}, color, {1.f, 0.f}, params};
-	VFXVertex headLeft{{}, color, {-1.f, 0.f}, params};
+	// uv x along (-1 tail .. +1 head), y across: the soft shape's round falloff tapers both ends to points,
+	// an atlas cell lies along the streak (cell x = length)
+	VFXVertex tailLeft{ {}, color,{ -1.f, -1.f }, params, style };
+	VFXVertex tailRight{ {}, color,{ -1.f, 1.f }, params, style };
+	VFXVertex headRight{ {}, color,{ 1.f, 1.f }, params, style };
+	VFXVertex headLeft{ {}, color,{ 1.f, -1.f }, params, style };
 	XMStoreFloat3(&tailLeft.pos, tailPos - side);
 	XMStoreFloat3(&tailRight.pos, tailPos + side);
 	XMStoreFloat3(&headRight.pos, headPos + side);
@@ -156,7 +175,8 @@ void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, flo
 	AddVertexQuad(tailLeft, tailRight, headRight, headLeft);
 }
 
-void VfxRenderer::DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color, float rotationRad, DirectX::XMFLOAT4 params, int atlasCell)
+void VfxRenderer::DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color, float rotationRad, DirectX::XMFLOAT4 params,
+	int atlasCell, VfxAtlasId atlas)
 {
 	using namespace DirectX;
 
@@ -170,17 +190,7 @@ void VfxRenderer::DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, Direct
 	const XMVECTOR right = (camRightDir * cosAngle + camUpDir * sinAngle) * halfSize;
 	const XMVECTOR up = (camUpDir * cosAngle - camRightDir * sinAngle) * halfSize;
 
-	XMFLOAT2 style;
-	if (atlasCell == vfxNoAtlasCell)
-	{
-		style = XMFLOAT2{vfxShadeSoft, 0};
-	}
-	else
-	{
-		style = XMFLOAT2{
-			vfxShadeAtlas, static_cast<float>(std::clamp(atlasCell, 0, vfxAtlasCellCount - 1))
-		};
-	}
+	const XMFLOAT2 style = AtlasStyle(atlasCell, atlas);
 
 	// corner uv = its sign along right / up: the pixel shader turns that into a round blob, position inside the cell in atlas mode
 	VFXVertex bottomLeft{ {}, color,{ -1.f, -1.f }, params, style };
@@ -337,7 +347,7 @@ void VfxRenderer::Flush(Renderer& renderer, DirectX::FXMMATRIX view)
 	ctx->RSGetState(&prevRaster);
 
 	// draw
-	ctx->OMSetBlendState(blendAdditive.Get(), nullptr, 0xFFFFFFFF);
+	ctx->OMSetBlendState(blendPremultiplied.Get(), nullptr, 0xFFFFFFFF);
 	ctx->OMSetDepthStencilState(depthTestNoWrite.Get(), 0);
 	ctx->RSSetState(cullNone.Get());
 
@@ -347,8 +357,8 @@ void VfxRenderer::Flush(Renderer& renderer, DirectX::FXMMATRIX view)
 	ctx->VSSetConstantBuffers(0, 1, transformCBuffer.GetAddressOf());
 	ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-	// bind flameatlas for shader
-	ctx->PSSetShaderResources(0, 1, &flameAtlas);
+	// every atlas at once (t0..): one batch can mix flame, slash and dust
+	ctx->PSSetShaderResources(0, vfxAtlasCount, atlasTextures.data());
 	ctx->PSSetSamplers(0, 1, atlasSampler.GetAddressOf());
 
 	const UINT stride = sizeof(VFXVertex);

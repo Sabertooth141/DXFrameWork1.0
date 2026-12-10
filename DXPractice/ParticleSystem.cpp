@@ -167,6 +167,32 @@ namespace
 		particle.vel.y += curl.y * push;
 		particle.vel.z += curl.z * push;
 	}
+
+	// one particle into the VFX batch: soft / atlas quad, or a streak from where it was streakLengthSec ago to now
+	void DrawParticle(VfxRenderer& vfxRenderer, const Particle& particle)
+	{
+		// brightness drop off at end
+		const float t = particle.ageSec / particle.lifeSec;
+		DirectX::XMFLOAT4 color = EvaluateColor(particle, t);
+		color.w *= 1.f - t * t;
+
+		const float size = SizeAt(particle, t);
+		const DirectX::XMFLOAT4 params{ particle.seed, t, particle.erosion, particle.floorFadeHeight };
+
+		if (particle.shape == ParticleShape::DISC)
+		{
+			vfxRenderer.DrawBillboard(particle.pos, size, color, particle.rotation, params, particle.atlasCell, particle.atlas);
+			return;
+		}
+
+		// head = where it is now, tail = where it was streakLengthSec ago
+		const DirectX::XMFLOAT3 tail{
+			particle.pos.x - particle.vel.x * particle.streakLengthSec,
+			particle.pos.y - particle.vel.y * particle.streakLengthSec,
+			particle.pos.z - particle.vel.z * particle.streakLengthSec
+		};
+		vfxRenderer.DrawStreak(tail, particle.pos, size, color, params, particle.atlasCell, particle.atlas);
+	}
 }
 
 void ParticleSystem::SpawnBurst(const BurstDesc& burstDesc, const DirectX::XMFLOAT3& origin, const DirectX::XMFLOAT3& normal, const DirectX::XMFLOAT3& biasDir)
@@ -211,14 +237,18 @@ void ParticleSystem::SpawnBurst(const BurstDesc& burstDesc, const DirectX::XMFLO
 	}
 
 	// flash spawned last
-	if (burstDesc.flashLifeSec > 0.f)
+	if (burstDesc.flashLifeSec > 0.f && burstDesc.flashRadius > 0.f)
 	{
 		Particle flash;
 		flash.pos = spawnPoint;
 		flash.colorStart = burstDesc.flashColor;
 		flash.colorMid = burstDesc.flashColor;
 		flash.colorEnd = burstDesc.flashColor;
-
+		flash.lifeSec = burstDesc.flashLifeSec;
+		flash.sizeStart = burstDesc.flashRadius;
+		flash.sizeEnd = burstDesc.flashRadius * burstDesc.flashSizeEndScale;
+		flash.seed = Random0To1();
+		flash.shape = ParticleShape::DISC;
 		Spawn(flash);
 	}
 }
@@ -281,36 +311,39 @@ void ParticleSystem::Update(float deltaTime)
 	pendingChildren.clear();
 }
 
-void ParticleSystem::Draw(VfxRenderer& vfxRenderer) const
+void ParticleSystem::Draw(VfxRenderer& vfxRenderer)
 {
-	for (const Particle& particle : particles)
+	using namespace DirectX;
+
+	const XMVECTOR camPos = XMLoadFloat3(&vfxRenderer.GetCamPos());
+	const XMVECTOR camForward = XMLoadFloat3(&vfxRenderer.GetCamForward());
+
+	drawOrder.clear();
+	for (int i = 0; i < maxParticles; i++)
 	{
+		const Particle& particle = particles[i];
 		if (!particle.IsAlive())
 		{
 			continue;
 		}
 
-		// brightness drop off at end
-		const float t = particle.ageSec / particle.lifeSec;
-		DirectX::XMFLOAT4 color = EvaluateColor(particle, t);
-		color.w *= 1.f - t * t;
+		const float depth = XMVectorGetX(XMVector3Dot(XMLoadFloat3(&particle.pos) - camPos, camForward));
+		drawOrder.push_back({depth, i});
+	}
 
-		const float size = SizeAt(particle, t);
-		const DirectX::XMFLOAT4 params{particle.seed, t, particle.erosion, particle.floorFadeHeight};
-
-		if (particle.shape == ParticleShape::DISC)
+	// deeper particles get drawn first
+	std::sort(drawOrder.begin(), drawOrder.end(), [](const DepthIndex& a, const DepthIndex& b)
+	{
+		if (a.depth != b.depth)
 		{
-			vfxRenderer.DrawBillboard(particle.pos, size, color, particle.rotation, params, particle.atlasCell);
-			continue;
+			return a.depth > b.depth;
 		}
+		return a.index < b.index;
+	});
 
-		// head = where it is now, tail = where it was streakLengthSec ago
-		const DirectX::XMFLOAT3 tail{
-			particle.pos.x - particle.vel.x * particle.streakLengthSec,
-			particle.pos.y - particle.vel.y * particle.streakLengthSec,
-			particle.pos.z - particle.vel.z * particle.streakLengthSec
-		};
-		vfxRenderer.DrawStreak(tail, particle.pos, size, color, params);
+	for (const DepthIndex& entry : drawOrder)
+	{
+		DrawParticle(vfxRenderer, particles[entry.index]);
 	}
 }
 
@@ -501,14 +534,15 @@ Particle ParticleSystem::MakeLayerParticle(const ParticleLayerDesc& layer, const
 	particle.floorSpread = layer.floorSpread;
 	particle.isFloorColliding = layer.isFloorColliding;
 	particle.shape = layer.shape;
-
-	// one random puff for the whole life (no flicker); neighbours differ, the random rotation multiplies the variety.
-	// clamped: a hand-typed range can never read outside the sheet, and max below min just means "min"
+	// one random cell for the whole life (no flicker); neighbours differ, the random rotation multiplies the variety.
+	// clamped into that atlas: a hand-typed range can never read outside the sheet, and max below min just means "min"
 	if (layer.atlasCellMin != vfxNoAtlasCell)
 	{
-		const int lowCell = std::clamp(layer.atlasCellMin, 0, vfxAtlasCellCount - 1);
-		const int highCell = std::clamp(layer.atlasCellMax, lowCell, vfxAtlasCellCount - 1);
+		const int lastCell = VfxAtlasCellCount(layer.atlas) - 1;
+		const int lowCell = std::clamp(layer.atlasCellMin, 0, lastCell);
+		const int highCell = std::clamp(layer.atlasCellMax, lowCell, lastCell);
 		std::uniform_int_distribution<int> cellDist(lowCell, highCell);
+		particle.atlas = layer.atlas;
 		particle.atlasCell = cellDist(rng);
 	}
 

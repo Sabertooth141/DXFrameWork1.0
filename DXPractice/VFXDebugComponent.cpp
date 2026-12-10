@@ -10,6 +10,7 @@
 #include "GameObject.h"
 #include "ParticleSystem.h"
 #include "TextRenderer.h"
+#include "VfxAtlas.h"
 
 #ifndef NDEBUG
 #include <imgui.h>
@@ -52,19 +53,34 @@ namespace
 		if (!isStreak)
 		{
 			ImGui::SliderFloat("spin max", &layer.rotationSpeedMaxDeg, 0.f, 720.f, "%.0f deg/s", clampFlags);
+		}
 
-			// off = procedural round blob; on = every particle picks a random cell from the range
-			bool isAtlas = layer.atlasCellMin != vfxNoAtlasCell;
-			if (ImGui::Checkbox("atlas", &isAtlas))
+		// off = procedural soft shape; else every particle picks a random cell of that sheet from the range
+		const bool hasAtlas = layer.atlasCellMin != vfxNoAtlasCell;
+		const int selectedAtlas = hasAtlas ? static_cast<int>(layer.atlas) : -1;
+		if (ImGui::BeginCombo("atlas", hasAtlas ? GetVfxAtlas(layer.atlas).name : "off"))
+		{
+			if (ImGui::Selectable("off", !hasAtlas))
 			{
-				layer.atlasCellMin = isAtlas ? 0 : vfxNoAtlasCell;
-				layer.atlasCellMax = isAtlas ? vfxAtlasCellCount - 1 : vfxNoAtlasCell;
+				layer.atlasCellMin = vfxNoAtlasCell;
+				layer.atlasCellMax = vfxNoAtlasCell;
 			}
-			if (isAtlas)
+			for (int i = 0; i < vfxAtlasCount; i++)
 			{
-				ImGui::DragIntRange2("atlas cells", &layer.atlasCellMin, &layer.atlasCellMax, 0.1f, 0, vfxAtlasCellCount - 1,
-				                     "%d", nullptr, clampFlags);
+				// a different sheet: whole sheet as the range (the old cell numbers mean nothing there)
+				if (ImGui::Selectable(vfxAtlases[i].name, i == selectedAtlas) && i != selectedAtlas)
+				{
+					layer.atlas = static_cast<VfxAtlasId>(i);
+					layer.atlasCellMin = 0;
+					layer.atlasCellMax = VfxAtlasCellCount(layer.atlas) - 1;
+				}
 			}
+			ImGui::EndCombo();
+		}
+		if (layer.atlasCellMin != vfxNoAtlasCell)
+		{
+			ImGui::DragIntRange2("atlas cells", &layer.atlasCellMin, &layer.atlasCellMax, 0.1f, 0,
+				VfxAtlasCellCount(layer.atlas) - 1, "%d", nullptr, clampFlags);
 		}
 
 		ImGui::SliderFloat("turbulence", &layer.turbulenceStrength, 0.f, 60.f, "%.1f m/s2", clampFlags);
@@ -160,7 +176,6 @@ namespace
 	}
 
 	// same field order as ParticleLayerDesc (designated initializers must follow declaration order)
-	// same field order as ParticleLayerDesc (designated initializers must follow declaration order)
 	void AppendLayer(std::string& out, const char* name, const ParticleLayerDesc& layer)
 	{
 		auto indent = "\t\t\t\t\t";
@@ -192,6 +207,12 @@ namespace
 		AppendField(out, indent, "floorFadeHeight", layer.floorFadeHeight);
 		AppendField(out, indent, "floorSpread", layer.floorSpread);
 		AppendField(out, indent, "isFloorColliding", layer.isFloorColliding);
+
+		out += indent;
+		out += ".atlas = VfxAtlasId::";
+		out += GetVfxAtlas(layer.atlas).name;
+		out += ",\n";
+
 		AppendCellField(out, indent, "atlasCellMin", layer.atlasCellMin);
 		AppendCellField(out, indent, "atlasCellMax", layer.atlasCellMax);
 		AppendField(out, indent, "turbulenceStrength", layer.turbulenceStrength);
@@ -281,11 +302,29 @@ void VfxDebugComponent::DrawDebugUI()
 
 	GameContext& context = owner->GetContext();
 	ImGui::Checkbox("hitbox glow", &context.isDrawingHitboxGlow);
-	ImGui::Checkbox("atlas test grid", &context.isDrawingAtlasTest);
+
+	// every cell of one sheet in front of the camera, laid out like the sheet: checks the cell mapping
+	const bool isShowingGrid = context.atlasTestGrid >= 0 && context.atlasTestGrid < vfxAtlasCount;
+	if (ImGui::BeginCombo("atlas test grid", isShowingGrid ? vfxAtlases[context.atlasTestGrid].name : "off"))
+	{
+		if (ImGui::Selectable("off", !isShowingGrid))
+		{
+			context.atlasTestGrid = -1;
+		}
+		for (int i = 0; i < vfxAtlasCount; i++)
+		{
+			if (ImGui::Selectable(vfxAtlases[i].name, i == context.atlasTestGrid))
+			{
+				context.atlasTestGrid = i;
+			}
+		}
+		ImGui::EndCombo();
+	}
+
 	if (particleSystem)
 	{
 		ImGui::Text("particles %d / %d   overwritten %d", particleSystem->GetLiveCount(), ParticleSystem::maxParticles,
-		            particleSystem->GetOverwriteCount());
+			particleSystem->GetOverwriteCount());
 	}
 
 	std::vector<FlamePreset>& presets = FlamePresets();
@@ -338,7 +377,7 @@ void VfxDebugComponent::DrawDebugUI()
 
 	ImGui::SeparatorText("Layers");
 	LayerSliders("core", preset.core);
-	LayerSliders("body", preset.body);
+	LayerSliders("body", preset.body, true);
 	LayerSliders("embers", preset.embers);
 	LayerSliders("flame embers", preset.flameEmbers);
 

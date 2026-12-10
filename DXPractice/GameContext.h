@@ -67,7 +67,7 @@ struct GameContext
 
 	bool wantsCursorlock = false;
 	bool isDrawingHitboxGlow = false;
-	bool isDrawingAtlasTest = false; // VFX panel: every flame-atlas cell, 4 x 4 in front of the camera
+	int atlasTestGrid = -1; // VFX panel: -1 off, else a VfxAtlasId: every cell of that sheet in front of the camera
 	InputDevice activeDevice = InputDevice::KEYBOARD_MOUSE;
 
 	Scene* currScene = nullptr;

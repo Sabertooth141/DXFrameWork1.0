@@ -13,17 +13,13 @@ class PixelShader;
 class VertexShader;
 class Renderer;
 
-constexpr float vfxShadeSoft = 0.f; // soft blob / band from uv (particles, streaks, trails)
-constexpr float vfxShadeBlade = 1.f; // energy blade: core / body / rim across, scanlines along
-constexpr float vfxShadeAtlas = 2.f; // billboard: shape from one flame-atlas cell (style.y = cell index)
-
 struct VFXVertex
 {
 	DirectX::XMFLOAT3 pos; // world pos
 	DirectX::XMFLOAT4 color;
 	DirectX::XMFLOAT2 uv; // -1 ... 1 accross soft shape, (0, 0) = solid
 	DirectX::XMFLOAT4 params; // x seed 0..1, y age01, z erosion (0 = none), w floor fade height (0 = off)
-	DirectX::XMFLOAT2 style{ vfxShadeSoft, 0.f }; // x shade mode, y blade scanline phase (0..1). Left out = soft
+	DirectX::XMFLOAT2 style{vfxShadeSoft, 0.f}; // x shade mode, y blade scanline phase (0..1). Left out = soft
 };
 
 static_assert(sizeof(VFXVertex) == 60, "VfxVertex: must match the input layout in VfxRenderer.cpp");
@@ -38,6 +34,17 @@ public:
 	VfxRenderer& operator=(const VfxRenderer&) = delete;
 
 	void Begin(const Camera3D& cam);
+
+	const DirectX::XMFLOAT3& GetCamPos() const
+	{
+		return camPos;
+	}
+
+	const DirectX::XMFLOAT3& GetCamForward() const
+	{
+		return camForward;
+	}
+
 	void DrawCapsule(DirectX::XMFLOAT3 centerA, DirectX::XMFLOAT3 centerB, float radius, DirectX::XMFLOAT4 color);
 
 	void DrawGroundQuad(DirectX::XMFLOAT3 center, float yaw, float halfWidth, float halfLength, DirectX::XMFLOAT4 color);
@@ -47,13 +54,16 @@ public:
 	void DrawGroundFan(DirectX::XMFLOAT3 apex, float yaw, float radius, float halfAngleRad, DirectX::XMFLOAT4 color, int segments = 24);
 	void DrawGroundDisc(DirectX::XMFLOAT3 center, float radius, DirectX::XMFLOAT4 color, int segments = 32);
 
-	// camera facing, soft. params = VFXVertex::params (seed, age01, erosion, floor fade height)
+	// camera facing quad from tail to head. uv x along (-1 tail .. +1 head), y across: soft = tapered needle,
+	// with an atlas cell = that cell stretched over the quad (cell x along, cell y across)
 	void DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, float width, DirectX::XMFLOAT4 color,
-	                DirectX::XMFLOAT4 params = {0.f, 0.f, 0.f, 0.f});
+		DirectX::XMFLOAT4 params = { 0.f, 0.f, 0.f, 0.f }, int atlasCell = vfxNoAtlasCell,
+		VfxAtlasId atlas = VfxAtlasId::FLAME);
 
-	// soft round blob, rotated in the screen plane by rotationRad (turns its noise pattern with it)
+	// soft round blob or one atlas cell, rotated in the screen plane by rotationRad (turns its pattern with it)
 	void DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color, float rotationRad = 0.f,
-	                   DirectX::XMFLOAT4 params = {0.f, 0.f, 0.f, 0.f}, int atlasCell = vfxNoAtlasCell);
+		DirectX::XMFLOAT4 params = { 0.f, 0.f, 0.f, 0.f }, int atlasCell = vfxNoAtlasCell,
+		VfxAtlasId atlas = VfxAtlasId::FLAME);
 
 	// vfx drawn in quad
 	void AddVertexQuad(const VFXVertex& v0, const VFXVertex& v1, const VFXVertex& v2, const VFXVertex& v3);
@@ -72,6 +82,7 @@ private:
 
 	// camera
 	DirectX::XMFLOAT3 camPos{};
+	DirectX::XMFLOAT3 camForward{0.f, 0.f, 1.f};
 	DirectX::XMFLOAT3 camRight{1.f, 0.f, 0.f};
 	DirectX::XMFLOAT3 camUp{0.f, 1.f, 0.f};
 
@@ -84,11 +95,11 @@ private:
 	size_t vertexBufferCapacity = 0;
 
 	// own states: Renderer stays untouched
-	Microsoft::WRL::ComPtr<ID3D11BlendState> blendAdditive;
+	Microsoft::WRL::ComPtr<ID3D11BlendState> blendPremultiplied;
 	Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depthTestNoWrite;
 	Microsoft::WRL::ComPtr<ID3D11RasterizerState> cullNone;
 
-	ID3D11ShaderResourceView* flameAtlas = nullptr;
+	std::array<ID3D11ShaderResourceView*, vfxAtlasCount> atlasTextures{};
 	Microsoft::WRL::ComPtr<ID3D11SamplerState> atlasSampler;
 
 	static constexpr int capsuleSegments = 12;
