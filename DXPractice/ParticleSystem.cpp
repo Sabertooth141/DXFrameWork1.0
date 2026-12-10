@@ -191,7 +191,20 @@ namespace
 			particle.pos.y - particle.vel.y * particle.streakLengthSec,
 			particle.pos.z - particle.vel.z * particle.streakLengthSec
 		};
-		vfxRenderer.DrawStreak(tail, particle.pos, size, color, params, particle.atlasCell, particle.atlas);
+
+		// textured streak: never wider than its cell's shape allows (slash cells are 4:1). Otherwise a slowed-down streak
+		// (drag shortens it) squeezes the long cell into an upright quad and reads as a vertical bar. Capped, it thins
+		// together with its length: snap long, then settle short and thin
+		float width = size;
+		if (particle.atlasCell != vfxNoAtlasCell)
+		{
+			const float speed = sqrtf(particle.vel.x * particle.vel.x + particle.vel.y * particle.vel.y +
+				particle.vel.z * particle.vel.z);
+			const float length = speed * particle.streakLengthSec;
+			width = (std::min)(width, length / VfxAtlasCellAspect(particle.atlas));
+		}
+
+		vfxRenderer.DrawStreak(tail, particle.pos, width, color, params, particle.atlasCell, particle.atlas);
 	}
 }
 

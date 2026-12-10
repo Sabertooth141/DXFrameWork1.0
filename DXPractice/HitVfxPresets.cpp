@@ -76,7 +76,7 @@ namespace
 			{
 				{
 					.name = "light",
-					.slash = SlashLayer(0.22f, 0.05f, 0.05f, 0.12f),
+					.slash = SlashLayer(5.9f, 5.25f, 0.05f, 0.14f), // light: quad width = whole cell (core ~5 % of it)
 					.slashCount = 1,
 					.slashSpeed = 26.f,
 					.slashSpreadDeg = 4.f,
@@ -90,7 +90,7 @@ namespace
 				},
 				{
 					.name = "medium",
-					.slash = SlashLayer(0.3f, 0.08f, 0.06f, 0.14f),
+					.slash = SlashLayer(1.2f, 0.35f, 0.06f, 0.16f), // medium
 					.slashCount = 1,
 					.slashSpeed = 32.f,
 					.slashSpreadDeg = 5.f,
@@ -104,7 +104,7 @@ namespace
 				},
 				{
 					.name = "heavy",
-					.slash = SlashLayer(0.4f, 0.1f, 0.07f, 0.16f),
+					.slash = SlashLayer(1.6f, 0.45f, 0.07f, 0.18f), // heavy
 					.slashCount = 2,
 					.slashSpeed = 38.f,
 					.slashSpreadDeg = 9.f,
