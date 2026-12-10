@@ -3,11 +3,17 @@ struct VSOut
 {
 	float4 color : COLOR;
 	float2 uv : TEXCOORD0;
-	float4 params : TEXCOORD1; // x seed, y age01, z erosion, w floorFadeHeight (used from P2)
+	float4 params : TEXCOORD1; // x seed, y age01, z erosion, w floorFadeHeight
 	float3 worldPos : TEXCOORD2;
-	nointerpolation float2 style : TEXCOORD3; // x shade mode, y blade scanline phase / atlas cell
+	nointerpolation float4 style : TEXCOORD3; // x shade mode, y blade phase / atlas cell, z billboard rotation
+	nointerpolation float3 quadRight : TEXCOORD4; // world direction of uv +x
+	nointerpolation float3 quadUp : TEXCOORD5; // world direction of uv +y
+	nointerpolation float3 toCamera : TEXCOORD6; // quad normal
 	float4 pos : SV_POSITION;
 };
+
+#include "LightData.hlsli"
+#include "FrameData.hlsli"
 
 // = vfxAtlases in VfxAtlas.h: same order as the t registers, grids = columns x rows
 Texture2D flameAtlas : register(t0);
@@ -30,7 +36,9 @@ static const uint shadeDustAtlas = 4u;
 static const float scanlinesPerBlade = 34.f; // stripes over the full a -> b length
 
 static const float3 lumaWeights = float3(0.299f, 0.587f, 0.114f); // perceived brightness of an rgb colour
-static const float coverageGlow = 0.f; // 0 = glow(additive), 1 = solid(dust)
+static const float coverageGlow = 0.f; // 0 = glow (additive), 1 = solid (dust)
+static const float coverageSolid = 1.f;
+static const float dustFlatness = 0.35f; // 0 = full ball, 1 = flat card facing the camera (shading only)
 
 // integer hash -> 0..1 (same mixing as GridFloorPixelShader's Hash, two inputs + salt)
 float Hash2(int2 cell, uint salt)
@@ -96,6 +104,26 @@ float ErosionMask(VSOut input)
 	return saturate((noise - threshold) * erosionSharpness + 1.f);
 }
 
+// lit dust: albedo (layer colour) lit like a mesh (ambient + wrapped diffuse, LightData.hlsli), then the scene fog.
+// N = a ball's normal from the in-quad uv, put into world space with the quad's own axes (built in the vertex shader)
+float3 DustLit(VSOut input)
+{
+	float2 p = input.uv; // -1..1: +x = quad right, +y = quad up
+	float bulge = sqrt(saturate(1.f - dot(p, p))); // 1 in the centre (faces the camera), 0 at the rim
+	float3 ballNormal = float3(p, bulge);
+	float3 localNormal = lerp(ballNormal, float3(0.f, 0.f, 1.f), dustFlatness);
+	float3 normal = normalize(localNormal.x * input.quadRight + localNormal.y * input.quadUp + localNormal.z * input.toCamera);
+
+	float att;
+	float3 dirToL = DirToLight(input.worldPos, att);
+	float3 lighting = ambient + diffuseColor * diffuseIntensity * att * HalfLambertSq(normal, dirToL);
+	float3 lit = saturate(input.color.rgb * lighting);
+
+	// distance fog: same formula as PixelShader / the floor, so dust fades with the scene
+	float fogAmount = smoothstep(fogStart, fogEnd, distance(camPos, input.worldPos));
+	return lerp(lit, fogColor, fogAmount);
+}
+
 float4 Premultiply(float3 rgb, float alpha, float coverage)
 {
 	return float4(rgb * alpha, alpha * coverage);
@@ -119,6 +147,7 @@ float4 main(VSOut input) : SV_TARGET
 	// every look only fills a straight colour + alpha here; Premultiply below is the single exit
 	float3 rgb;
 	float alpha;
+	float coverage = coverageGlow;
 	if (shadeMode == shadeBlade)
 	{
 		float4 blade = BladeShade(input);
@@ -128,6 +157,7 @@ float4 main(VSOut input) : SV_TARGET
 	else
 	{
 		// tint: a texture gives only the shape, the particle's colour gradient gives the colour
+		rgb = input.color.rgb;
 		float shape;
 		if (shadeMode == shadeFlameAtlas)
 		{
@@ -140,6 +170,8 @@ float4 main(VSOut input) : SV_TARGET
 		else if (shadeMode == shadeDustAtlas)
 		{
 			shape = AtlasDensity(dustAtlas, inCell, inCellDdx, inCellDdy, cell, dustGrid);
+			rgb = DustLit(input);
+			coverage = coverageSolid;
 		}
 		else
 		{
@@ -149,7 +181,6 @@ float4 main(VSOut input) : SV_TARGET
 			shape *= shape;
 		}
 
-		rgb = input.color.rgb;
 		alpha = input.color.a * shape * ErosionMask(input);
 	}
 

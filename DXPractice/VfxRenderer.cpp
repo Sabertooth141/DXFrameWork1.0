@@ -35,15 +35,15 @@ namespace
 	}
 
 	// style for a shape: one cell of an atlas (clamped into that sheet) or the procedural soft shape
-	DirectX::XMFLOAT2 AtlasStyle(int atlasCell, VfxAtlasId atlas)
+	DirectX::XMFLOAT4 AtlasStyle(int atlasCell, VfxAtlasId atlas)
 	{
 		if (atlasCell == vfxNoAtlasCell)
 		{
-			return { vfxShadeSoft, 0.f };
+			return {vfxShadeSoft, 0.f, 0.f, 0.f};
 		}
 
 		const int lastCell = VfxAtlasCellCount(atlas) - 1;
-		return { GetVfxAtlas(atlas).shadeMode, static_cast<float>(std::clamp(atlasCell, 0, lastCell)) };
+		return {GetVfxAtlas(atlas).shadeMode, static_cast<float>(std::clamp(atlasCell, 0, lastCell)), 0.f, 0.f};
 	}
 }
 
@@ -59,7 +59,7 @@ VfxRenderer::VfxRenderer(Renderer& renderer)
 		{"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0},
 		{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 28, D3D11_INPUT_PER_VERTEX_DATA, 0},
 		{"TEXCOORD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 36, D3D11_INPUT_PER_VERTEX_DATA, 0},
-		{"TEXCOORD", 2, DXGI_FORMAT_R32G32_FLOAT, 0, 52, D3D11_INPUT_PER_VERTEX_DATA, 0}
+		{"TEXCOORD", 2, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 52, D3D11_INPUT_PER_VERTEX_DATA, 0}
 	};
 	inputLayout = std::make_unique<InputLayout>(renderer, layout, vertexShader->GetByteCode());
 
@@ -140,7 +140,7 @@ void VfxRenderer::Begin(const Camera3D& cam)
 }
 
 void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, float width, DirectX::XMFLOAT4 color, DirectX::XMFLOAT4 params,
-	int atlasCell, VfxAtlasId atlas)
+                             int atlasCell, VfxAtlasId atlas)
 {
 	using namespace DirectX;
 
@@ -160,14 +160,14 @@ void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, flo
 	}
 	side *= width * 0.5f;
 
-	const XMFLOAT2 style = AtlasStyle(atlasCell, atlas);
+	const XMFLOAT4 style = AtlasStyle(atlasCell, atlas);
 
 	// uv x along (-1 tail .. +1 head), y across: the soft shape's round falloff tapers both ends to points,
 	// an atlas cell lies along the streak (cell x = length)
-	VFXVertex tailLeft{ {}, color,{ -1.f, -1.f }, params, style };
-	VFXVertex tailRight{ {}, color,{ -1.f, 1.f }, params, style };
-	VFXVertex headRight{ {}, color,{ 1.f, 1.f }, params, style };
-	VFXVertex headLeft{ {}, color,{ 1.f, -1.f }, params, style };
+	VFXVertex tailLeft{{}, color, {-1.f, -1.f}, params, style};
+	VFXVertex tailRight{{}, color, {-1.f, 1.f}, params, style};
+	VFXVertex headRight{{}, color, {1.f, 1.f}, params, style};
+	VFXVertex headLeft{{}, color, {1.f, -1.f}, params, style};
 	XMStoreFloat3(&tailLeft.pos, tailPos - side);
 	XMStoreFloat3(&tailRight.pos, tailPos + side);
 	XMStoreFloat3(&headRight.pos, headPos + side);
@@ -176,7 +176,7 @@ void VfxRenderer::DrawStreak(DirectX::XMFLOAT3 tail, DirectX::XMFLOAT3 head, flo
 }
 
 void VfxRenderer::DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, DirectX::XMFLOAT4 color, float rotationRad, DirectX::XMFLOAT4 params,
-	int atlasCell, VfxAtlasId atlas)
+                                int atlasCell, VfxAtlasId atlas)
 {
 	using namespace DirectX;
 
@@ -190,13 +190,14 @@ void VfxRenderer::DrawBillboard(DirectX::XMFLOAT3 center, float halfSize, Direct
 	const XMVECTOR right = (camRightDir * cosAngle + camUpDir * sinAngle) * halfSize;
 	const XMVECTOR up = (camUpDir * cosAngle - camRightDir * sinAngle) * halfSize;
 
-	const XMFLOAT2 style = AtlasStyle(atlasCell, atlas);
+	XMFLOAT4 style = AtlasStyle(atlasCell, atlas);
+	style.z = rotationRad;
 
 	// corner uv = its sign along right / up: the pixel shader turns that into a round blob, position inside the cell in atlas mode
-	VFXVertex bottomLeft{ {}, color,{ -1.f, -1.f }, params, style };
-	VFXVertex bottomRight{ {}, color,{ 1.f, -1.f }, params, style };
-	VFXVertex topRight{ {}, color,{ 1.f, 1.f }, params, style };
-	VFXVertex topLeft{ {}, color,{ -1.f, 1.f }, params, style };
+	VFXVertex bottomLeft{{}, color, {-1.f, -1.f}, params, style};
+	VFXVertex bottomRight{{}, color, {1.f, -1.f}, params, style};
+	VFXVertex topRight{{}, color, {1.f, 1.f}, params, style};
+	VFXVertex topLeft{{}, color, {-1.f, 1.f}, params, style};
 	XMStoreFloat3(&bottomLeft.pos, centerPos - right - up);
 	XMStoreFloat3(&bottomRight.pos, centerPos + right - up);
 	XMStoreFloat3(&topRight.pos, centerPos + right + up);

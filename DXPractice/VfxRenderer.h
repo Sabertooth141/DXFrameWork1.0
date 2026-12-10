@@ -19,10 +19,10 @@ struct VFXVertex
 	DirectX::XMFLOAT4 color;
 	DirectX::XMFLOAT2 uv; // -1 ... 1 accross soft shape, (0, 0) = solid
 	DirectX::XMFLOAT4 params; // x seed 0..1, y age01, z erosion (0 = none), w floor fade height (0 = off)
-	DirectX::XMFLOAT2 style{vfxShadeSoft, 0.f}; // x shade mode, y blade scanline phase (0..1). Left out = soft
+	DirectX::XMFLOAT4 style{vfxShadeSoft, 0.f, 0.f, 0.f}; // x shade mode, y blade scanline phase (0..1). Left out = soft
 };
 
-static_assert(sizeof(VFXVertex) == 60, "VfxVertex: must match the input layout in VfxRenderer.cpp");
+static_assert(sizeof(VFXVertex) == 68, "VfxVertex: must match the input layout in VfxRenderer.cpp");
 
 class VfxRenderer
 {

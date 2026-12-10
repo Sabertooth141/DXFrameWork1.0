@@ -1071,5 +1071,8 @@
     <None Include="FrameData.hlsli">
       <Filter>Shaders</Filter>
     </None>
+    <None Include="LightData.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
   </ItemGroup>
 </Project>

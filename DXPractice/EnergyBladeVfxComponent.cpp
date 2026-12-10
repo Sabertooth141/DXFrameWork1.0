@@ -290,7 +290,7 @@ void EnergyBladeVfxComponent::DrawBlade(VfxRenderer& vfxRenderer, const EnergyBl
 	color.w *= blade.intensity;
 
 	// frac(u * 34 - phase) repeats every 1.0 of phase: wrapping keeps the number small (float precision)
-	const XMFLOAT2 style{vfxShadeBlade, fmodf(blade.bladeTime * scanlineSpeed, 1.f)};
+	const XMFLOAT4 style{vfxShadeBlade, fmodf(blade.bladeTime * scanlineSpeed, 1.f), 0.f, 0.f};
 
 	const XMVECTOR glitchShift = XMLoadFloat3(&blade.lateralDir) * blade.glitchOffset;
 	const int glitchEnd = blade.glitchFirst + blade.glitchCount; // count 0 = empty band

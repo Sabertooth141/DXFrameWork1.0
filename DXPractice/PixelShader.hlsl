@@ -1,23 +1,3 @@
-cbuffer LightCBuf : register(b0)
-{
-	float3 lightPos;
-	float lightType; // 0 point, 1 directional (= lightType* in Light.h)
-	float3 ambient;
-	float padding1;
-	float3 diffuseColor;
-	float diffuseIntensity;
-	float attConst;
-	float attLin;
-	float attQuad;
-	float padding2;
-	float3 camPos;
-	float padding4;
-	float3 lightDir; // directional: the way the light travels
-	float padding5;
-	float3 rimColor;
-	float rimPower;
-}
-
 cbuffer MatCBuf : register(b1)
 {
 	float3 matColor;
@@ -28,11 +8,10 @@ cbuffer MatCBuf : register(b1)
 }
 
 #include "FrameData.hlsli"
+#include "LightData.hlsli"
 
 Texture2D tex : register(t0);
 SamplerState sampler0 : register(s0);
-
-static const float lightTypeDirectional = 1.f;
 
 float4 main(
 	float3 worldPos : POSITION,
@@ -43,26 +22,12 @@ float4 main(
 {
 	normal = normalize(isFrontFace ? normal : -normal);
 
-	float3 dirToL;
 	float att;
-	if (lightType >= lightTypeDirectional - 0.5f)
-	{
-		dirToL = -lightDir;
-		att = 1.f;
-	}
-	else
-	{
-		float3 vToL = lightPos - worldPos;
-		float dist = length(vToL);
-		dirToL = vToL / dist;
-		att = 1 / (attConst + attLin * dist + attQuad * (dist * dist));
-	}
+	float3 dirToL = DirToLight(worldPos, att);
 
 	// diffuse
 	float nDotL = dot(normal, dirToL);
-	float halfLambert = nDotL * 0.5f + 0.5f;
-	halfLambert *= halfLambert;
-	float3 diffuse = diffuseColor * diffuseIntensity * att * halfLambert;
+	float3 diffuse = diffuseColor * diffuseIntensity * att * HalfLambertSq(normal, dirToL);
 
 	// specular: only where the surface really faces the light (diffuse wraps, highlights must not)
 	float3 refl = reflect(-dirToL, normal);

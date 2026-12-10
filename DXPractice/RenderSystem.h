@@ -63,12 +63,42 @@ public:
 
 	void Render()
 	{
+		UploadSceneConstants();
 		Render3DPass();
 		Render2DPass();
 	}
 
-	// vfx
+	// light (b0) + frame data (b4: time, fog, floor marks), every frame even without meshes:
+	// passes after the 3D pass (VFX dust lighting / fog) always read this frame's values
+	void UploadSceneConstants()
+	{
+		LightData data = GetActiveLightData();
+		data.camPos = cam3D.pos;
+		lightCBuffer.Update(renderer, data);
 
+		// floor look's fog into the frame data
+		if (const GridFloorComponent* gridFloor = GetActiveGridFloor())
+		{
+			frameData.fogColor = gridFloor->fogColor;
+			frameData.fogStart = gridFloor->fogStart;
+			frameData.fogEnd = gridFloor->fogEnd;
+		}
+
+		// real time
+		const std::chrono::duration<float> elapsed = std::chrono::steady_clock::now() - startTime;
+		frameData.time = elapsed.count();
+		frameCBuffer.Update(renderer, frameData);
+	}
+
+	// b0 + b4 for the pixel shader. Every pass that reads them binds them itself (3D pass, App before the VFX flush):
+	// no pass relies on another one having left them bound
+	void BindSceneConstants()
+	{
+		lightCBuffer.Bind(renderer);
+		frameCBuffer.Bind(renderer);
+	}
+
+	// vfx
 	// floor marks: aged in game time (freeze in editor pause like particles), uploaded with the frame data
 	void AddFloorMark(const FloorMarkData& mark)
 	{
@@ -150,26 +180,13 @@ private:
 		renderer.SetView(cam3D.GetView());
 		renderer.Set3DMode();
 
-		LightData data = GetActiveLightData();
-		data.camPos = cam3D.pos;
-		lightCBuffer.Update(renderer, data);
-		lightCBuffer.Bind(renderer);
+		BindSceneConstants();
 
-		// floor look + its fog into the frame data
 		if (const GridFloorComponent* gridFloor = GetActiveGridFloor())
 		{
-			frameData.fogColor = gridFloor->fogColor;
-			frameData.fogStart = gridFloor->fogStart;
-			frameData.fogEnd = gridFloor->fogEnd;
 			gridCBuffer.Update(renderer, gridFloor->data);
 		}
 		gridCBuffer.Bind(renderer);
-
-		// real time
-		const std::chrono::duration<float> elapsed = std::chrono::steady_clock::now() - startTime;
-		frameData.time = elapsed.count();
-		frameCBuffer.Update(renderer, frameData);
-		frameCBuffer.Bind(renderer);
 
 		meshSystem.Render(renderer);
 	}

@@ -1,22 +1,6 @@
 // Arena floor: unlit, world-space grid (grid / pulses / fog come in later steps)
 
-// only camPos is used here: layout must match PixelShader.hlsl up to camPos
-cbuffer LightCBuf : register(b0)
-{
-	float3 lightPos;
-	float padding0;
-	float3 ambient;
-	float padding1;
-	float3 diffuseColor;
-	float diffuseIntensity;
-	float attConst;
-	float attLin;
-	float attQuad;
-	float padding2;
-	float3 camPos;
-	float padding4;
-}
-
+#include "LightData.hlsli"
 #include "FrameData.hlsli"
 
 // floor look, filled by RenderSystem from GridFloorComponent (GridFloorData.h): every field, same order

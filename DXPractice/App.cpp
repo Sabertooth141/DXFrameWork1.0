@@ -167,6 +167,8 @@ void App::Draw(float deltaTime)
 		VFXRender(*scene);
 	}
 
+	// bound scene light for lit dust
+	renderSystem.BindSceneConstants();
 	vfxRenderer.Flush(renderer, cam3D.GetView());
 
 	// ui drawn above everything in game
