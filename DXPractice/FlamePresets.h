@@ -14,6 +14,7 @@ struct FlamePreset
 	float hitRadiusScale = 0.75f; // hit radius = visible radius x this: never hit before the fire arrives
 	float maxLinkLength = 3.f; // longer = something jumped (snap / teleport): no link
 	float aimPitchDeg = 0.f; // extra downward aim on top of the head's direction
+	float clipSpeedScale = 1.f;
 
 	ParticleLayerDesc core; // center flame white hot
 	ParticleLayerDesc body; // flame perimeters
@@ -52,6 +53,39 @@ struct FlamePreset
 		.childInheritVelocity = 0.9f,
 		.childUntilAge01 = 0.6f,
 		.childSpawnScale = 0.6f,
+	};
+
+	// soot / dust puffing out at the breath's start point (the mouth): its own layer on the mouth path like core / body /
+	// embers. Low speed scale: leaves slower than the fire and stops after a few metres (drag), so it billows near the
+	// mouth while the fire punches through. Lit DUST atlas, drawn solid: starts at alpha 0 so it fades in
+	ParticleLayerDesc flameDust{
+		.shape = ParticleShape::DISC,
+		.ratePerSec = 0.f,
+		.speedScaleMin = 0.15f,
+		.speedScaleMax = 0.4f,
+		.sideJitter = 2.5f,
+		.spawnRadius = 0.3f,
+		.lifeMinSec = 1.f,
+		.lifeMaxSec = 1.8f,
+		.sizeStart = 0.4f,
+		.sizeEnd = 1.6f,
+		.streakLengthSec = 0.f,
+		.drag = 2.5f,
+		.gravity = -0.4f, // negative: rises slowly with the heat
+		.rotationSpeedMaxDeg = 40.f,
+		.colorStart = {0.25f, 0.23f, 0.21f, 0.f}, // lit dust: rgb = albedo, a = opacity
+		.colorMid = {0.22f, 0.2f, 0.18f, 0.55f},
+		.colorEnd = {0.2f, 0.19f, 0.18f, 0.f},
+		.colorMidT = 0.25f,
+		.erosion = 0.4f,
+		.floorFadeHeight = 0.3f,
+		.floorSpread = 0.3f,
+		.isFloorColliding = true,
+		.atlas = VfxAtlasId::DUST,
+		.atlasCellMin = 0, // round puffs only (11-15 = wisps)
+		.atlasCellMax = 10,
+		.turbulenceStrength = 6.f,
+		.turbulenceScale = 1.5f,
 	};
 };
 

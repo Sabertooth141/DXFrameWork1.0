@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <functional>
 
 #include "IComponent.h"
@@ -14,6 +15,9 @@ public:
 	void OnHitTaken(const HitEvent& event) override;
 
 	void ApplyDamage(float damage, float stagger, const HitEvent* hitEvent = nullptr);
+
+	// returns hp recovered
+	float ApplyRecovery(float inRecover);
 
 	// for debug
 	void Reset();
@@ -53,4 +57,3 @@ private:
 	bool isThreasholdCrossed = false;
 	TextRenderer* textRenderer = nullptr;
 };
-

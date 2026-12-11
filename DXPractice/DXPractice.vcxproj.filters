@@ -587,6 +587,9 @@
     <ClCompile Include="HitVfxPresets.cpp">
       <Filter>Source Files\Particle\Presets</Filter>
     </ClCompile>
+    <ClCompile Include="RecoveryComponent.cpp">
+      <Filter>Source Files\Scripts\Entity\Player</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Win.h">
@@ -1035,6 +1038,9 @@
     </ClInclude>
     <ClInclude Include="HitVfxPresets.h">
       <Filter>Header Files\Particle\Presets</Filter>
+    </ClInclude>
+    <ClInclude Include="RecoveryComponent.h">
+      <Filter>Header Files\Scripts\Entity\Player</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

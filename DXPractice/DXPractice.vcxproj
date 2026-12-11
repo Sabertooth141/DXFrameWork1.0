@@ -246,6 +246,7 @@
     <ClCompile Include="PlayerLocomotionState.cpp" />
     <ClCompile Include="PrefabRegistry.cpp" />
     <ClCompile Include="PreloadData.cpp" />
+    <ClCompile Include="RecoveryComponent.cpp" />
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="ResultScene.cpp" />
     <ClCompile Include="Rigidbody2DComponent.cpp" />
@@ -377,6 +378,7 @@
     <ClInclude Include="PlayerStates.h" />
     <ClInclude Include="PrefabRegistry.h" />
     <ClInclude Include="PreloadData.h" />
+    <ClInclude Include="RecoveryComponent.h" />
     <ClInclude Include="RenderLayer.h" />
     <ClInclude Include="RenderSystem.h" />
     <ClInclude Include="ResultScene.h" />

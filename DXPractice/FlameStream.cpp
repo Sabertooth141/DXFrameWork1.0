@@ -11,6 +11,8 @@
 namespace
 {
 	const std::string breathStartEvent = "BreathStart";
+	const std::string slowStartEvent = "SlowdownStart";
+	const std::string slowEndEvent = "SlowdownEnd"; // slowdownEnd has to fire before stopemitt if theres any
 	const std::string breathStopEvent = "BreathStop";
 
 	constexpr int maxSpheresPerFrame = 8; // a hitch must not dump a burst of spheres
@@ -162,6 +164,19 @@ void FlameStream::HandleMarkers()
 			continue;
 		}
 
+		if (event.eventName == slowStartEvent)
+		{
+			const FlamePreset* preset = FindFlamePreset(event.param);
+			constexpr float minClipSpeedScale = 0.1f;
+			if (preset->clipSpeedScale != 1.f)
+			{
+				restoreClipSpeed = animator->GetCurrPlaybackSpeed();
+				slowedClipSpeed = restoreClipSpeed * (std::max)(preset->clipSpeedScale, minClipSpeedScale);
+				animator->SetPlaybackSpeed(slowedClipSpeed);
+				hasSlowedClip = true;
+			}
+		}
+
 		if (event.eventName == breathStartEvent)
 		{
 			const FlamePreset* preset = FindFlamePreset(event.param);
@@ -202,6 +217,7 @@ void FlameStream::StartEmitting(const FlamePreset* preset, const std::string& cl
 	coreCarry = 0.f;
 	bodyCarry = 0.f;
 	emberCarry = 0.f;
+	dustCarry = 0.f;
 
 #ifndef NDEBUG
 	textRenderer->Log("[Flame] %s start %s (%s)", owner->GetName().c_str(), preset->name, clipName.c_str());
@@ -213,6 +229,13 @@ void FlameStream::StopEmitting(const char* reason)
 #ifndef NDEBUG
 	textRenderer->Log("[Flame] %s stop %s: %s", owner->GetName().c_str(), breathClip.c_str(), reason);
 #endif
+
+	// back to the clip's own speed, only if it is still our slowed clip: a new clip (hit react, follow-up) set its own
+	if (hasSlowedClip && animator->GetCurrClipName() == breathClip && animator->GetCurrPlaybackSpeed() == slowedClipSpeed)
+	{
+		animator->SetPlaybackSpeed(restoreClipSpeed);
+	}
+	hasSlowedClip = false;
 
 	isEmitting = false;
 	activePreset = nullptr;
@@ -300,8 +323,10 @@ void FlameStream::EmitParticles(float deltaTime, const DirectX::XMFLOAT3& mouthP
 	const XMFLOAT3& fromPos = hasLastMouth ? lastMouthPos : mouthPos;
 
 	particles->EmitLayerAlongPath(activePreset->core, coreCarry, fromPos, mouthPos, dir, activePreset->speed, deltaTime);
-	particles->EmitLayerAlongPath(activePreset->body, bodyCarry, fromPos, mouthPos, dir, activePreset->speed, deltaTime, &activePreset->flameEmbers);
+	particles->EmitLayerAlongPath(activePreset->body, bodyCarry, fromPos, mouthPos, dir, activePreset->speed, deltaTime,
+	                              &activePreset->flameEmbers);
 	particles->EmitLayerAlongPath(activePreset->embers, emberCarry, fromPos, mouthPos, dir, activePreset->speed, deltaTime);
+	particles->EmitLayerAlongPath(activePreset->flameDust, dustCarry, fromPos, mouthPos, dir, activePreset->speed, deltaTime);
 }
 
 void FlameStream::UpdateSphereShapes()

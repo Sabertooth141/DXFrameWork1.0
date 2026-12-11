@@ -38,6 +38,7 @@ struct PlayerIntent
 {
 	DirectX::XMFLOAT3 moveDir{};
 	bool isSprinting = false;
+	bool isRecoverPressed = false;
 	ActionButton pressedInput = ActionButton::NONE;
 
 	bool HasMove() const

@@ -22,7 +22,9 @@ namespace
 	constexpr ImGuiSliderFlags clampFlags = ImGuiSliderFlags_AlwaysClamp;
 
 	// hasChildren: this layer spawns children (body -> flameEmbers), show those sliders
-	void LayerSliders(const char* label, ParticleLayerDesc& layer, bool hasChildren = false)
+	// childName / child2Name: this layer spawns children (body -> flame embers / flame dust), show those sliders
+	void LayerSliders(const char* label, ParticleLayerDesc& layer, const char* childName = nullptr,
+	                  const char* child2Name = nullptr)
 	{
 		if (!ImGui::CollapsingHeader(label))
 		{
@@ -96,14 +98,29 @@ namespace
 			ImGui::SliderFloat("swirl size", &layer.turbulenceScale, 0.1f, 5.f, "%.2f m", clampFlags | ImGuiSliderFlags_Logarithmic);
 		}
 
-		if (hasChildren)
+		if (childName)
 		{
+			ImGui::SeparatorText(childName);
 			ImGui::SliderFloat("child rate", &layer.childRatePerSec, 0.f, 20.f, "%.1f /s each", clampFlags);
 			if (layer.childRatePerSec > 0.f)
 			{
 				ImGui::SliderFloat("child inherit vel", &layer.childInheritVelocity, 0.f, 1.5f, "%.2f", clampFlags);
 				ImGui::SliderFloat("child until age", &layer.childUntilAge01, 0.f, 1.f, "%.2f", clampFlags);
 				ImGui::SliderFloat("child spawn size", &layer.childSpawnScale, 0.f, 1.5f, "%.2f", clampFlags);
+			}
+		}
+
+		if (child2Name)
+		{
+			ImGui::SeparatorText(child2Name);
+			ImGui::SliderFloat("child2 rate", &layer.child2RatePerSec, 0.f, 10.f, "%.1f /s each", clampFlags);
+			if (layer.child2RatePerSec > 0.f)
+			{
+				ImGui::SliderFloat("child2 inherit vel", &layer.child2InheritVelocity, 0.f, 1.5f, "%.2f", clampFlags);
+				// one range: the window in the parent's life (0 = born, 1 = gone)
+				ImGui::DragFloatRange2("child2 age", &layer.child2FromAge01, &layer.child2UntilAge01, 0.005f, 0.f, 1.f,
+				                       "%.2f", nullptr, clampFlags);
+				ImGui::SliderFloat("child2 spawn size", &layer.child2SpawnScale, 0.f, 1.5f, "%.2f", clampFlags);
 			}
 		}
 
@@ -265,6 +282,11 @@ namespace
 		AppendField(out, indent, "childSpawnScale", layer.childSpawnScale);
 		AppendField(out, indent, "streakLengthM", layer.streakLengthM);
 		AppendField(out, indent, "streakGrowSec", layer.streakGrowSec);
+		AppendField(out, indent, "child2RatePerSec", layer.child2RatePerSec);
+		AppendField(out, indent, "child2InheritVelocity", layer.child2InheritVelocity);
+		AppendField(out, indent, "child2FromAge01", layer.child2FromAge01);
+		AppendField(out, indent, "child2UntilAge01", layer.child2UntilAge01);
+		AppendField(out, indent, "child2SpawnScale", layer.child2SpawnScale);
 
 		out += "\t\t\t\t},\n";
 	}
@@ -366,10 +388,11 @@ void VfxDebugComponent::EmitTestBreath(float deltaTime)
 	const XMFLOAT3 fromPos = hasLastEmitPos ? lastEmitPos : toPos;
 
 	particleSystem->EmitLayerAlongPath(preset.core, coreCarry, fromPos, toPos, dir, preset.speed, deltaTime);
-	// same wiring as FlameStream: body puffs throw off flameEmbers
+	// same wiring as FlameStream: body puffs throw off flameEmbers, dust from the start point
 	particleSystem->EmitLayerAlongPath(preset.body, bodyCarry, fromPos, toPos, dir, preset.speed, deltaTime,
-	                                   &preset.flameEmbers);
+		&preset.flameEmbers);
 	particleSystem->EmitLayerAlongPath(preset.embers, emberCarry, fromPos, toPos, dir, preset.speed, deltaTime);
+	particleSystem->EmitLayerAlongPath(preset.flameDust, dustCarry, fromPos, toPos, dir, preset.speed, deltaTime);
 
 	lastEmitPos = toPos;
 	hasLastEmitPos = true;
@@ -487,9 +510,10 @@ void VfxDebugComponent::DrawDebugUI()
 
 	ImGui::SeparatorText("Layers");
 	LayerSliders("core", preset.core);
-	LayerSliders("body", preset.body, true);
+	LayerSliders("body", preset.body, "children: flame embers");
 	LayerSliders("embers", preset.embers);
 	LayerSliders("flame embers", preset.flameEmbers);
+	LayerSliders("flame dust", preset.flameDust);
 
 	ImGui::End();
 
@@ -519,6 +543,7 @@ void VfxDebugComponent::CopyPresetAsCpp() const
 	AppendLayer(out, "body", preset.body);
 	AppendLayer(out, "embers", preset.embers);
 	AppendLayer(out, "flameEmbers", preset.flameEmbers);
+	AppendLayer(out, "flameDust", preset.flameDust);
 	out += "\t\t\t},\n";
 
 	ImGui::SetClipboardText(out.c_str());

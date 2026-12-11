@@ -16,6 +16,7 @@ void PlayerActionState::Enter(PlayerController& player)
 	const ActionRequest& request = player.GetActionRequest();
 	assert(request.button != ActionButton::NONE && "ACTION entered without RequestAction");
 
+	hasLoggedInvalidMove = false;
 	currEntry = request.entry;
 	StartMove(player, PickMove(request.button, nullptr, request.entry), request.dir, request.isLateChain ? lateChainFadeSec : 0.f);
 }
@@ -192,14 +193,25 @@ const char* PlayerActionState::PickMove(ActionButton button, const PlayerMove* f
 		{
 			return runAttackMove;
 		}
-		return attackMove;
+
+		if (!fromMove)
+		{
+			return attackMove;
+		}
+
+		return nullptr;
 	case ActionButton::ATTACK2:
 		if (fromMove && *fromMove->nextOnAttack2)
 		{
 			return fromMove->nextOnAttack2;
 		}
 
-		return attack2Move;
+		if (!fromMove)
+		{
+			return attack2Move;
+		}
+
+		return nullptr;
 	default:
 		return nullptr;
 	}
@@ -247,8 +259,12 @@ void PlayerActionState::StartMove(PlayerController& player, const char* moveName
 	}
 
 #ifndef NDEBUG
-	player.textRenderer->Log("[PlayerAction] move %s failed (%s)", moveName ? moveName : "(none)",
-		!move ? "no such move" : !action ? "no such action" : "clip failed to play");
+	if (!hasLoggedInvalidMove)
+	{
+		hasLoggedInvalidMove = true;
+		player.textRenderer->Log("[PlayerAction] move %s failed (%s)", moveName ? moveName : "(none)",
+		                         !move ? "no such move" : !action ? "no such action" : "clip failed to play");
+	}
 #endif
 
 	if (!actionController.IsActive())

@@ -215,6 +215,16 @@ public:
 		return timeScale;
 	}
 
+	void SetPlaybackSpeed(float inSpeed)
+	{
+		playback.playbackSpeed = inSpeed;
+	}
+
+	float GetCurrPlaybackSpeed() const
+	{
+		return playback.playbackSpeed;
+	}
+
 	void SetHitstopScale(float inScale)
 	{
 		hitstopScale = inScale;

@@ -82,18 +82,20 @@ namespace
 	std::vector<PlayerMove> BuildPlayerMoves()
 	{
 		return {
+			// 1 - 1 - 2 - 2
 			{.name = "Combo1Attk1", .action = "Combo1Attk1", .nextOnAttack = "Combo1Attk2"},
-			{.name = "Combo1Attk2", .action = "Combo1Attk2", .nextOnAttack = "Combo1Attk3"},
-			{.name = "Combo1Attk3", .action = "Combo1Attk3", .nextOnAttack = "Combo1Attk4"},
+			{.name = "Combo1Attk2", .action = "Combo1Attk2", .nextOnAttack2 = "Combo1Attk3"},
+			{.name = "Combo1Attk3", .action = "Combo1Attk3", .nextOnAttack2 = "Combo1Attk4"},
 			{.name = "Combo1Attk4", .action = "Combo1Attk4"},
 
-			{.name = "Combo2Attk1", .action = "Combo2Attk1", .nextOnAttack2 = "Combo2Attk2"},
-			{.name = "Combo2Attk2", .action = "Combo2Attk2", .nextOnAttack2 = "Combo2Attk3"},
+			// 2 - 1 - 1 - 2
+			{.name = "Combo2Attk1", .action = "Combo2Attk1", .nextOnAttack = "Combo2Attk2"},
+			{.name = "Combo2Attk2", .action = "Combo2Attk2", .nextOnAttack = "Combo2Attk3"},
 			{.name = "Combo2Attk3", .action = "Combo2Attk3", .nextOnAttack2 = "Combo2Attk4"},
 			{.name = "Combo2Attk4", .action = "Combo2Attk4"},
 
 			// lands crouched, not on Combo1Attk2's start pose: blend into the follow-up
-			{.name = "RunAttk1", .action = "RunAttk1", .nextOnAttack = "Combo1Attk2", .chainFadeSec = 0.2f},
+			{.name = "RunAttk1", .action = "RunAttk1", .nextOnAttack2 = "Combo1Attk2", .chainFadeSec = 0.2f},
 
 			{.name = "RollF", .action = "RollF"},
 			{.name = "RollFRun", .action = "RollFRun"},

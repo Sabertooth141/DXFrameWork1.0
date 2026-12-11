@@ -27,6 +27,7 @@ PlayerIntent PlayerInputReader::ReadIntent(const GameContext& context)
 		};
 
 	intent.isSprinting = isDown[Index(InputButton::SPRINT)];
+	intent.isRecoverPressed = isTriggered(InputButton::HEAL);
 	// same-frame tie: first match wins (roll > attack2 > attack1)
 	if (isTriggered(InputButton::ROLL))
 	{

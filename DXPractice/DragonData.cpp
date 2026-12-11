@@ -67,8 +67,7 @@ namespace
 			{.name = "Attk3Mirror", .clip = "Attk3Mirror", .fadeInSec = useFadeTable, .hitShake = CameraShakeLevel::HEAVY},
 			{.name = "Attk4", .clip = "Attk4", .fadeInSec = useFadeTable, .hitShake = CameraShakeLevel::HEAVY},
 			{.name = "Attk5", .clip = "Attk5", .fadeInSec = useFadeTable, .hitShake = CameraShakeLevel::HEAVY},
-			{.name = "StompRise", .clip = "StompRise", .fadeInSec = useFadeTable},
-			{.name = "StompSlam", .clip = "StompLand", .fadeInSec = useFadeTable, .playbackSpeed = 2.f, .hitShake = CameraShakeLevel::HEAVY},
+			{.name = "Stomp", .clip = "Stomp", .fadeInSec = useFadeTable, .hitShake = CameraShakeLevel::HEAVY},
 		};
 	}
 }

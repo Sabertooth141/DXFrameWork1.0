@@ -5,6 +5,7 @@
 #include "PlayerController.h"
 #include "PlayerInput.h"
 #include "PlayerStates.h"
+#include "RecoveryComponent.h"
 #include "SkeletalAnimatorComponent.h"
 
 void PlayerLocomotionState::Enter(PlayerController& player)
@@ -16,6 +17,14 @@ void PlayerLocomotionState::Enter(PlayerController& player)
 
 void PlayerLocomotionState::Update(PlayerController& player, const PlayerIntent& intent, float deltaTime)
 {
+	if (intent.isRecoverPressed)
+	{
+		if (RecoveryComponent* recovery = player.GetRecovery())
+		{
+			recovery->TryUse();
+		}
+	}
+
 	const MoveEntry clipEntry = ReadEntry(player);
 	if (clipEntry == MoveEntry::SPRINTING)
 	{

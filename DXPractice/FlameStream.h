@@ -62,6 +62,7 @@ private:
 	float coreCarry = 0.f;
 	float bodyCarry = 0.f;
 	float emberCarry = 0.f;
+	float dustCarry = 0.f;
 
 	int mouthNode = -1;
 	int aimNode = -1;
@@ -72,6 +73,9 @@ private:
 	std::string breathClip;
 	float emitTimer = 0.f; // time since the last sphere was due
 	uint32_t currStreamId = 0;
+	bool hasSlowedClip = false;
+	float restoreClipSpeed = 1.f;
+	float slowedClipSpeed = 1.f;
 
 	// mouth last frame: spheres due between frames are placed / aimed in between
 	DirectX::XMFLOAT3 lastMouthPos{};

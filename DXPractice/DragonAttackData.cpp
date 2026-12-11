@@ -10,7 +10,7 @@ const std::vector<AttackOption>& DragonAttackData()
 		// back whole sector
 		attkList.push_back({
 			.name = "tailSwipe", .action = "Attk2", .priority = 5, .cooldownSec = 8.f,
-			.minRange = 2.f, .maxRange = 8.f, .sectors = sectorBack,
+			.minRange = 2.f, .maxRange = 8.5f, .sectors = sectorBack,
 			.trackSpeedDeg = 0.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.5f, .hitboxGroup = "tail", .followUps = {"headBladeTailFollow"}
 		});
 
@@ -26,14 +26,14 @@ const std::vector<AttackOption>& DragonAttackData()
 		// front && left whole sector
 		attkList.push_back({
 			.name = "headBlade", .action = "Attk3", .priority = 3, .cooldownSec = 8.f,
-			.minRange = 0.f, .maxRange = 7.f, .sectors = sectorFront | sectorLeft,
+			.minRange = 1.f, .maxRange = 7.f, .sectors = sectorFront | sectorLeft,
 			.trackSpeedDeg = 90.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.5f, .hitboxGroup = "headBlade", .followUps = {"wingSlamFollow"}
 		});
 
 		// right: mirrored head blade (Attk3Mirror.fbx), the right-side twin of headBlade
 		attkList.push_back({
 			.name = "headBladeR", .action = "Attk3Mirror", .priority = 3, .cooldownSec = 8.f,
-			.minRange = 0.f, .maxRange = 7.f, .sectors = sectorRight,
+			.minRange = 1.f, .maxRange = 7.f, .sectors = sectorRight,
 			.trackSpeedDeg = 90.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.5f, .hitboxGroup = "headBlade",
 			.followUps = {"wingSlamFollow"}
 		});
@@ -48,17 +48,9 @@ const std::vector<AttackOption>& DragonAttackData()
 
 		// close, all around: Rathalos style hop + slam, the answer to a player under her
 		attkList.push_back({
-			.name = "stompRise", .action = "StompRise", .priority = 6, .cooldownSec = 10.f, .startTimeSec = 0.25f,
+			.name = "stomp", .action = "Stomp", .priority = 6, .cooldownSec = 10.f, .startTimeSec = 0.f,
 			.minRange = 0.f, .maxRange = 5.f, .sectors = sectorFront | sectorLeft | sectorRight | sectorBack,
-			.trackSpeedDeg = 45.f, .recoverSec = 0.2f, .whiffRecoverSec = 0.2f,
-			.followUps = {"stompSlam"}, .isLinkedFollowUp = true
-		});
-		// second half of stompRise (linked: always chained at the peak)
-		attkList.push_back({
-			.name = "stompSlam", .action = "StompSlam", .priority = 1, .cooldownSec = 0.f, .startTimeSec = 0.7f,
-			.minRange = 0.f, .maxRange = 99.f, .sectors = sectorFront | sectorLeft | sectorRight | sectorBack,
-			.trackSpeedDeg = 0.f, .recoverSec = 0.4f, .whiffRecoverSec = 1.0f, .hitboxGroup = "stomp",
-			.isOpener = false
+			.trackSpeedDeg = 45.f, .recoverSec = 0.3f, .whiffRecoverSec = 0.4f
 		});
 
 		// mid range

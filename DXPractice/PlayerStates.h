@@ -73,6 +73,8 @@ private:
 	InputBuffer inputBuffer;
 	const PlayerMove* currMove = nullptr;
 	MoveEntry currEntry = MoveEntry::STANDING; // of the opener, for the panel
+
+	bool hasLoggedInvalidMove = false;
 };
 
 enum class KnockdownPhase : uint8_t

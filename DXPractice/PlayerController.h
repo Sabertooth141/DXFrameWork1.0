@@ -6,6 +6,7 @@
 #include "PlayerInput.h"
 #include "PlayerState.h"
 
+class RecoveryComponent;
 class HitstopComponent;
 class ActionController;
 enum class ActionButton : uint8_t;
@@ -89,6 +90,11 @@ public:
 		return actionRequest;
 	}
 
+	RecoveryComponent* GetRecovery() const
+	{
+		return recovery;
+	}
+
 private:
 	void RegisterStates();
 	PlayerState* GetState(PlayerStateID id) const;
@@ -103,6 +109,7 @@ private:
 	SkeletalAnimatorComponent* animator = nullptr;
 	HitVolumeComponent* hitVolume = nullptr;
 	HitstopComponent* hitstop = nullptr;
+	RecoveryComponent* recovery = nullptr;
 	PlayerInputReader inputReader;
 
 	static constexpr auto noState = PlayerStateID::COUNT;

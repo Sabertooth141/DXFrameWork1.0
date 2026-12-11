@@ -102,6 +102,18 @@ void HealthComponent::ApplyDamage(float damage, float stagger, const HitEvent* h
 	}
 }
 
+float HealthComponent::ApplyRecovery(float inRecover)
+{
+	if (isDead || inRecover <= 0.f)
+	{
+		return 0.f;
+	}
+
+	const float before = currHp;
+	currHp = (std::min)(currHp + inRecover, maxHp);
+	return currHp - before;
+}
+
 void HealthComponent::Reset()
 {
 	currHp = maxHp;

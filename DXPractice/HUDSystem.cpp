@@ -1,7 +1,13 @@
 #include "HUDSystem.h"
 
+#include <filesystem>
+
 #include "HealthComponent.h"
+#include "PlayerController.h"
+#include "RecoveryComponent.h"
 #include "Scene.h"
+#include "TextRenderer.h"
+#include "TextureCache.h"
 #include "UIRenderer.h"
 
 namespace
@@ -16,19 +22,88 @@ namespace
 			from.w + (to.w - from.w) * t
 		};
 	}
+
+	void DrawFrame(UIRenderer& ui, DirectX::XMFLOAT2 pos, DirectX::XMFLOAT2 size, float t, DirectX::XMFLOAT4 color)
+	{
+		ui.DrawRect({pos.x - t, pos.y - t}, {size.x + t * 2.f, t}, color); // top
+		ui.DrawRect({pos.x - t, pos.y + size.y}, {size.x + t * 2.f, t}, color); // bottom
+		ui.DrawRect({pos.x - t, pos.y}, {t, size.y}, color); // left
+		ui.DrawRect({pos.x + size.x, pos.y}, {t, size.y}, color); // right
+	}
 }
 
-void HUDSystem::Draw(const Scene& scene, UIRenderer& ui) const
+void HUDSystem::Draw(const Scene& scene, TextRenderer& textRenderer, UIRenderer& ui, InputDevice& device) const
 {
-	if (const HealthComponent* health = FindPlayerHealth(scene))
+	const GameObject* player = FindPlayer(scene);
+	if (!player)
+	{
+		return;
+	}
+
+	if (const HealthComponent* health = player->GetComponent<HealthComponent>())
 	{
 		DrawPlayerHpBar(ui, *health);
 	}
+
+	if (const RecoveryComponent* recovery = player->GetComponent<RecoveryComponent>())
+	{
+		DrawRecoverySlot(ui, textRenderer, *recovery, device);
+	}
+}
+
+void HUDSystem::Init(Renderer& renderer)
+{
+	if (std::filesystem::exists(recoveryIconPath))
+	{
+		recoveryIcon = TextureCache::Load(renderer, recoveryIconPath, false);
+	}
+}
+
+void HUDSystem::DrawRecoverySlot(UIRenderer& ui, TextRenderer& text, const RecoveryComponent& recovery, InputDevice& device) const
+{
+	const bool canUse = recovery.CanUse();
+	const float x = recoveryIconPos.x;
+	const float y = recoveryIconPos.y;
+	const float w = recoveryIconSize.x;
+	const float h = recoveryIconSize.y;
+
+	// icon: white tint = the image as authored, dim = F does nothing right now
+	if (recoveryIcon)
+	{
+		ui.DrawImage(recoveryIcon, recoveryIconPos, recoveryIconSize, canUse ? UIStyle::flash : recoveryDimColor);
+	}
+
+	DrawFrame(ui, recoveryIconPos, recoveryIconSize, hpFrameThickness, hpFrameColor);
+
+	// cooldown: dark cover over the icon, shrinking from the top as it gets ready again
+	const float cooldown0To1 = recovery.GetCooldown0To1();
+	if (cooldown0To1 > 0.f)
+	{
+		ui.DrawRect(recoveryIconPos, {w, h * cooldown0To1}, recoveryCoverColor);
+	}
+
+	// key button: the bound key for the device in use
+	const DirectX::XMFLOAT2 keySize{recoveryKeySize, recoveryKeySize};
+	ui.DrawRect(recoveryKeyPos, keySize, recoveryKeyBackColor);
+	DrawFrame(ui, recoveryKeyPos, keySize, hpFrameThickness, canUse ? UIStyle::HUD : hpFrameColor);
+
+	const char* keyLabel = device == InputDevice::GAMEPAD ? "->" : "F";
+	const float keyCenterY = recoveryKeyPos.y + recoveryKeySize * 0.5f;
+	text.DrawScreen(keyLabel, {recoveryKeyPos.x + recoveryKeySize * 0.5f, keyCenterY - text.GetCapCenterOffset(UIStyle::smallScale)},
+	                canUse ? UIStyle::text : UIStyle::dimText, UIStyle::headingScale, TextAlign::Center);
+
+	// charges left, red when empty
+	char countText[16];
+	snprintf(countText, sizeof(countText), "x%d", recovery.GetCharges());
+	text.DrawScreen(countText, recoveryCountPos, recovery.GetCharges() > 0 ? UIStyle::text : UIStyle::warning,
+	                UIStyle::headingScale);
 }
 
 void HUDSystem::Update(const Scene& scene, float deltaTime)
 {
-	const HealthComponent* health = FindPlayerHealth(scene);
+	const GameObject* player = FindPlayer(scene);
+	const HealthComponent* health = player ? player->GetComponent<HealthComponent>() : nullptr;
+
 	if (!health)
 	{
 		playerBar = {};
@@ -106,7 +181,7 @@ void HUDSystem::UpdateHpBar(HpBarState& state, const HealthComponent& health, fl
 	state.lastHp = currHp;
 }
 
-const HealthComponent* HUDSystem::FindPlayerHealth(const Scene& scene)
+const GameObject* HUDSystem::FindPlayer(const Scene& scene)
 {
 	for (const auto& object : scene.GetObjects())
 	{
@@ -115,7 +190,7 @@ const HealthComponent* HUDSystem::FindPlayerHealth(const Scene& scene)
 			continue;
 		}
 
-		return object->GetComponent<HealthComponent>();
+		return object.get();
 	}
 
 	return nullptr;
@@ -130,12 +205,12 @@ void HUDSystem::DrawPlayerHpBar(UIRenderer& ui, const HealthComponent& health) c
 	const float t = hpFrameThickness;
 
 	// frame: four edges around the bar
-	ui.DrawRect({ x - t, y - t }, { w + t * 2.f, t }, hpFrameColor); // top
-	ui.DrawRect({ x - t, y + h }, { w + t * 2.f, t }, hpFrameColor); // bottom
-	ui.DrawRect({ x - t, y }, { t, h }, hpFrameColor);               // left
-	ui.DrawRect({ x + w, y }, { t, h }, hpFrameColor);               // right
+	ui.DrawRect({x - t, y - t}, {w + t * 2.f, t}, hpFrameColor); // top
+	ui.DrawRect({x - t, y + h}, {w + t * 2.f, t}, hpFrameColor); // bottom
+	ui.DrawRect({x - t, y}, {t, h}, hpFrameColor); // left
+	ui.DrawRect({x + w, y}, {t, h}, hpFrameColor); // right
 
-	ui.DrawRect({ x, y }, { w, h }, hpBackColor);
+	ui.DrawRect({x, y}, {w, h}, hpBackColor);
 
 	const float maxHp = health.GetMaxHp();
 	if (maxHp <= 0.f)
@@ -153,9 +228,9 @@ void HUDSystem::DrawPlayerHpBar(UIRenderer& ui, const HealthComponent& health) c
 	const float chipRatio = std::clamp(chipHp / maxHp, 0.f, 1.f);
 
 	const float flashT = playerBar.flashLeft / flashSec;
-	ui.DrawRect({ x + w * ratio, y }, { w * (chipRatio - ratio), h }, LerpColor(hpChipColor, hpFlashColor, flashT));
+	ui.DrawRect({x + w * ratio, y}, {w * (chipRatio - ratio), h}, LerpColor(hpChipColor, hpFlashColor, flashT));
 
 	// refilling (heal / stand-in recovery): the whole fill goes white until it catches up with live hp
 	const bool isRefilling = playerBar.isSynced && playerBar.displayedHp < currHp;
-	ui.DrawRect({ x, y }, { w * ratio, h }, isRefilling ? hpRefillColor : hpFillColor);
+	ui.DrawRect({x, y}, {w * ratio, h}, isRefilling ? hpRefillColor : hpFillColor);
 }

@@ -15,6 +15,7 @@
 #include "PlayerStates.h"
 #include "SkeletalAnimatorComponent.h"
 #include "TextRenderer.h"
+#include "RecoveryComponent.h"
 
 namespace
 {
@@ -47,6 +48,7 @@ void PlayerController::Start()
 
 	hitVolume = owner->GetComponent<HitVolumeComponent>();
 	hitstop = owner->GetComponent<HitstopComponent>();
+	recovery = owner->GetComponent<RecoveryComponent>();
 
 	health = owner->GetComponent<HealthComponent>();
 	if (health)

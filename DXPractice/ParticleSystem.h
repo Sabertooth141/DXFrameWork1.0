@@ -96,6 +96,25 @@ struct ParticleLayerDesc
 	// > 0 = fixed metres along the spawn direction, centred on the particle: stays put, snaps out, thins (hit slash)
 	float streakLengthM = 0.f;
 	float streakGrowSec = 0.f; // fixed length: time to extend from the centre to full length (ease-out), 0 = instant
+
+	// second child layer (dust / soot off the fire): works like the children above, from a second layer the emitter
+	// passes in. Own age window: soot comes off a puff that is old and burning out, embers off a young bright one
+	float child2RatePerSec = 0.f; // per particle
+	float child2InheritVelocity = 0.3f; // x the parent's velocity at that moment
+	float child2FromAge01 = 0.35f; // starts once the parent is this old ...
+	float child2UntilAge01 = 1.f; // ... and stops here
+	float child2SpawnScale = 0.5f; // spawn inside the parent's current size x this
+};
+
+struct ParticleChildEmitter
+{
+	const ParticleLayerDesc* layer = nullptr;
+	float ratePerSec = 0.f;
+	float inheritVelocity = 0.f;
+	float fromAge0To1 = 0.f;
+	float untilAge0To1 = 0.f;
+	float spawnScale = 1.f;
+	float carry = 0.f;
 };
 
 struct Particle
@@ -142,12 +161,12 @@ struct Particle
 	float turbulenceScale = 1.f;
 
 	// children: layer from the emitter (a FlamePresets entry: never resized, outlives every particle)
-	const ParticleLayerDesc* childLayer = nullptr;
-	float childRatePerSec = 0.f;
-	float childInheritVelocity = 0.f;
-	float childUntilAge01 = 0.f;
-	float childSpawnScale = 0.f;
-	float childCarry = 0.f; // leftover part of a child
+	std::array<ParticleChildEmitter, 2> children{};
+
+	bool HasChildren() const
+	{
+		return children[0].layer || children[1].layer;
+	}
 
 	bool IsAlive() const
 	{
@@ -173,7 +192,8 @@ public:
 	// returns how many were spawned
 	int EmitLayerAlongPath(const ParticleLayerDesc& layer, float& spawnCarry, const DirectX::XMFLOAT3& fromPos,
 	                       const DirectX::XMFLOAT3& toPos, const DirectX::XMFLOAT3& dir, float baseSpeed,
-	                       float deltaTime, const ParticleLayerDesc* childLayer = nullptr);
+	                       float deltaTime,
+	                       const ParticleLayerDesc* childLayer = nullptr, const ParticleLayerDesc* child2Layer = nullptr);
 	// burst of count layer particles in a cone around axis (hit slashes / dust): evenly over the cone's cap,
 	// speed = baseSpeed x the layer's speed scale. leadSec moves each one forward along its own velocity without ageing it:
 	// streakLengthSec / 2 = a streak straddles origin. ratePerSec unused
@@ -204,7 +224,8 @@ private:
 	float RandomRange(float minVal, float maxval);
 	DirectX::XMVECTOR RandomInUnitSphere();
 	// every layer value except position / velocity (random ranges rolled here)
-	Particle MakeLayerParticle(const ParticleLayerDesc& layer, const ParticleLayerDesc* childLayer = nullptr);
+	Particle MakeLayerParticle(const ParticleLayerDesc& layer,
+	                           const ParticleLayerDesc* childLayer = nullptr, const ParticleLayerDesc* child2Layer = nullptr);
 	void EmitChildren(Particle& parent, float deltaTime);
 
 private:

@@ -59,6 +59,7 @@ private:
 	float coreCarry = 0.f;
 	float bodyCarry = 0.f;
 	float emberCarry = 0.f;
+	float dustCarry = 0.f;
 
 	int selectedHitLevel = 0; // HitVfxLevel as int (ImGui combo)
 	bool isTestHitLooping = false;

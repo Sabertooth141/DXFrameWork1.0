@@ -329,7 +329,7 @@ void ParticleSystem::Update(float deltaTime)
 			CollideWithFloor(particle);
 		}
 
-		if (particle.childLayer)
+		if (particle.HasChildren())
 		{
 			EmitChildren(particle, deltaTime);
 		}
@@ -365,7 +365,7 @@ void ParticleSystem::Draw(VfxRenderer& vfxRenderer)
 	}
 
 	// deeper particles get drawn first
-	std::sort(drawOrder.begin(), drawOrder.end(), [](const DepthIndex& a, const DepthIndex& b)
+	std::ranges::sort(drawOrder, [](const DepthIndex& a, const DepthIndex& b)
 	{
 		if (a.depth != b.depth)
 		{
@@ -424,41 +424,43 @@ void ParticleSystem::EmitChildren(Particle& parent, float deltaTime)
 	using namespace DirectX;
 
 	const float t = parent.ageSec / parent.lifeSec;
-	if (parent.childRatePerSec <= 0.f || t >= parent.childUntilAge01)
-	{
-		return;
-	}
-
-	parent.childCarry += parent.childRatePerSec * deltaTime;
-	if (parent.childCarry < 1.f)
-	{
-		return;
-	}
-
 	const XMVECTOR parentPos = XMLoadFloat3(&parent.pos);
-	const XMVECTOR parentvel = XMLoadFloat3(&parent.vel);
-	const float spawnRadius = SizeAt(parent, t) * parent.childSpawnScale;
-	const ParticleLayerDesc& childLayer = *parent.childLayer;
+	const XMVECTOR parentVel = XMLoadFloat3(&parent.vel);
+	const float parentSize = SizeAt(parent, t);
 
-	while (parent.childCarry >= 1.f)
+	for (ParticleChildEmitter& emitter : parent.children)
 	{
-		parent.childCarry -= 1;
-
-		if (static_cast<int>(pendingChildren.size()) >= maxChildrenPerFrame)
+		// outside its age window nothing builds up: no burst of saved-up children when the window opens
+		if (!emitter.layer || emitter.ratePerSec <= 0.f || t < emitter.fromAge0To1 || t >= emitter.untilAge0To1)
 		{
 			continue;
 		}
 
-		Particle child = MakeLayerParticle(childLayer);
-		XMStoreFloat3(&child.pos, parentPos + RandomInUnitSphere() * spawnRadius);
-		XMStoreFloat3(&child.vel, parentvel * parent.childInheritVelocity + RandomInUnitSphere() * childLayer.sideJitter);
-		pendingChildren.push_back(child);
+		emitter.carry += emitter.ratePerSec * deltaTime;
+		const float spawnRadius = parentSize * emitter.spawnScale;
+		const ParticleLayerDesc& childLayer = *emitter.layer;
+
+		while (emitter.carry >= 1.f)
+		{
+			emitter.carry -= 1.f;
+
+			// one cap for both slots
+			if (static_cast<int>(pendingChildren.size()) >= maxChildrenPerFrame)
+			{
+				continue;
+			}
+
+			Particle child = MakeLayerParticle(childLayer);
+			XMStoreFloat3(&child.pos, parentPos + RandomInUnitSphere() * spawnRadius);
+			XMStoreFloat3(&child.vel, parentVel * emitter.inheritVelocity + RandomInUnitSphere() * childLayer.sideJitter);
+			pendingChildren.push_back(child);
+		}
 	}
 }
 
 int ParticleSystem::EmitLayerAlongPath(const ParticleLayerDesc& layer, float& spawnCarry, const DirectX::XMFLOAT3& fromPos,
                                        const DirectX::XMFLOAT3& toPos, const DirectX::XMFLOAT3& dir, float baseSpeed,
-                                       float deltaTime, const ParticleLayerDesc* childLayer)
+                                       float deltaTime, const ParticleLayerDesc* childLayer, const ParticleLayerDesc* child2Layer)
 {
 	using namespace DirectX;
 
@@ -497,7 +499,7 @@ int ParticleSystem::EmitLayerAlongPath(const ParticleLayerDesc& layer, float& sp
 
 		const float speed = baseSpeed * RandomRange(layer.speedScaleMin, layer.speedScaleMax);
 
-		Particle particle = MakeLayerParticle(layer, childLayer);
+		Particle particle = MakeLayerParticle(layer, childLayer, child2Layer);
 		XMStoreFloat3(&particle.pos, XMVectorLerp(from, to, frameFraction) + offset);
 		XMStoreFloat3(&particle.vel, axis * speed + jitter);
 		Emit(particle, preAgeSec);
@@ -579,7 +581,7 @@ void ParticleSystem::EmitRing(const ParticleLayerDesc& layer, const DirectX::XMF
 	}
 }
 
-Particle ParticleSystem::MakeLayerParticle(const ParticleLayerDesc& layer, const ParticleLayerDesc* childLayer)
+Particle ParticleSystem::MakeLayerParticle(const ParticleLayerDesc& layer, const ParticleLayerDesc* childLayer, const ParticleLayerDesc* child2Layer)
 {
 	constexpr float minLifeSec = 0.01f;
 
@@ -627,13 +629,28 @@ Particle ParticleSystem::MakeLayerParticle(const ParticleLayerDesc& layer, const
 	// children need both: a rate on this layer and a child layer from the emitter
 	if (childLayer && layer.childRatePerSec > 0.f)
 	{
-		particle.childLayer = childLayer;
-		particle.childRatePerSec = layer.childRatePerSec;
-		particle.childInheritVelocity = layer.childInheritVelocity;
-		particle.childUntilAge01 = layer.childUntilAge01;
-		particle.childSpawnScale = layer.childSpawnScale;
-		// random head start: puffs born in the same frame would otherwise drop their embers in lockstep (pulses)
-		particle.childCarry = Random0To1();
+		particle.children[0] = {
+			.layer = childLayer,
+			.ratePerSec = layer.childRatePerSec,
+			.inheritVelocity = layer.childInheritVelocity,
+			.fromAge0To1 = 0.f,
+			.untilAge0To1 = layer.childUntilAge01,
+			.spawnScale = layer.childSpawnScale,
+			.carry = Random0To1(),
+		};
+	}
+
+	if (child2Layer && layer.child2RatePerSec > 0.f)
+	{
+		particle.children[1] = {
+			.layer = child2Layer,
+			.ratePerSec = layer.child2RatePerSec,
+			.inheritVelocity = layer.child2InheritVelocity,
+			.fromAge0To1 = layer.child2FromAge01,
+			.untilAge0To1 = layer.child2UntilAge01,
+			.spawnScale = layer.child2SpawnScale,
+			.carry = Random0To1(),
+		};
 	}
 	return particle;
 }

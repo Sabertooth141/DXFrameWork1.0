@@ -12,6 +12,7 @@ enum class InputButton : uint8_t
 	ATTACK2,
 	ROLL,
 	SPRINT,
+	HEAL,
 	COUNT
 };
 

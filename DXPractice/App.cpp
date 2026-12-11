@@ -78,6 +78,7 @@ void App::Init()
 
 	gamepad.Init(textRenderer);
 	soundManager.Init(textRenderer);
+	hudSystem.Init(renderer);
 
 	RegisterPrefabs();
 	RegisterCollisionTests();
@@ -175,7 +176,7 @@ void App::Draw(float deltaTime)
 	uiRenderer.Begin();
 	if (Scene* scene = sceneManager.GetCurrScene())
 	{
-		hudSystem.Draw(*scene, uiRenderer);
+		hudSystem.Draw(*scene, textRenderer, uiRenderer, gameContext.activeDevice);
 		scene->OnDrawUI(uiTextRenderer, uiRenderer);
 	}
 	uiRenderer.End();

@@ -19,6 +19,7 @@
 #include "HitstopComponent.h"
 #include "TrailComponent.h"
 #include "VFXDebugComponent.h"
+#include "RecoveryComponent.h"
 
 class DragonAI;
 
@@ -82,7 +83,7 @@ void RegisterPrefabs()
 	{
 		LightComponent& lightComp = obj.AddComponent<LightComponent>();
 		lightComp.type = LightType::DIRECTIONAL;
-		lightComp.color = {0.7f, 0.7f, 0.75f};
+		lightComp.color = {0.5f, 0.5f, 0.55f};
 		lightComp.intensity = 1.f;
 		lightComp.ambient = {0.25f, 0.25f, 0.25f};
 		lightComp.rimPower = 8.f;
@@ -90,7 +91,7 @@ void RegisterPrefabs()
 
 	mat.specularIntensity = 0.5f;
 	mat.specularPower = 2.f;
-	mat.rimIntensity = 0.4f;
+	mat.rimIntensity = 0.6f;
 	// dragon
 	PrefabRegistry::Instance().RegisterModel("dragon", "../../assets/models/scifiDragon/Mesh/Sci-Fi Dragon 4Wings Skin 1.fbx", mat, [](GameObject& object)
 	{
@@ -190,9 +191,9 @@ void RegisterPrefabs()
 				.drag = 3.f,
 				.gravity = 1.2f, // positive: settles (embers rise, dust falls)
 				.rotationSpeedMaxDeg = 50.f,
-				.colorStart = { 0.6f, 0.56f, 0.5f, 0.85f }, // lit dust: rgb = albedo, a = opacity
-				.colorMid = { 0.55f, 0.51f, 0.46f, 0.6f },
-				.colorEnd = { 0.5f, 0.47f, 0.43f, 0.f },
+				.colorStart = {0.6f, 0.56f, 0.5f, 0.85f}, // lit dust: rgb = albedo, a = opacity
+				.colorMid = {0.55f, 0.51f, 0.46f, 0.6f},
+				.colorEnd = {0.5f, 0.47f, 0.43f, 0.f},
 				.colorMidT = 0.35f,
 				.erosion = 0.35f,
 				.floorFadeHeight = 0.25f,
@@ -243,6 +244,41 @@ void RegisterPrefabs()
 			.baseU = 0.15f,
 			.tipU = 1.f,
 		});
+
+		// tail swipe (Attk2): last segment of each tail, the part that sweeps the arc
+		constexpr DirectX::XMFLOAT4 tailTrailColor{1.f, 0.5f, 0.15f, 0.7f}; // amber
+		trails.AddTrail({
+			.name = "tailL",
+			.bone = "Tail_l9",
+			.hitGroup = "tail",
+			.baseLocal = {0.f, 0.f, 0.f},
+			.tipLocal = {0.f, 0.f, 1.f}, // = tail hitbox end
+			.lengthSec = 0.3f,
+			.leadSec = 0.1f,
+			.color = tailTrailColor,
+		});
+		trails.AddTrail({
+			.name = "tailR",
+			.bone = "Tail_r9",
+			.hitGroup = "tail",
+			.baseLocal = {0.f, 0.f, 0.f},
+			.tipLocal = {0.f, 0.f, -1.f}, // right chain points the other way
+			.lengthSec = 0.3f,
+			.leadSec = 0.1f,
+			.color = tailTrailColor,
+		});
+
+		// wing swipe (Attk5): outer segment of the long finger (Wings_l3 -> Wings_l4 joint)
+		trails.AddTrail({
+			.name = "wingL",
+			.bone = "Wings_l3",
+			.hitGroup = "wingL",
+			.baseLocal = {0.f, 0.f, 0.f},
+			.tipLocal = {1.32f, 0.f, 0.f}, // = wingL hitbox end on Wings_l3
+			.lengthSec = 0.25f,
+			.leadSec = 0.1f,
+			.color = {1.f, 0.32f, 0.22f, 0.8f}, // orange-red
+		});
 	});
 
 	mat.rimIntensity = 0.05f;
@@ -261,6 +297,7 @@ void RegisterPrefabs()
 		object.AddComponent<HealthComponent>(200.f);
 		object.AddComponent<HitstopComponent>();
 		object.AddComponent<HitVfxComponent>();
+		object.AddComponent<RecoveryComponent>();
 
 		auto& audioSource = object.AddComponent<AudioSourceComponent>();
 		audioSource.hitDealtSFX = "hitDealt";
