@@ -53,7 +53,7 @@ public:
 #endif
 
 private:
-	const char* PickMove(ActionButton button, const PlayerMove* fromMove, MoveEntry entry = MoveEntry::STANDING) const;
+	const char* PickMove(ActionButton button, const PlayerMove* fromMove, MoveEntry entry = MoveEntry::STANDING);
 	void StartMove(PlayerController& player, const char* moveName, const DirectX::XMFLOAT3& dir, float minFadeSec);
 
 public:
@@ -75,6 +75,7 @@ private:
 	MoveEntry currEntry = MoveEntry::STANDING; // of the opener, for the panel
 
 	bool hasLoggedInvalidMove = false;
+	bool wasRolling = false;
 };
 
 enum class KnockdownPhase : uint8_t

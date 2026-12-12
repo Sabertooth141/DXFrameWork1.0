@@ -32,7 +32,8 @@ enum class MoveEntry : uint8_t
 {
 	STANDING,
 	RUNNING,
-	SPRINTING
+	SPRINTING,
+	ROLLING
 };
 
 inline const char* ToString(MoveEntry entry)
@@ -43,6 +44,8 @@ inline const char* ToString(MoveEntry entry)
 		return "running";
 	case MoveEntry::SPRINTING:
 		return "sprinting";
+	case MoveEntry::ROLLING:
+		return "rolling";
 	default:
 		return "standing";
 	}

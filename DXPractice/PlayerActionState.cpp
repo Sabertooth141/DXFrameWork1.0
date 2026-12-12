@@ -16,6 +16,7 @@ void PlayerActionState::Enter(PlayerController& player)
 	const ActionRequest& request = player.GetActionRequest();
 	assert(request.button != ActionButton::NONE && "ACTION entered without RequestAction");
 
+	wasRolling = false;
 	hasLoggedInvalidMove = false;
 	currEntry = request.entry;
 	StartMove(player, PickMove(request.button, nullptr, request.entry), request.dir, request.isLateChain ? lateChainFadeSec : 0.f);
@@ -169,11 +170,12 @@ void PlayerActionState::DrawDebugUI(const PlayerController& player) const
 }
 #endif
 
-const char* PlayerActionState::PickMove(ActionButton button, const PlayerMove* fromMove, MoveEntry entry) const
+const char* PlayerActionState::PickMove(ActionButton button, const PlayerMove* fromMove, MoveEntry entry)
 {
 	switch (button)
 	{
 	case ActionButton::ROLL:
+		wasRolling = true;
 		if (entry == MoveEntry::SPRINTING)
 		{
 			return rollSprintMove;
@@ -182,6 +184,7 @@ const char* PlayerActionState::PickMove(ActionButton button, const PlayerMove* f
 		{
 			return rollRunMove;
 		}
+
 		return rollMove;
 	case ActionButton::ATTACK1:
 		if (fromMove && *fromMove->nextOnAttack)
@@ -199,6 +202,12 @@ const char* PlayerActionState::PickMove(ActionButton button, const PlayerMove* f
 			return attackMove;
 		}
 
+		if (wasRolling)
+		{
+			wasRolling = false;
+			return runAttackMove;
+		}
+
 		return nullptr;
 	case ActionButton::ATTACK2:
 		if (fromMove && *fromMove->nextOnAttack2)
@@ -209,6 +218,12 @@ const char* PlayerActionState::PickMove(ActionButton button, const PlayerMove* f
 		if (!fromMove)
 		{
 			return attack2Move;
+		}
+
+		if (wasRolling)
+		{
+			wasRolling = false;
+			return runAttackMove;
 		}
 
 		return nullptr;
