@@ -53,6 +53,7 @@ namespace
 		return data;
 	}
 
+	// actual actions
 	std::vector<ActionDef> BuildPlayerActions()
 	{
 		return {
@@ -79,6 +80,7 @@ namespace
 		};
 	}
 
+	// player attack options
 	std::vector<PlayerMove> BuildPlayerMoves()
 	{
 		return {
