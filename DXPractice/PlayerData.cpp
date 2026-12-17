@@ -97,9 +97,9 @@ namespace
 			// lands crouched, not on Combo1Attk2's start pose: blend into the follow-up
 			{.name = "RunAttk1", .action = "RunAttk1", .nextOnAttack2 = "Combo1Attk2", .chainFadeSec = 0.2f},
 
-			{.name = "RollF", .action = "RollF"},
-			{.name = "RollFRun", .action = "RollFRun"},
-			{.name = "RollFSprint", .action = "RollFSprint"},
+			{.name = "RollF", .action = "RollF", .nextOnAttack = "RunAttk1", .nextOnAttack2 = "RunAttk1", .chainFadeSec = 0.15f},
+			{.name = "RollFRun", .action = "RollFRun", .nextOnAttack = "RunAttk1", .nextOnAttack2 = "RunAttk1", .chainFadeSec = 0.15f},
+			{.name = "RollFSprint", .action = "RollFSprint", .nextOnAttack = "RunAttk1", .nextOnAttack2 = "RunAttk1", .chainFadeSec = 0.15f},
 		};
 	}
 }
