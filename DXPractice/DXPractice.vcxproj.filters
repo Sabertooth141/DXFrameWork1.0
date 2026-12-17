@@ -590,6 +590,9 @@
     <ClCompile Include="RecoveryComponent.cpp">
       <Filter>Source Files\Scripts\Entity\Player</Filter>
     </ClCompile>
+    <ClCompile Include="DragonStateMachine.cpp">
+      <Filter>Source Files\Scripts\Entity\Dragon\States</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Win.h">
@@ -1041,6 +1044,9 @@
     </ClInclude>
     <ClInclude Include="RecoveryComponent.h">
       <Filter>Header Files\Scripts\Entity\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="DragonStateMachine.h">
+      <Filter>Header Files\Scripts\Entity\Dragon\States</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -190,6 +190,7 @@
     <ClCompile Include="DragonRecoverState.cpp" />
     <ClCompile Include="DragonRoarState.cpp" />
     <ClCompile Include="DragonSequenceClipState.cpp" />
+    <ClCompile Include="DragonStateMachine.cpp" />
     <ClCompile Include="DragonStrafeMotion.cpp" />
     <ClCompile Include="DragonTurnState.cpp" />
     <ClCompile Include="Drawable.cpp" />
@@ -312,6 +313,7 @@
     <ClInclude Include="DragonAttackData.h" />
     <ClInclude Include="DragonAttackSelector.h" />
     <ClInclude Include="DragonPerception.h" />
+    <ClInclude Include="DragonStateMachine.h" />
     <ClInclude Include="DragonStates.h" />
     <ClInclude Include="DragonState.h" />
     <ClInclude Include="DragonStrafeMotion.h" />

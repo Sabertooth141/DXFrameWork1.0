@@ -7,11 +7,12 @@ enum class CameraShakeLevel
 	LIGHT,
 	MEDIUM,
 	HEAVY,
+	XHEAVY,
 	FULL
 };
 
-inline constexpr std::array<CameraShakeLevel, 4> cameraShakeLevels = {
-	CameraShakeLevel::LIGHT, CameraShakeLevel::MEDIUM, CameraShakeLevel::HEAVY, CameraShakeLevel::FULL
+inline constexpr std::array<CameraShakeLevel, 5> cameraShakeLevels = {
+	CameraShakeLevel::LIGHT, CameraShakeLevel::MEDIUM, CameraShakeLevel::HEAVY, CameraShakeLevel::XHEAVY, CameraShakeLevel::FULL
 };
 
 namespace CameraShakeEvents
@@ -36,6 +37,8 @@ inline const char* CameraShakeLevelName(CameraShakeLevel level)
 		return "medium";
 	case CameraShakeLevel::HEAVY:
 		return "heavy";
+	case CameraShakeLevel::XHEAVY:
+		return "xHeavy";
 	case CameraShakeLevel::FULL:
 		return "full";
 	}

@@ -50,6 +50,13 @@ void CameraController::LateUpdate(float deltaTime)
 	ApplyToCamera();
 }
 
+void CameraController::ResetCamera()
+{
+	orbitPitch = 0.f;
+	yaw = 0.f;
+	distance = 4.5f;
+}
+
 void CameraController::HandleOrbitInput(float deltaTime)
 {
 	GameContext& context = owner->GetContext();
@@ -90,7 +97,7 @@ void CameraController::HandleOrbitInput(float deltaTime)
 	yaw = remainderf(yaw + yawDelta, DirectX::XM_2PI);
 
 	orbitPitch = std::clamp(orbitPitch + pitchDelta,
-		DirectX::XMConvertToRadians(minPitchDeg), DirectX::XMConvertToRadians(maxPitchDeg));
+	                        DirectX::XMConvertToRadians(minPitchDeg), DirectX::XMConvertToRadians(maxPitchDeg));
 }
 
 void CameraController::HandleZoomInput()

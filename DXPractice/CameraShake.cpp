@@ -56,6 +56,8 @@ float CameraShake::PresetTrauma(CameraShakeLevel level)
 		return mediumTrauma;
 	case CameraShakeLevel::HEAVY:
 		return heavyTrauma;
+	case CameraShakeLevel::XHEAVY:
+		return xHeavyTrauma;
 	case CameraShakeLevel::FULL:
 		return fullTrauma;
 	}

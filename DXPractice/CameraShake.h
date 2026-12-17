@@ -46,6 +46,7 @@ private:
 	static constexpr float lightTrauma = 0.3f;
 	static constexpr float mediumTrauma = 0.4f;
 	static constexpr float heavyTrauma = 0.5f;
+	static constexpr float xHeavyTrauma = 0.7f;
 	static constexpr float fullTrauma = 0.9f;
 
 	// at trauma 1

@@ -3,6 +3,7 @@
 #include <imgui.h>
 
 #include "ActionController.h"
+#include "CameraController.h"
 #include "GameContext.h"
 #include "GameObject.h"
 #include "Gamepad.h"
@@ -103,6 +104,13 @@ void PlayerController::Start()
 		}
 	}
 #endif
+
+	CameraController* cam = owner->GetComponent<CameraController>();
+	if (cam)
+	{
+		cam->ResetCamera();
+	}
+
 	GetState(currStateID)->Enter(*this);
 }
 

@@ -7,6 +7,7 @@
 #include "DragonAttackSelector.h"
 #include "DragonPerception.h"
 #include "DragonState.h"
+#include "DragonStateMachine.h"
 #include "DragonStrafeMotion.h"
 #include "HitVolumeComponent.h"
 #include "MonoBehavior.h"
@@ -38,12 +39,12 @@ public:
 
 	StateID GetCurrStateID() const
 	{
-		return currStateID;
+		return stateMachine.GetCurrentStateID();
 	}
 
 	float GetTimeInState() const
 	{
-		return timeInState;
+		return stateMachine.GetTimeInState(stateMachine.GetCurrentStateID());
 	}
 
 	SkeletalAnimatorComponent& GetAnimator() const
@@ -181,12 +182,9 @@ private:
 	static bool CarriesMotion(StateID id);
 
 	void BeginPhaseChange();
-	DragonState* GetState(StateID id) const;
 	const GameObject* FindPlayer() const;
 
 private:
-	static constexpr auto noState = StateID::COUNT;
-
 	SkeletalAnimatorComponent* animator = nullptr;
 	TransformComponent* transform = nullptr;
 	HealthComponent* health = nullptr;
@@ -194,13 +192,7 @@ private:
 	HitVolumeComponent* hitVolume = nullptr;
 	ActionController* actionController = nullptr;
 
-	std::array<std::unique_ptr<DragonState>, ToIndex(StateID::COUNT)> states;
-
-	StateID currStateID = noState;
-	StateID pendingStateID = noState;
-	StateID lastIgnoredStateID = noState; // missing state logged once until next transition
-
-	float timeInState = 0.f;
+	DragonStateMachine stateMachine;
 	bool isInCombat = false;
 
 	Perception perception;
@@ -240,6 +232,6 @@ private:
 
 #ifndef NDEBUG
 	const char* staggerDropReason = nullptr;
-	StateID staggerDroppedIn = noState;
+	StateID staggerDroppedIn = StateID::NONE;
 #endif
 };

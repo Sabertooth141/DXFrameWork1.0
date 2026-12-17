@@ -167,7 +167,7 @@ void RegisterPrefabs()
 			.name = "stomp",
 			.mark = {
 				.durationSec = 0.6f,
-				.color = {0.35f, 0.9f, 1.f}, // warm, not the roar's cyan
+				.color = {0.35f, 0.9f, 1.f},
 				.radius = 6.f,
 				.type = FloorMarkType::RING,
 				.width = 0.8f,
@@ -332,6 +332,50 @@ void RegisterPrefabs()
 				.width = 0.2f,
 				.intensity = 1.5f,
 			}
+		});
+
+		floorMarks.AddPreset({
+			.name = "playerStomp",
+			.mark = {
+				.durationSec = 0.4f,
+				.color = {0.35f, 0.9f, 1.f},
+				.radius = 6.f,
+				.type = FloorMarkType::RING,
+				.width = 0.8f,
+				.intensity = 3.f,
+			},
+			.dustCount = 32,
+			.dustSpeed = 14.f,
+			.dustUpTiltDeg = 10.f,
+			.dust = {
+				.shape = ParticleShape::DISC,
+				.ratePerSec = 0.f,
+				.speedScaleMin = 0.4f,
+				.speedScaleMax = 0.8f,
+				.sideJitter = 0.4f,
+				.spawnRadius = 0.12f,
+				.lifeMinSec = 0.6f,
+				.lifeMaxSec = 1.3f,
+				.sizeStart = 0.5f,
+				.sizeEnd = 2.f,
+				.streakLengthSec = 0.f,
+				.drag = 5.f,
+				.gravity = 1.2f, // positive: settles (embers rise, dust falls)
+				.rotationSpeedMaxDeg = 50.f,
+				.colorStart = {0.6f, 0.56f, 0.5f, 0.85f}, // lit dust: rgb = albedo, a = opacity
+				.colorMid = {0.55f, 0.51f, 0.46f, 0.6f},
+				.colorEnd = {0.5f, 0.47f, 0.43f, 0.f},
+				.colorMidT = 0.35f,
+				.erosion = 0.35f,
+				.floorFadeHeight = 0.25f,
+				.floorSpread = 0.3f,
+				.isFloorColliding = true,
+				.atlas = VfxAtlasId::DUST,
+				.atlasCellMin = 0,
+				.atlasCellMax = 10,
+				.turbulenceStrength = 1.5f,
+				.turbulenceScale = 0.8f,
+			},
 		});
 	});
 

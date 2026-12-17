@@ -47,8 +47,6 @@ void DragonAI::Start()
 
 void DragonAI::Update(float deltaTime)
 {
-	timeInState += deltaTime;
-
 	if (const GameObject* player = FindPlayer())
 	{
 		perception.Update(transform->GetPosition(), transform->GetRotation().y, player->GetTransform()->GetPosition(), deltaTime);
@@ -68,13 +66,7 @@ void DragonAI::Update(float deltaTime)
 
 	CheckAnyStateTransition();
 
-	if (pendingStateID == noState)
-	{
-		if (DragonState* state = GetState(currStateID))
-		{
-			state->Update(*this, deltaTime);
-		}
-	}
+	stateMachine.Update(*this, deltaTime);
 
 	ApplyPendingTransition();
 
@@ -98,7 +90,7 @@ void DragonAI::Update(float deltaTime)
 		}
 		else
 		{
-			textRenderer->Log("[DragonAI] F6 stagger refused in %s%s", ToString(currStateID), isInCombat ? "" : " (not in combat)");
+			textRenderer->Log("[DragonAI] F6 stagger refused in %s%s", ToString(GetCurrStateID()), isInCombat ? "" : " (not in combat)");
 		}
 	}
 #endif
@@ -106,28 +98,7 @@ void DragonAI::Update(float deltaTime)
 
 bool DragonAI::RequestStateTransition(StateID nextStateID)
 {
-	if (pendingStateID != noState)
-	{
-#ifndef NDEBUG
-		textRenderer->Log("[DragonAI] %s ignored, %s already pending", ToString(nextStateID), ToString(pendingStateID));
-#endif
-		return false;
-	}
-
-	if (!GetState(nextStateID))
-	{
-#ifndef NDEBUG
-		if (nextStateID != lastIgnoredStateID)
-		{
-			textRenderer->Log("[DragonAI] %s has no state object yet, ignored", ToString(nextStateID));
-		}
-#endif
-		lastIgnoredStateID = nextStateID;
-		return false;
-	}
-
-	pendingStateID = nextStateID;
-	return true;
+	return stateMachine.RequestTransition(*this, nextStateID);
 }
 
 bool DragonAI::RequestAttack(int attkIndex)
@@ -150,6 +121,7 @@ bool DragonAI::RequestAttack(int attkIndex)
 
 void DragonAI::OnHitDealt(const HitEvent& event)
 {
+	const StateID currStateID = GetCurrStateID();
 	if (currStateID != StateID::ATTACK && currStateID != StateID::AIR_ATTACK)
 	{
 		return;
@@ -178,8 +150,21 @@ void DragonAI::DrawDebugUI()
 	ImGui::Begin(title.c_str());
 
 	ImGui::SeparatorText("State");
-	ImGui::Text("state    %s", ToString(currStateID));
-	ImGui::Text("time     %.2f s", timeInState);
+	// active path, top level first, with the time spent in each level
+	const StatePath path = BuildStatePath(GetCurrStateID());
+	for (size_t i = 0; i < maxStateDepth; i++)
+	{
+		if (i < path.count)
+		{
+			const int indent = static_cast<int>(i) * 2;
+			ImGui::Text("%*s%-*s %7.2f s", indent, "", 20 - indent, ToString(path.ids[i]),
+			            stateMachine.GetTimeInState(path.ids[i]));
+		}
+		else
+		{
+			ImGui::TextUnformatted(""); // keeps the rows below from jumping
+		}
+	}
 	ImGui::Text("phase    %d %s", currPhase, isPhaseChangePending ? "(change PENDING)" : "");
 	if (health)
 	{
@@ -302,7 +287,7 @@ void DragonAI::DrawDebugUI()
 	}
 
 	ImGui::SeparatorText("Combo");
-	if (const DragonState* attackState = GetState(StateID::ATTACK))
+	if (const DragonState* attackState = stateMachine.GetState(StateID::ATTACK))
 	{
 		attackState->DrawDebugUI(*this);
 	}
@@ -327,7 +312,7 @@ void DragonAI::DrawDebugGizmos(DebugRenderer& debugRenderer) const
 
 	attackSelector.DrawDebug(debugRenderer, perception, selectorSpace);
 
-	if (const DragonState* state = GetState(currStateID))
+	if (const DragonState* state = stateMachine.GetState(GetCurrStateID()))
 	{
 		state->DrawDebug(*this, debugRenderer);
 	}
@@ -423,21 +408,30 @@ void DragonAI::ValidateActionData() const
 
 void DragonAI::RegisterStates()
 {
-	states[ToIndex(StateID::CALM)] = std::make_unique<DragonCalmState>();
-	states[ToIndex(StateID::TURN)] = std::make_unique<DragonTurnState>();
-	states[ToIndex(StateID::ROAR)] = std::make_unique<DragonRoarState>();
-	states[ToIndex(StateID::APPROACH)] = std::make_unique<DragonApproachState>();
-	states[ToIndex(StateID::IDLE)] = std::make_unique<DragonIdleState>();
-	states[ToIndex(StateID::ATTACK)] = std::make_unique<DragonAttackState>();
-	states[ToIndex(StateID::RECOVER)] = std::make_unique<DragonRecoverState>();
-	states[ToIndex(StateID::TAKE_OFF)] = std::make_unique<DragonSequenceClipState>("TakeOff", StateID::AIR_AIM);
-	states[ToIndex(StateID::AIR_AIM)] = std::make_unique<DragonAirAimState>();
-	states[ToIndex(StateID::LAND)] = std::make_unique<DragonSequenceClipState>("Land", StateID::TURN);
-	states[ToIndex(StateID::AIR_ATTACK)] = std::make_unique<DragonAirAttackState>();
-	states[ToIndex(StateID::AIR_RECOVER)] = std::make_unique<DragonAirRecoverState>();
-	states[ToIndex(StateID::DEAD)] = std::make_unique<DragonDeadState>();
-	states[ToIndex(StateID::HIT_REACT)] = std::make_unique<DragonHitReactState>();
-	states[ToIndex(StateID::BACK_HOP)] = std::make_unique<DragonBackHopState>();
+	// groups: empty for now, the base class does nothing
+	stateMachine.Register(StateID::INTRO, std::make_unique<DragonState>());
+	stateMachine.Register(StateID::COMBAT, std::make_unique<DragonState>());
+	stateMachine.Register(StateID::GROUND, std::make_unique<DragonState>());
+	stateMachine.Register(StateID::NEUTRAL, std::make_unique<DragonState>());
+	stateMachine.Register(StateID::ACTION, std::make_unique<DragonState>());
+	stateMachine.Register(StateID::AIR, std::make_unique<DragonState>());
+
+	// leaves
+	stateMachine.Register(StateID::CALM, std::make_unique<DragonCalmState>());
+	stateMachine.Register(StateID::TURN, std::make_unique<DragonTurnState>());
+	stateMachine.Register(StateID::ROAR, std::make_unique<DragonRoarState>());
+	stateMachine.Register(StateID::APPROACH, std::make_unique<DragonApproachState>());
+	stateMachine.Register(StateID::IDLE, std::make_unique<DragonIdleState>());
+	stateMachine.Register(StateID::ATTACK, std::make_unique<DragonAttackState>());
+	stateMachine.Register(StateID::RECOVER, std::make_unique<DragonRecoverState>());
+	stateMachine.Register(StateID::TAKE_OFF, std::make_unique<DragonSequenceClipState>("TakeOff", StateID::AIR_AIM));
+	stateMachine.Register(StateID::AIR_AIM, std::make_unique<DragonAirAimState>());
+	stateMachine.Register(StateID::LAND, std::make_unique<DragonSequenceClipState>("Land", StateID::TURN));
+	stateMachine.Register(StateID::AIR_ATTACK, std::make_unique<DragonAirAttackState>());
+	stateMachine.Register(StateID::AIR_RECOVER, std::make_unique<DragonAirRecoverState>());
+	stateMachine.Register(StateID::DEAD, std::make_unique<DragonDeadState>());
+	stateMachine.Register(StateID::HIT_REACT, std::make_unique<DragonHitReactState>());
+	stateMachine.Register(StateID::BACK_HOP, std::make_unique<DragonBackHopState>());
 }
 
 void DragonAI::BindHealthCallbacks()
@@ -455,7 +449,7 @@ void DragonAI::BindHealthCallbacks()
 	{
 		wasDamaged = true;
 
-		if (currStateID == StateID::HIT_REACT)
+		if (GetCurrStateID() == StateID::HIT_REACT)
 		{
 			return;
 		}
@@ -499,7 +493,7 @@ void DragonAI::CheckAnyStateTransition()
 	// death check
 	if (isDeathPending)
 	{
-		if (currStateID != StateID::DEAD)
+		if (GetCurrStateID() != StateID::DEAD)
 		{
 			ForceStateTransition(StateID::DEAD);
 		}
@@ -526,8 +520,8 @@ void DragonAI::CheckAnyStateTransition()
 		{
 #ifndef NDEBUG
 			staggerDropReason = isInCombat ? "state refused" : "not in combat";
-			staggerDroppedIn = currStateID;
-			textRenderer->Log("[DragonAI] stagger dropped in %s (%s)", ToString(currStateID), staggerDropReason);
+			staggerDroppedIn = GetCurrStateID();
+			textRenderer->Log("[DragonAI] stagger dropped in %s (%s)", ToString(GetCurrStateID()), staggerDropReason);
 #endif
 			return;
 		}
@@ -552,45 +546,28 @@ void DragonAI::CheckAnyStateTransition()
 
 bool DragonAI::ForceStateTransition(StateID nextStateID)
 {
-	if (!GetState(nextStateID))
-	{
-		return false;
-	}
-
-	pendingStateID = nextStateID;
-	return true;
+	return stateMachine.ForceTransition(nextStateID);
 }
 
 bool DragonAI::CanCurrentBeInterrupted(InterruptStateKind kind) const
 {
-	const DragonState* currState = GetState(currStateID);
+	const DragonState* currState = stateMachine.GetState(GetCurrStateID());
 	return !currState || currState->CanBeInterrupted(kind);
 }
 
 void DragonAI::ApplyPendingTransition()
 {
-	if (pendingStateID == noState)
+	if (!stateMachine.HasPendingTransition())
 	{
 		return;
 	}
 
-	const StateID nextStateID = pendingStateID;
-	pendingStateID = noState;
-	lastIgnoredStateID = noState;
-
-	if (DragonState* prevState = GetState(currStateID))
-	{
-		prevState->Exit(*this);
-	}
-
-	if (!CarriesMotion(nextStateID))
+	if (!CarriesMotion(stateMachine.GetPendingStateID()))
 	{
 		strafeMotion.Reset();
 	}
 
-	currStateID = nextStateID;
-	timeInState = 0.f;
-	GetState(currStateID)->Enter(*this);
+	stateMachine.ApplyPendingTransition(*this);
 }
 
 bool DragonAI::CarriesMotion(StateID id)
@@ -616,16 +593,6 @@ void DragonAI::BeginPhaseChange()
 	{
 		health->minHp = 0.f;
 	}
-}
-
-DragonState* DragonAI::GetState(StateID id) const
-{
-	if (id >= StateID::COUNT)
-	{
-		return nullptr;
-	}
-
-	return states[ToIndex(id)].get();
 }
 
 const GameObject* DragonAI::FindPlayer() const

@@ -10,6 +10,8 @@ public:
 	void Start() override;
 	void LateUpdate(float deltaTime) override;
 
+	void ResetCamera();
+
 private:
 	void HandleOrbitInput(float deltaTime);
 	void HandleZoomInput();
